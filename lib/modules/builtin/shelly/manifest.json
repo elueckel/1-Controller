@@ -1,0 +1,16 @@
+{
+  "id": "shelly",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": { "de": "Shelly Geräte", "en": "Shelly devices" },
+  "description": {
+    "de": "Liest Shelly Schalter, Rollläden und Energiezähler (Gen1 und Gen2+) im Heimnetz. Schreibt nur auf Befehl der Zentrale: Relais ein/aus und Rollladen-Position, nie Einstellungen, nie Schlösser.",
+    "en": "Reads Shelly switches, shutters and energy meters (Gen1 and Gen2+) on the home network. Writes only on a command from the controller: relay on/off and shutter position, never settings, never locks."
+  },
+  "icon": "devices",
+  "reads": ["switch", "power", "energy", "shutter"],
+  "writes": ["switch", "shutter"],
+  "net": [{ "proto": "http", "host": "devices[].host", "port": "devices[].port", "guard": "shelly-rpc" }],
+  "settings": { "fields": [] },
+  "actions": [{ "id": "test", "label": { "de": "Gerät testen", "en": "Test a device" } }]
+}

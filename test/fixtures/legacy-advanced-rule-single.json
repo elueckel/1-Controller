@@ -1,0 +1,70 @@
+{
+  "id": "00000000-0000-4000-8000-000000000005",
+  "name": "Fenster auf, Heizung runter",
+  "category": "Bad",
+  "roomId": "R1",
+  "enabled": true,
+  "expose": true,
+  "position": 3,
+  "lastFired": 1700000000000,
+  "cooldownSeconds": 120,
+  "note": "Testregel",
+  "triggers": [
+    {
+      "type": "event",
+      "deviceId": "CONTACT",
+      "channelIndex": 1,
+      "field": "windowState",
+      "op": "=",
+      "to": "OPEN",
+      "repeat": false,
+      "label": "Fenster",
+      "dp": {
+        "kind": "enum",
+        "unit": "",
+        "options": [
+          "OPEN",
+          "CLOSED"
+        ],
+        "percent": false
+      }
+    }
+  ],
+  "branches": [
+    {
+      "label": "",
+      "conditions": [
+        {
+          "kind": "device",
+          "deviceId": "THERMO",
+          "channelIndex": 1,
+          "field": "actualTemperature",
+          "op": ">",
+          "value": 18,
+          "label": "Temperatur",
+          "dp": {
+            "kind": "number",
+            "unit": "°C"
+          },
+          "group": "A"
+        }
+      ],
+      "actions": [
+        {
+          "type": "heating",
+          "groupId": "H1",
+          "setPoint": 17,
+          "label": "Bad"
+        },
+        {
+          "type": "push",
+          "recipientType": "user",
+          "recipientId": "00000000-0000-4000-8000-000000000099",
+          "label": "Anna",
+          "title": "Fenster",
+          "body": "Temp {{THERMO:1:actualTemperature}} Grad"
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "id": "sigenergy",
+  "version": "1.0.0",
+  "apiVersion": 1,
+  "name": { "de": "Sigenergy Wechselrichter", "en": "Sigenergy inverter" },
+  "description": {
+    "de": "Liest Netz, Photovoltaik, Batterie und Wallbox über Modbus TCP. Nur lesen: es werden nie Werte geschrieben.",
+    "en": "Reads grid, solar, battery and wallbox over Modbus TCP. Read only: no value is ever written."
+  },
+  "icon": "energy",
+  "reads": ["power", "mode", "alarm", "soc", "current"],
+  "writes": [],
+  "net": [{ "proto": "tcp", "host": "host", "port": "port", "guard": "modbus-read" }],
+  "settings": {
+    "fields": [
+      { "key": "host", "type": "host", "required": true, "label": { "de": "Adresse", "en": "Address" } },
+      { "key": "port", "type": "port", "default": 502, "label": { "de": "Port", "en": "Port" } },
+      { "key": "inverterSlaveId", "type": "number", "min": 1, "max": 246, "default": 1, "label": { "de": "Slave-ID des Wechselrichters", "en": "Inverter slave ID" } },
+      { "key": "wallboxSlaveId", "type": "number", "min": 1, "max": 246, "label": { "de": "Slave-ID der Wallbox (leer: keine)", "en": "Wallbox slave ID (empty: none)" } },
+      { "key": "pollIntervalSec", "type": "number", "min": 5, "max": 3600, "default": 15, "label": { "de": "Abfrage alle (Sekunden)", "en": "Poll every (seconds)" } },
+      { "key": "room", "type": "text", "maxLength": 60, "label": { "de": "Raum", "en": "Room" } }
+    ]
+  }
+}

@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Living area, tablet</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Onest',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button{font-family:inherit}
+button:focus-visible,a:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</helmet>
+<div style="{{themeVars}}position:relative;width:1180px;height:760px;box-sizing:border-box;background:var(--bg);color:var(--text);display:flex;overflow:hidden">
+
+  <div style="position:absolute;left:180px;top:-120px;width:620px;height:420px;border-radius:50%;background:radial-gradient(closest-side, var(--halo), rgba(246,197,107,0))"></div>
+
+  <nav aria-label="Rooms and sections" style="position:relative;width:236px;flex:none;box-sizing:border-box;background:var(--rail);border-right:1px solid var(--line);padding:26px 16px;display:flex;flex-direction:column;gap:4px">
+    <div style="padding:0 10px 14px 10px;display:flex;align-items:flex-end;justify-content:space-between">
+      <div style="display:flex;flex-direction:column;gap:2px">
+        <span style="font-size:14px;color:var(--mute)">Sunday</span>
+        <span style="font-size:32px;line-height:1;font-weight:600;letter-spacing:-0.02em">14:42</span>
+      </div>
+      <button onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:44px;height:44px;border-radius:22px;border:1px solid var(--line2);background:var(--surf);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer">
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></sc-if>
+        <sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></sc-if>
+      </button>
+    </div>
+    <button aria-current="page" style="min-height:48px;text-align:left;padding:0 16px;border:0;border-radius:16px;background:var(--inv);color:var(--invText);font-size:16px;font-weight:700;cursor:pointer">Living area</button>
+    <div style="display:flex;flex-direction:column;gap:0;padding:0 0 4px 16px">
+      <span style="font-size:14px;color:var(--mute);padding:3px 16px">Living room</span>
+      <span style="font-size:14px;color:var(--mute);padding:3px 16px">Winter garden</span>
+    </div>
+    <button style="min-height:48px;text-align:left;padding:0 16px;border:0;border-radius:16px;background:transparent;color:var(--text2);font-size:16px;font-weight:500;cursor:pointer">Kitchen</button>
+    <button style="min-height:48px;text-align:left;padding:0 16px;border:0;border-radius:16px;background:transparent;color:var(--text2);font-size:16px;font-weight:500;cursor:pointer">Bedroom</button>
+    <button style="min-height:48px;text-align:left;padding:0 16px;border:0;border-radius:16px;background:transparent;color:var(--text2);font-size:16px;font-weight:500;cursor:pointer">Office</button>
+    <div style="height:1px;background:var(--line);margin:8px 8px"></div>
+    <a href="Favorites.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:16px;color:var(--text2);font-size:16px;font-weight:500;text-decoration:none">My view</a>
+    <a href="Scenes.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:16px;color:var(--text2);font-size:16px;font-weight:500;text-decoration:none">Scenes</a>
+    <a href="Energy.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:16px;color:var(--text2);font-size:16px;font-weight:500;text-decoration:none">Energy</a>
+    <a href="Climate.dc.html" style="min-height:44px;display:flex;align-items:center;padding:0 16px;border-radius:16px;color:var(--text2);font-size:16px;font-weight:500;text-decoration:none">Climate</a>
+    <div style="flex:1"></div>
+    <button style="min-height:48px;display:flex;align-items:center;gap:10px;padding:0 16px;border:1px solid var(--line2);border-radius:24px;background:var(--surf);color:var(--text);font-size:15px;font-weight:600;cursor:pointer">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v8M6.3 6.8a8 8 0 1 0 11.4 0"/></svg>
+      All lights off
+    </button>
+  </nav>
+
+  <main style="position:relative;flex:1;min-width:0;padding:30px 30px 30px 36px;display:flex;flex-direction:column;gap:22px">
+    <div style="display:flex;align-items:flex-end;justify-content:space-between;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:6px">
+        <h1 style="margin:0;font-size:44px;line-height:1.05;font-weight:700;letter-spacing:-0.025em">Living area</h1>
+        <span style="font-size:15px;color:var(--mute)">Living room and winter garden, 1 light on</span>
+      </div>
+      <div style="display:flex;gap:10px">
+        <button style="min-height:48px;padding:0 22px;border:1px solid var(--line2);border-radius:24px;background:var(--surf);color:var(--text);font-size:15px;font-weight:600;cursor:pointer">Movie night</button>
+        <button style="min-height:48px;padding:0 22px;border:1px solid var(--line2);border-radius:24px;background:var(--surf);color:var(--text);font-size:15px;font-weight:600;cursor:pointer">Reading</button>
+        <button style="min-height:48px;padding:0 22px;border:1px solid var(--line2);border-radius:24px;background:var(--surf);color:var(--text);font-size:15px;font-weight:600;cursor:pointer">Away</button>
+      </div>
+    </div>
+
+    <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));grid-auto-rows:168px;gap:14px;align-content:start">
+      <sc-for list="{{tiles}}" as="tile" hint-placeholder-count="6">
+        <button style="text-align:left;border:1px solid {{tile.border}};border-radius:28px;padding:18px 20px;background:{{tile.bg}};color:{{tile.fg}};box-shadow:{{tile.glow}};display:flex;flex-direction:column;justify-content:space-between;cursor:pointer">
+          <span style="display:flex;align-items:center;justify-content:space-between">
+            <span style="width:46px;height:46px;border-radius:23px;background:{{tile.orb}};display:flex;align-items:center;justify-content:center">
+              <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="{{tile.path}}"/></svg>
+            </span>
+            <span style="font-size:14px;font-weight:600;opacity:0.9">{{tile.state}}</span>
+          </span>
+          <span style="display:flex;flex-direction:column;gap:8px">
+            <span style="display:flex;flex-direction:column;gap:1px">
+              <span style="font-size:20px;font-weight:600">{{tile.label}}</span>
+              <span style="font-size:14px;opacity:0.82">{{tile.sub}}</span>
+            </span>
+            <sc-if value="{{tile.hasBar}}" hint-placeholder-val="{{ false }}">
+              <span style="display:block;height:6px;border-radius:3px;background:rgba(6,43,43,0.22)"><span style="display:block;height:6px;border-radius:3px;background:#062B2B;width:{{tile.pct}}"></span></span>
+            </sc-if>
+          </span>
+        </button>
+      </sc-for>
+    </div>
+  </main>
+
+  <aside aria-label="Status values" style="position:relative;width:268px;flex:none;box-sizing:border-box;padding:30px 30px 30px 0;display:flex;flex-direction:column;gap:12px">
+    <h2 style="margin:0 0 6px 0;font-size:17px;font-weight:600;color:var(--text2)">Right now</h2>
+    <sc-for list="{{values}}" as="v" hint-placeholder-count="5">
+      <div style="background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:14px 18px;display:flex;flex-direction:column;gap:2px">
+        <span style="font-size:14px;color:var(--mute)">{{v.label}}</span>
+        <span style="font-size:30px;line-height:1.1;font-weight:500;letter-spacing:-0.02em">{{v.value}}</span>
+      </div>
+    </sc-for>
+  </aside>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1180,"height":760}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: (props && props.theme) || 'dark' };
+  }
+  renderVals() {
+    const dark = this.state.theme === 'dark';
+    const P = dark
+      ? { bg: '#121A24', rail: '#0E151D', surf: '#1B2633', surf2: '#223142', line: '#2A3A4D', line2: '#2F4157', text: '#EEF2F6', text2: '#D3DCE6', mute: '#9DAABA', inv: '#EEF2F6', invText: '#121A24', orb: '#2A3A4D', nav: 'rgba(27,38,51,0.94)', halo: 'rgba(246,197,107,0.14)', focus: '#8FDCD3' }
+      : { bg: '#F2F5F8', rail: '#FFFFFF', surf: '#FFFFFF', surf2: '#E9EEF3', line: '#D9E0E7', line2: '#C7D1DB', text: '#14202C', text2: '#2F3F4F', mute: '#566676', inv: '#14202C', invText: '#FFFFFF', orb: '#E6ECF2', nav: 'rgba(255,255,255,0.95)', halo: 'rgba(246,197,107,0.34)', focus: '#0B6B66' };
+    const themeVars = Object.keys(P).map((k) => '--' + k + ':' + P[k]).join(';') + ';color-scheme:' + (dark ? 'dark' : 'light') + ';';
+    const warm = { bg: 'linear-gradient(150deg, #F8D58A 0%, #F2A65A 100%)', fg: '#2A1700', glow: '0 14px 36px rgba(242,166,90,0.28)', orb: 'rgba(42,23,0,0.14)', border: 'transparent' };
+    const cool = { bg: 'linear-gradient(150deg, #A5E6DE 0%, #6FC3C9 100%)', fg: '#062B2B', glow: '0 14px 36px rgba(111,195,201,0.22)', orb: 'rgba(6,43,43,0.14)', border: 'transparent' };
+    const idle = { bg: 'var(--surf)', fg: 'var(--text)', glow: 'none', orb: 'var(--orb)', border: 'var(--line)' };
+    const L = 'M9 18h6M10 21h4M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z';
+    const B = 'M3 4h18M5 8h14M5 12h14M5 16h14M12 16v4';
+    const H = 'M14 14.8V5a2 2 0 0 0-4 0v9.8a4 4 0 1 0 4 0z';
+    const t = (path, label, sub, state, c, pct) => ({ path, label, sub, state, bg: c.bg, fg: c.fg, glow: c.glow, orb: c.orb, border: c.border, hasBar: !!pct, pct: pct || '0%' });
+    return {
+      themeVars, isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      tiles: [
+        t(L, 'Ceiling light', 'Living room', 'On', warm),
+        t(L, 'Floor lamp', 'Winter garden', 'Off', idle),
+        t(L, 'Reading light', 'Living room', 'Off', idle),
+        t(B, 'Shutters', 'Winter garden', '60% open', cool, '60%'),
+        t(B, 'Shutters', 'Living room', 'Open', cool, '100%'),
+        t(H, 'Heating', 'Both rooms, 22°', 'Paused', idle)
+      ],
+      values: [
+        { label: 'Outside', value: '7.0°' },
+        { label: 'Living room', value: '21.5°' },
+        { label: 'Winter garden', value: '23.8°' },
+        { label: 'Solar production', value: '3.2 kW' },
+        { label: 'Battery', value: '78%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

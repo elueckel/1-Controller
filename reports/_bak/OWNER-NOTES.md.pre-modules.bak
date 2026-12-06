@@ -1,0 +1,237 @@
+# Owner notes (decisions needed, 2026-11-23)
+
+Sections (a) and (b) were applied on 2026-11-23 after owner approval (backups were kept in the scratchpad). (c)-(f) are still open.
+
+## (a) Stale lines in CLAUDE.md
+1. `- `npm test` runs 93 scripts in sequence against fakes ...` -> say "see `package.json`" for the count of `scripts.test` (a number goes stale; applied).
+2. `- Language mix is existing: UI/log strings in `rules` are partly German; do not translate wholesale.` -> "German is the default language, English the complete second language (`lib/core/i18n.js`, `lib/web/app/i18n-*.mjs`). New UI/log text goes through the catalogue in both languages. API and validator error strings stay English."
+3. Admin UI conventions: add that navigation is two-level (8 sections, `NAV` in `lib/web/adminShell.js`; every page must be in `NAV`, in `MIGRATED_PAGES` of `test/i18n-pages-test.js` and listed in the README pages table), plus the helpers `fold`, `needsSetup`, `emptyState`, `field`, `whoCanSee`, and the new pages (/devices, /hcu, /migrate, /mail-reports, /starter-ideas, /integration-guide, /shading, /wunderground, /warnings ...).
+4. Tests: mention `test/wiring-test.js` (fails if `index.js` imports a factory it never calls or never requires a route module) and `test/chain-test.js`.
+5. `Test-coverage map (`docs/tests.md`) is not written yet (`/derive-tests`).` -> stale: `docs/tests.md` exists. Also the Documentation map line.
+
+## (b) Test guards that are stale or blocking (need your approval to edit)
+In `test/help-test.js` (about lines 564-574):
+- nav-ban list `['/weather', '/calibration', '/integrations', '/reports', '/ideas']`: the pages live at `/starter-ideas`, `/mail-reports`, `/integration-guide` (different hrefs, so the ban still passes but is misleading). Proposal: drop `/integrations`, `/reports`, `/ideas`, keep `/weather`, `/calibration`.
+- SKIP regexes forbid help text mentioning features that now exist: guided calibration (shipped as the recording wizard at `/appliances?id=`), integration upload (guide only, still not built, keep), mail reports (built: help may not say "mail report"/"E-Mail-Bericht"), starter ideas (built: "Startideen"/"starter ideas" is banned in help). Proposal: remove the mail report, starter ideas and calibration entries, keep integration upload.
+
+## (c) Setup wizard: 8 steps?
+Built: 5 basic + 4 further (optional) steps. A literal 8-step wizard means changing the pinned `start.first` row ("fünf Schritte" / "five steps") in `test/help-test.js`. Say yes and name the 8 steps, or keep as is.
+
+## (d) Leftover temp dirs
+The test runs left 7000+ `ac-*` directories in the system temp dir. Not deleted. Proposed cleanup (after you approve): `find "$(node -p 'require("os").tmpdir()')" -maxdepth 1 -type d -name 'ac-*' -mtime +1 -exec rm -rf {} +`. The tests should remove their own temp dirs (`fs.rmSync` in a `finally`/exit handler); that is a test change and needs your approval too.
+
+## (e) Observation: SIGTERM and Shelly
+`index.js` line 264: the SIGTERM handler stops rules, recorder, sigenergy, ecowitt, wunderground, forecast, climate, alerts and mailReports but not `shelly` (`ShellyConnector.stop()` exists, `lib/connectors/shelly/ShellyConnector.js:158`). The process exits right after, so the effect is only that pollers do not stop cleanly. Not changed.
+
+## (f) Never verified on a real HCU
+Everything runs against the fake HCU only. Not verified: the plugin install and Docker build, real device commands and echo timing, appliance detection, shading and heating rules live, Wunderground, Open-Meteo, SMTP, SMB, ntfy and Web Push, restore self-restart. Several pages were never opened in a browser (see the Phase 2, 3, 5, 6 status lists in `UNIFIED_MODULE_DESIGN.md`).
+
+
+- Cloudflare tunnel (first version) removed in favour of the router's WireGuard VPN (decision of the owner); **a new, safer opt-in tunnel was approved and built on 2026-11-29, see "Cloudflare tunnel" below**. If a Cloudflare tunnel was ever created in the dashboard, delete it there to revoke the token. The old `remote` settings row (with the stored token) is still in an existing database and is not read. `.cache/cloudflared-*` in the project can be removed.
+
+- Audit M4 (SMB `ls` ReDoS) is guarded in `lib/core/backup.js` (`guardSmbOut`). Upstream hardening in `homematic-tools` `smbClient.js` is still worthwhile (tag bump): in `parseLsOutput` skip lines over 512 chars before `LS_LINE_RE.exec`, and use `^\s*([^\n]{1,512}?)\s+[A-Za-z]{1,4}\s+\d+\s+...` so the name group cannot backtrack unbounded.
+- Audit M3: no UI warning exists yet for a plain `http:` ntfy server (the key then travels in clear text); decide whether to add one.
+- Audit M2/L6/L7/L10/L11/L12 (done): decisions left open. (1) Dwell triggers and `repeat:true` triggers after a start behave as before (the first-value guard only covers triggers whose value had never been seen). (2) Unknown action keys are stripped silently on save, not rejected. (3) `Groups.save` in `lib/core/variables.js` still accepts `kind:'lock'` (the API, importer, validator and executor refuse it); rejecting it there needs `test/ai-drafts-test.js:20` to change, which was not done.
+
+## HTTPS assistant (`/tls`): open decisions and risks
+
+- Decided (defaults): page gated like every admin page (no extra password); CA download only via the admin port; RFC1918 IPv4 plus up to 4 host names (IPv6 and 100.64/10 rejected); no expiry alert (certificate lasts 825 days); local CA only.
+- Unverified: whether iOS honours the CA's name constraints (if it rejects the profile, drop the extension; deleting the CA key stays the main protection); whether Safari installs a profile downloaded over http with `Content-Disposition: attachment` (try without the header or AirDrop); `openssl` executable in the HCU container; macOS LibreSSL vs Alpine OpenSSL 3 (commands avoid `-copy_extensions` and `x509 -new`; tests pass on the host only).
+- Origin change: the Home Screen app must be reinstalled and signed in again; old HTTP sessions' tokens travelled in plain text, so sign out and in. HSTS is deliberately not added. `old-*/` keeps one previous private key, protect it like the current one. Restart is manual in HCUweb unless `RESTORE_SELF_RESTART=1`.
+- Fallback if `openssl` cannot run on the HCU: a pure-Node X.509 DER builder (not built, documented only).
+- Let's Encrypt via DNS-01 (BUILT in stage 2, see below; the paragraph here is the original estimate):  issuer boundary = install step; needs an ACME client (dependency or about 500 lines), a Cloudflare API token as a secret setting with redaction, two new outbound calls (ACME directory, Cloudflare API) to add to `flows.md` section 11, a renewal timer and hot reload via `setSecureContext`. Benefit: no profile installs on phones. Costs: the host name appears in CT logs, the token sits in plain text, a silent renewal failure breaks the app every 90 days. Estimate 2-4 days.
+
+## Let's Encrypt (ACME DNS-01 with Cloudflare, `/tls`): built, never run against the real services
+
+- Approved and built: the feature, two new outbound calls (ACME host, `api.cloudflare.com`), the Cloudflare access key as a secret setting, own code on node:crypto (no dependency). Staging (dry run) is the default; production only with staging off. Renewal: opt-in timer (6 h check, auto-renew setting), hot reload of the certificate without a restart (stage 3); a certificate lasts about 90 days, so renew by hand around day 60.
+- Manual owner steps: Cloudflare API token with only Zone: Zone: Read and Zone: DNS: Edit on one zone; A record `home.<domain>` -> HCU LAN IP, DNS only (grey cloud); Fritz!Box DNS-rebind exception for that name; run the dry run, then production; restart the plugin; reinstall the Home Screen app from `https://home.<domain>:8821` (the certificate does not cover the IP). `app.<domain>` stays reserved for a future tunnel.
+- Open decisions: whether to keep a local-CA certificate as fallback at home; whether the host name in public CT logs is acceptable; account e-mail (none is sent, so Let's Encrypt cannot send expiry mails).
+- Stage 3 unverified: the renewal timer and the push have never run against the real services or a real phone; `setSecureContext` is only tested on loopback (running keep-alive connections keep the old certificate until they close; a switch from plain HTTP to HTTPS still needs a restart); the failure push is the only warning, there is no e-mail from Let's Encrypt.
+- Unverified: real Let's Encrypt behaviour (rate limits, authorization reuse, chain contents), whether Cloudflare returns TXT content quoted (the read-back strips quotes), whether 20 s is enough for DNS to settle, iOS trusting the chain, `old-*/` keeps one previous private key.
+
+## Face ID for unlocking (WebAuthn, stage 4): decisions and what is unverified
+
+- Decisions: Face ID only for the doors you flag (tile drawer checkbox, per lock, effective at once); locking stays one tap; **no PIN fallback** (without Face ID a flagged door cannot be unlocked in the app); webhooks, API tokens/bearer scene runs and chat **never** unlock a flagged door; the admin port (`/devices`, commands) stays allowed (one tier, as before). Sign-in with Face ID and an app lock are not built. No remote or tunnel work.
+- Needs a host name over HTTPS: works with the Let's Encrypt name from `/tls` or a local-CA certificate whose SAN has a DNS name; not with `https://192.168.x.x`. Credentials are per host name (register once per installed app). The tile drawer shows a hint until the certificate has a DNS name.
+- A restored backup (redacted) has no credentials: register them again. Deleting a user ignores and later prunes their credentials; "Face ID entfernen" on the users list revokes all of a user's credentials.
+- Cannot be verified without an iPhone: Face ID inside the standalone Home Screen app (iOS 16.4+/17), whether the user activation survives the challenge prefetch (the confirm click calls `navigator.credentials.get` synchronously on purpose), iCloud Keychain sync of the credential (signCount 0/0 is allowed for that), the exact prompt text, behaviour when the host name changes (credentials are bound to it).
+- Registration challenge in the account sheet is prefetched when the sheet opens and lives 120 s; after that the first submit fails and the next one works (a new challenge is fetched after each try).
+- User-port Host check: besides the saved Let's Encrypt name it accepts the DNS names of the certificate currently served (so saving a new or empty name on `/tls` no longer locks out the name the loaded certificate still serves). Self-signed certificates from the /tls assistant contribute their DNS names the same way.
+
+## Rules: holds without a new crossing, ref trigger without reference (code review M1-M3)
+
+- Decision (default chosen): a hysteresis/dwell hold that begins without a real crossing (restart, first value, rule saved/enabled while the value already held) does not send messages/push/email, does not unlock and does not switch colour on; device actions still run; log `skipped: no new crossing`. Alternative: keep trigger state across a save so the hold continues unmarked (then a save would not re-run device actions either). Not chosen.
+- Edge case: lowering a threshold below the current value also counts as no new crossing (the hold begins while the previous value already satisfied the previous comparison).
+- Approved M3 test change: `test/rules-engine-test.js` (ref trigger, missing reference) now expects `fired === false` with fact `Vergleichswert nicht vorhanden` instead of firing on any change. The positive control (ref present) is unchanged.
+
+## App pages on by default (2026-11-27)
+
+- Decision: a new app page (starter templates and `POST /api/v1/panels`) is published at once instead of staying a draft. Edits (PUT) stay drafts until "Sichtbar machen"; the strict publish check still decides (a failing page stays a draft and the response says `published:false` / `publishError`). Core `Panels.save` is unchanged (draft-only); the API layer publishes. Starter never creates locks, scenes or automations.
+- Approved test change: `test/panels-starter-test.js` 'drafts only' (`panels.published().length === 0`) now expects the starter pages to be published. Also added there (not an edit of an assertion): an `unpublish` line before the "card shown" check, because the starter card only shows while nothing is published.
+- Side effect to decide: the starter card still hides once any page is published, so rooms added later are not offered a starter page.
+
+## /climate dashboard (2026-11-27)
+
+- Built: status bar, tabs Übersicht/Zonen/Wetter/Einstellungen, zone cards with 24 h curve, decision log (50 entries) and hints. Log and curve live in memory only (lost on restart). The mode chips send only `{mode}`; "Live schalten" is a link to the settings tab, the confirmed checkbox stays the only go-live control.
+- Approved test change: `test/climate-shading-test.js` card order on `/climate` is now overview, log, zones, sources, meaning, mode (`climate.dash.overview.title`, `climate.dash.log.title`, then the old `climate.page.*` titles). All other pins there are unchanged; the zones card's Erweitert fold got `id="zone-adv"` so the first plain `<details class="ac-adv">` is still the one in the weather card (a pin in that test).
+
+## Reference sensor and stove (2026-11-27)
+
+- Built: zone field `reference` (off by default), compensation by temperature difference, stove suspicion from the difference only (no stove signal, so the optional `stove` signal object, its eco action branch and a signal entity are NOT built). Reference only corrects the setpoint upwards (at most `maxK`, default 2 K); it never controls and never changes a thermostat's operating mode. Dry run (`enabled=false`) stays the default and shows the corrected value as `would set`.
+- Decisions taken (defaults, change if wrong): `baselineK` 0 (set it to the normal thermostat-minus-reference offset of the room), `always` false (only corrects while a stove is suspected), suspicion thresholds 2.0 K above baseline and a 1.5 K jump within 30 min, 60 min hold, EMA 30 min, change at most every 15 min in 0.5 K steps. The thresholds are guesses until measured on the real HCU (read-only check with your go-ahead).
+- Zone views expose the runtime info as `refInfo` and `stove` (not `reference`, which is the stored setting and must round trip through the zone JSON).
+
+## Outdoor lighting /lighting (2026-11-28): decisions taken and risks
+
+Decisions (defaults chosen, change if wrong):
+- L1 a stateful controller, not generated rules; `/quick` keeps "motion for x minutes" and links to `/lighting`.
+- L2 every area starts as a dry run; "Live schalten" is an explicit POST with `confirm:true` after a browser confirm; saving never changes `live`.
+- L3 quiet hours 23:00-05:00 (half-open), base light stays, no motion boost; options: base light off, motion on.
+- L4 lux mode only if a sensor is picked (on below 20 lx, off above 80 lx, 5 min dwell on both edges, sun guard -3 degrees), otherwise sun mode at -3 degrees.
+- L5 motion holds 3 min after the last motion, only in the dark, motion within 5 s of the controller's own command is ignored.
+- L6 events repeat yearly, both ends inclusive, wrap the year end, the night belongs to the evening until local noon, first match wins; presets are buttons, not created automatically.
+- L7 manual override is the Arbiter lease (default 120 min) plus "Fortsetzen"; colour-only changes are not detected; "hold until the next transition" is not built.
+- L8 commands carry source `lighting`, priority 50 (same as rules).
+- L9 one look for mixed lamps: colour for colour lamps, white tone for white-ambience lamps, brightness for dimmers, on/off for switches; per-lamp override under Erweitert.
+- L10 limits: 8 areas, 8 lamps (16 after expanding groups), 8 motion sensors, 12 events, a lamp in one area only.
+- L11 own page, admin only, no phone tiles, no published entity.
+- L12 deleting an area or going back to dry run reverts nothing.
+Deviations from the plan in the page: events are blocks instead of a table; the timeline is a list of segments, not a graphic strip; the `/quick` link is a line above the cards (a sixth card would break the pinned five-card test).
+Hue scenes (S1-S4, defaults taken, change if wrong): S1 scenes are `scene` entities, recalled only through `Arbiter.command`; no tiles, rule actions or `/devices` button in v1 (admin `POST /api/v1/commands` can recall one like any entity). S2 the Arbiter refuses a recall while a member lamp has a manual lease. S3 a missing scene means the per-lamp values plus a hint. S4 static recall only, no dynamic palette. Unverified on a real bridge: the scene `status.active` values (`inactive`/`static`/`dynamic_palette` assumed), whether one recall arrives as one or several events, scene `actions[].target` shapes, recall timing. A scene switches all its lamps, also those outside the area (preview warning). A scene that is already active gets no state change on a re-recall, so that command shows `unconfirmed` (harmless). Part of the Hue-scene wiring: `HueConnector` takes `idFor`, the Arbiter `expandEcho`, both set in `index.js`.
+Risks: nothing here has run against a real HCU; PIR sensors next to the lamp can retrigger (the 5 s ignore window helps); a lux sensor can see its own lamp (dwell and sun guard); a rule or Hue-app automation on the same lamp fights the controller (warnings, not prevention); the page was never opened in a real browser.
+
+## Quick automations /quick (2026-11-28): decisions taken and risks
+
+Decisions (defaults chosen, change if wrong):
+- O1 dimmers are allowed as Treppenlicht and brightness lamps (reversed from "switches only"); `dim` actions carry `onForMin`/`recheck` and get a level-0 follow-up job.
+- O2 wall buttons bypass darkness and the time window (condition `keypress`, engine change E2).
+- O3 generated rules are plain rules with ids `quick-<qid>-<part>` and a `quick` marker, not `managedBy`; editing one in the rule editor detaches it.
+- O4 `respectOverride` true for Treppenlicht, false for buttons and brightness.
+- O5 editing in the wizard saves the parts disabled again.
+- O6 /appliances has no NAV entry any more; it is reached from the card on /quick (URLs unchanged).
+- O7 long press = KEY_PRESS_LONG_START.
+- O8 keep-on works in steps of x minutes (at most x minutes late).
+- O9 restart with a sensor still true switches the light on.
+- O10 cooldown 10 s for Treppenlicht, 0 for buttons, 60 s for brightness.
+- O11 `nav.devices.appliances` was removed from the catalogues; help ids `page.devices.appliances`, `appliances.stages` (anchor `q-appliances`) and `appliances.calibration` now point at /quick.
+- O12 "Taster" means toggle or short/long; "on while held" and rocker switches are not built.
+- O13 sun darkness with no location falls back to Berlin and the preview warns.
+- Helligkeit schalten (third wizard, added with the owner's approval): two rules with dwell and hysteresis; shutters stay with Beschattung.
+
+Risks (verify only on the real HCU, with your go-ahead): not verified that the HCU sends DEVICE_CHANNEL_EVENT for wall buttons with direct links or which LONG_* events arrive; buttons with HmIP direct links switch twice; a sensor stuck true keeps the light on indefinitely (only unreachable ends it); some motion sensors falsely detect when a light switches off (loop, not handled); every motion edge resends on; daytime motion edges log "Bedingung nicht erfüllt" rows (30 days); deleting an automation while its timer runs leaves the light on (the UI warns); group members are frozen into the toggle and lamp-on conditions at save time; restart while already dark: the brightness on-rule starts its dwell clock at the first value and switches on after the dwell (the guard mutes sends, not switch/dim); manual-override echo timing is unverified (do not tune).
+- Button finding (2026-11-28, real HCU, read-only): an unlinked HmIP key reports nothing to plugins; after a simple HCU rule for it, short and long presses arrived. Workaround: create a harmless rule for the key in the HCU. Hint added on /quick and in help.
+
+## Personen page, update notice, power pre-tick (2026-11-30)
+
+- `/people` is a second view of the `/panels` page (own NAV item "Personen", first in People). The People tab on `/panels` still exists; once it goes, split the people part into its own module (`ponytail:` in `panelsPage.js`). Links from `/push` now point to `/people`.
+- Update notice in the phone app: banner with a Reload button, never automatic. The build id is public to any signed-in session via the SSE snapshot (a content hash, no secret).
+- New tiles pre-tick power (when a power reading exists) and humidity (thermostats). Test change: one condition in `test/external-routes-test.js` (no-session loop) was widened to accept the login screen for `/people`; no assertion removed.
+
+## /panels rework (2026-11-28, defaults taken, change on request)
+- P1 Variant B (page chips on top, one editor, two tabs App pages and People).
+- P2 "Sichtbar machen" is the primary button, "Speichern" secondary; labels unchanged.
+- P3 Page reorder and delete moved into the "..." menu; the old table is gone; no drag-to-reorder of chips.
+- P4 On load the page from the hash opens, else the first page.
+- P5 Two tabs; deep links `#tab=pages|people`, `#tab=pages&page=<id>` (admin port only).
+- P6 Device pool and add form share a picker drawer that stays open after adding.
+- P7 The second room chip row (`#troom`) is dropped; the pool room chips also choose the add form room.
+- P8 Tile filter bar shows above 8 entries; reorder and drag are off while a filter is active.
+- P9 The Face ID flag stays in the tile drawer (saves at once, not publish-gated).
+- P10 Help texts fixed: new pages are visible at once, later changes are "Noch nicht sichtbar" until "Sichtbar machen".
+- P11 People rows keep all buttons, delete is marked danger.
+- P12 New help entry `panels.people` (anchor `users-card`).
+- Only a browser can confirm: sticky save bar and preview, `#pmenu` not clipped, drag from the picker, focus handling, narrow layouts, dark mode, touch targets.
+
+- Switch action on dimmer/colour (Hue lamps): `test/rules-schema-test.js` line 52 asserts that `switch` on a dimmer is refused. Widening `ACTION_CAPS.switch` to `['switch','dimmer','colour']` in `lib/rules/schema.js` and `rules-model.mjs` (mirror, pinned by rules-form-test) needs that one assertion changed to `[]`; `actions.js` and `jobs.js` are ready.
+
+## /quick wizard and unified list (2026-11-28): decisions taken (defaults, change if wrong)
+Plan: `reports/quick_wizard_plan_2026-11-28.md`. Built; only a browser can show the visual result.
+- D1 Variant V1: list as landing, chooser "Wofür?", the three kind cards plus the appliance card stay as hidden wizard bodies (hash routing `#new`, `#new=<kind>`, `#edit=<qid>`).
+- D2 stacked numbered steps with a step strip (2 Auslöser, 3 Was wird geschaltet, 4 Wann, 5 Prüfen und anlegen).
+- D3 state "Nicht aktiviert" = disabled and never fired (heuristic), otherwise "Aus".
+- D4 one Ein/Aus per automation (switches all parts one after the other; an error can leave it "Teilweise ein"), per-part toggles in the fold "Teile".
+- D5 Hue/colour lamps allowed for Treppenlicht and Helligkeit (existing assertion in `test/quick-test.js` was changed with W2).
+- D6 "Anlegen"/"Speichern" only after a passing preview of the current inputs (any change, also the name, needs a new preview).
+- D7 outdoor-lighting rows in the list are links only (`/lighting#edit=<id>`); no live switch or delete there.
+- D8 shared picker on `/lighting`: done (tidy-up 2026-11-28): lamps, motion sensors and the lux sensor are chip fields of `device-picker.mjs`, the editor is five steps like `/quick`, the list is a table. Not verified in a browser (focus, sticky save bar, step strip at 390 px, hide/show of the lux and motion blocks).
+- D9 "Licht zeitgesteuert" not built (would need a new builder kind, W7).
+- D10 file `device-picker.mjs`; `rules-picker.mjs` is a one-line re-export (file name pinned by tests).
+- Existing assertion edited with approval: `test/quick-routes-test.js` (page check of candidates now `data-pick="sensorIds"`/`data-pick="lampIds"`; ids stay asserted through the API).
+- Only a browser can confirm: modal focus trap/Esc/arrow keys, chip wrapping, step strip at 390 px, dark mode, 44 px targets, back/forward through the hashes, scroll/focus after create, the `/lighting` `#new`/`#edit` opening, sticky action bar in the review step.
+
+- Lock default in the picker stays a value (show-only): `test/panels-editor-test.js:44` pins `place: 'values'` for a lock. Instead the row offers "In die Kacheln" plus a hint. To make the default a tile, that assertion must change (your decision).
+- Only a browser can confirm: the new row button and hint layout on narrow screens, focus after the move, the lock drawer section and its hint, dark mode.
+
+- /groups modernised (variant B, 2026-11-28): server kind allow-list and member dedupe are on; lighting areas count as usage, so a group used by an outdoor-lighting area cannot be deleted or change kind until removed there. Decisions taken as the plan's defaults (one click adds, bulk add per room and for all matches, unreachable devices offered with a badge, removed devices never offered, suffix only for name+room collisions, unsaved-changes guard on, no list search yet). `Groups.save` still accepts `kind:'lock'` (stored lock groups in tests). Only a browser can confirm: sticky save bar and room headers, the 1100 px column switch and 390 px layout, focus/scroll after add/remove/bulk add, confirm and beforeunload dialogs, keyboard use, `#g-count` announcements, dark mode contrast (members' 0.65 opacity), 44 px targets, long names wrapping.
+
+- /recording "Analyse" rebuilt (variant B, 2026-11-28, owner decisions 1-17 as the plan's defaults): four tabs; list shows recorded and stopped-with-history values only (others via the picker); short retention labels plus a legend fold; a shorter retention is protected by a client-side confirm only (no API guard); "Quelle jetzt aufzeichnen" ticked by default for an unrecorded Kennwert source; mail chips only while the reports are enabled; `cap.aggregate` DE is now "Kennwert"; stale "Speicher" page wording is "Analyse".
+- Extra catalogue keys removed after a grep showed no reference: `recording.colUnit/colStatus/colLast/notRecorded/start/startOf/noEntities/failed` and also `isRecording/saveOf/chart/colInterval` (unused after the rebuild).
+- Only a browser can confirm: tab keyboard/focus and deep links, sticky save bar inside the tab panel, picker look and full-screen below 600 px, filter bar and chip wrapping at 900/390 px, no horizontal scroll at 1280, dark mode, confirm texts, filter surviving a reload, the unsaved-changes prompt, heights, 44 px targets.
+
+
+## Message inbox (2026-11-28): batches 1-2 built, defaults taken (change on request)
+- Built: server (migration 16, `Notify` store/read/delete/purge, push url `/#/inbox` + `unread`), user-port routes and SSE `messages`. The phone inbox screen (`#/inbox`, SSE `messages`) and the admin push column (message counts per user, never contents) are built.
+- Defaults: guests get no inbox and nothing is stored; API tokens have no access; users without a device still get the message stored; tapping a push opens the inbox; fixed retention 100 per user / 30 days; redacted backups drop messages, full backups keep them; test pushes are not stored, the channels test is.
+- `test/events-test.js` migration pin changed to `>= 15` (approved decision 11); migration 16 is asserted in `notify-test`.
+- Contents are private: only the owner reads them on the user port; admins see counts only. A literal id or secret an admin types into a rule body is still stored (only unresolved placeholders are scrubbed).
+
+## External access (second user port, batches B1-B5, 2026-11-29): decisions taken (defaults, change on request)
+- Second HTTPS-only port, default 9821, allowed range 9002-9999 (never the admin, app or HCU port); off by default, never starts while the admin password is off (the admin page refuses to enable it then and the listener answers 503).
+- Unlocking from outside only with Face ID (setting `unlock`: `passkey` default or `never`); every other unlock path is refused with `external.noUnlock`. API tokens, webhooks and Shortcuts are denied from outside (404 before any auth).
+- Session 24 h fixed (does not slide); remembered device 90 days (slides on use); 5 wrong PINs on a device revoke it; password change/removal ends all devices and external sessions of that person.
+- The normal app port (8821) answers LAN, VPN and loopback peers only (`internalLanOnly`, default on). Guests have no external access.
+- Admin page `/external` and the People tab fold ("Zugang von außen") manage it; the attack log has no clear button (retention `logDays`, row cap).
+- Open items: that the HCU publishes the extra port and that the plugin sees the real client address behind it are both unverified (the guard keys bans on the socket address); DS-Lite/IPv6-only connections need a follow-up (no IPv4 port forwarding, the allowlist is IPv4 only); HSTS: once a browser has seen the name over HTTPS it will not use plain HTTP for it, so open the admin page by IP address (never by the external name); not verified in a browser: login screens on a phone, password-manager fill, the People-tab fold and the log table layout.
+
+## Open items from the ship check (2026-11-29, backlog, not built)
+- External listener: no per-address connection cap (only `maxConnections` 64 in total).
+- Ban keys are exact addresses: an IPv6 client can rotate inside its /64; key IPv6 by /64.
+- No common-password denylist, and the global brake is a flat block (no escalation).
+- Rules list: `issues()` validates every rule twice per list call; cache per rule.
+- `ruleStore.get` is an uncached SQL + JSON parse per call (tile models); use cached lookups.
+- Admin device picker sort cost (use a `Collator` and a `Map`).
+- Climate SSE: the payload is built per client; build once per role/scope/language.
+
+## Cloudflare tunnel (`/external` card `ext-tunnel`): built 2026-11-29, off by default, never run against the real cloudflared or Cloudflare
+
+- Approved: the feature, the bundled pinned `cloudflared` (fetched and SHA-256 verified at image build time), the outbound connection to Cloudflare (port 7844) while on, and `api.cloudflare.com` for the one-time creation and the DNS check. Locally managed tunnel only (no dashboard config, no token mode).
+- Decision on the record: **Cloudflare sees all app traffic in clear** (sign-in, PIN, client addresses). The admin port and the home app (8821) are never reachable through it; see `docs/flows.md` 11i for the eight layers.
+- Manual owner steps: see `INSTALL-CHECKLIST.md` (one-shot API token, create, CNAME, enable, verify, delete the token, close the router forward). Turn on 2FA at Cloudflare. The tunnel name needs its own CNAME record, so use a name that is not the Dynamic address name.
+- Yearly duty: rebuild with a newer `cloudflared` pin (`docs/architecture.md`, "Updating cloudflared").
+- Unverified (needs the real binary / HCU): whether `cloudflared` prints "Updated to new configuration" on a normal start with a local config (it would then trip the kill switch and switch the tunnel off; fail-safe, but annoying), the `/ready` JSON shape (`readyConnections`), `wget` with HTTPS inside the HCU base image at build time, whether the HCU runs the plugin as root (then `cloudflared` is dropped to uid 65534), whether `management-diagnostics: false` exists in the pinned version (not set), and the peer/headers seen through the real edge.
+
+## Decided 2026-11-30: Face ID sign-in on the external port (built; batches 1-3 and 5, batch 4 later)
+- D1 Face ID instead of the PIN outside: yes. D2 the grant is per person and off by default: yes. D3 keep password + PIN as a per-person legacy fallback (exists only while the admin has set a password): yes. D4 signatures on writes only (reads and the event stream ride on the cookie): yes. D5 credentials do not expire, revoke by hand: yes. D7 keep `external.unlock = passkey`; the active-edge limit is documented (flows 11i step 10): `never` is the answer if Cloudflare is not trusted.
+- D6 LATER, not built (batch 4): a second name (rp id) for the tunnel. Finding: Face ID unlock over the tunnel is broken today when the tunnel name differs from the LAN name (the rp id is the request host name and registration is 404 on the tunnel). Until then use the same name for both or unlock at home / over the VPN.
+- Only a real phone can show: WebAuthn in an iOS Home Screen app on 9821, the discoverable-credential picker, CryptoKey persistence in a standalone iOS app, Android Chrome PWA, iCloud-synced credentials with signCount 0, and Cloudflare passing `X-AC-Sig` and `Date`.
+
+## Decided 2026-11-30: Face ID set-up from outside with an admin code (built, software authenticator only)
+- Owner: build it; `external.enrolViaTunnel` default off (through the tunnel `enrol*` is 404: Cloudflare would see code and PIN); the admin may issue a code for themselves. Code: 8 characters, 10 minutes, 5 tries, one per person, memory only. Unverified: the iPhone flow (autofill of `one-time-code`, whether the challenge prefetch keeps the user activation), and that the same host name is used for set-up and sign-in (rp id). Open: a code is not shown again after the admin leaves the page; issue a new one.
+
+## Backlog: admin functions in the phone app (owner idea 2026-11-29, not built, not planned in detail)
+- Goal: use the useful parts of the admin pages on the road, in the user app, for the role `admin` only. The admin port stays unreachable from outside; nothing here opens it.
+- Candidate set (read-only first): house health (HCU link, alerts, low batteries, offline devices, last backup), the log, the external-access attack log and active bans (with unban), device list, history and energy charts, weather.
+- Candidate set (writes, same path as today: Arbiter, scopes, Face ID for locks): rules on/off and "run now" (no editing), outdoor-lighting area pause, heating zones, push test, operating modes through variables, dynamic-address/tunnel status and check.
+- Stays in the admin: password, backups/restore, HCU link, certificates, setup, migration, AI settings, secrets, rule editor, people and rights (a stolen phone would do most harm there), cameras (dropped by the owner).
+- Security rules to carry into a plan: admin functions from outside only with Face ID or a fresh PIN, every write logged, no secrets in any response, unlocking rules keep their Face ID gate, the 404 deny list on the external port is extended deliberately and not widened by accident.
+
+## Backlog: geofencing / presence (owner request 2026-11-29: "check geofencing directly in the app on the phones")
+Findings (from platform knowledge, not yet tested on the owner's devices):
+- A PWA cannot geofence in the background. Geolocation works only while the page is open and visible; there is no web API for background location or region monitoring on iOS or Android. A web push cannot be triggered by location. So "leave/arrive" detection with the app closed is not possible inside the PWA itself.
+- What is possible without a native app: (1) iOS Shortcuts personal automations ("Arrive"/"Leave", can run without asking on current iOS) and Android Tasker/Automate that call a plugin webhook; (2) a soft check while the app is open (compare the position with the stored home radius locally; send only home/away, never coordinates).
+- Blocker to decide first: webhooks and Shortcuts are denied on the external port by design (`docs/flows.md` 3b step 5), and the app port answers LAN/VPN only. A "Leave" trigger fires when the phone has just left Wi-Fi, so it needs an external endpoint. Options: a single narrow presence endpoint on the external port (bearer token with a new scope `presence`, writes only a home/away flag per person, no other action, rate limited, logged), or accept the router VPN (WireGuard) for the phone.
+- Server side that would be needed: per-person presence state (home/away, timestamp, source), a variable or entity usable in rules and climate (presence pause), a "who is home" tile, no coordinates stored or logged, opt-in per person, privacy text, backup redaction check.
+- Not built. Needs an owner decision on the external presence endpoint before any plan.
+
+## Open / pull the latch ("Öffnen (Falle ziehen)", batch 3, owner approved)
+- Built: per-tile opt-in `latch` (default off), app lock dialog only, same gates as unlocking (`docs/flows.md` section 6). Sends `targetLockState: 'OPEN'` with the lock PIN as `authorizationPin`.
+- **Unverified on real hardware.** Nothing here has run against a real HCU or door. The Homematic IP Connect API may or may not accept `OPEN` for your lock (HmIP-DLD is the expected candidate). If the HCU refuses, the press fails once and is not retried; the dialog just reports the failure.
+- Before you rely on it: tick "Öffnen" on one tile, stand at the door and press it once. Record the HCU reply with `ARBITER_CAPTURE` (see `docs/variables.md`) to see what the HCU answers and whether the lock echoes `OPEN` or `UNLOCKED`; echo matching for `OPEN` was left alone on purpose.
+- An `OPEN` that the lock reports back as `UNLOCKED` can look like a manual override to the arbiter (heuristic, no capture data yet).
+
+## Shelly Gen1 relay/roller and Gen2 cover (read-only, built, unverified on hardware)
+Built: polling and mapping only (kinds `switchgen1`, `rollergen1`, `cover`), model detection on the Test button. Writes (relay, shutter, stop) are not built (phase P2, needs a separate go-ahead). Device API details come from memory; check them read-only, each step needs your go-ahead:
+1. Shelly 2.5 in relay mode, then in roller mode: `GET /shelly`, `GET /settings` (mode, `rollers[0].positioning`, maxtime), `GET /status`. Confirm the arrays per mode (is `rollers` empty or absent in relay mode?), that `current_pos` 100 means physically open, and that `meters[].total` is Watt-minutes.
+2. Plus 2PM: `GET /shelly` (profile), `Shelly.GetStatus` keys, `Cover.GetStatus` (`current_pos`, `pos_control`, `state` values, shape when uncalibrated).
+3. SHSW-1: does `meters` exist with a fake 0? The plugin does not store the model, so it cannot skip that meter today (an invalid-flagged meter is skipped).
+4. Writes only in P2 after a separate go-ahead.

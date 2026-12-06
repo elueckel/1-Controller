@@ -1,0 +1,188 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Admin, panel builder</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+body{margin:0;font-family:'Onest',system-ui,sans-serif;font-variant-numeric:tabular-nums}
+button,input,select{font-family:inherit}
+button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+label{font-size:13px;font-weight:600;color:var(--text2)}
+input,select{min-height:44px;box-sizing:border-box;border:1px solid var(--line2);border-radius:12px;background:var(--surf2);padding:0 12px;font-size:14px;color:var(--text)}
+@media (prefers-reduced-motion: reduce){*{transition:none !important}}
+</style>
+</helmet>
+<div style="{{themeVars}}width:1280px;height:820px;box-sizing:border-box;background:var(--bg);color:var(--text);display:flex;flex-direction:column">
+
+  <header style="height:60px;flex:none;background:var(--rail);border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 24px">
+    <div style="display:flex;align-items:center;gap:14px">
+      <span style="font-size:18px;font-weight:700;letter-spacing:-0.01em">Home admin</span>
+      <span style="font-size:13px;padding:5px 12px;border-radius:14px;background:var(--surf);border:1px solid var(--line);color:var(--text2)">hcu.local:10010</span>
+    </div>
+    <div style="display:flex;align-items:center;gap:10px">
+      <span style="font-size:13px;color:var(--mute)">User app on port 10000</span>
+      <button style="min-height:44px;padding:0 18px;border:1px solid var(--line2);border-radius:22px;background:var(--surf);color:var(--text);font-size:14px;font-weight:600;cursor:pointer">Open user app</button>
+      <button onClick="{{toggleTheme}}" aria-label="{{themeLabel}}" style="width:44px;height:44px;border-radius:22px;border:1px solid var(--line2);background:var(--surf);color:var(--text);display:flex;align-items:center;justify-content:center;cursor:pointer">
+        <sc-if value="{{isDark}}" hint-placeholder-val="{{ true }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 8a4 4 0 1 0 0 8 4 4 0 0 0 0-8zM12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></svg></sc-if>
+        <sc-if value="{{isLight}}" hint-placeholder-val="{{ false }}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></svg></sc-if>
+      </button>
+    </div>
+  </header>
+
+  <nav aria-label="Admin sections" style="height:52px;flex:none;border-bottom:1px solid var(--line);display:flex;align-items:center;padding:0 20px;gap:6px">
+    <sc-for list="{{tabs}}" as="tab" hint-placeholder-count="7">
+      <button aria-current="{{tab.current}}" style="min-height:40px;padding:0 16px;border:0;border-radius:20px;background:{{tab.bg}};color:{{tab.fg}};font-size:14px;font-weight:{{tab.weight}};cursor:pointer">{{tab.label}}</button>
+    </sc-for>
+  </nav>
+
+  <div style="flex:1;min-height:0;display:flex">
+
+    <aside aria-label="Rooms and areas" style="width:280px;flex:none;box-sizing:border-box;padding:20px;display:flex;flex-direction:column;gap:10px;border-right:1px solid var(--line)">
+      <h2 style="margin:0;font-size:16px;font-weight:600">Rooms and areas</h2>
+      <div style="background:var(--inv);color:var(--invText);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:6px">
+        <span style="display:flex;justify-content:space-between;align-items:center"><span style="font-size:15px;font-weight:700">Living area</span><span style="font-size:12px;font-weight:700;padding:3px 10px;border-radius:10px;background:#F2A65A;color:#2A1700">Merged</span></span>
+        <span style="font-size:13px;opacity:0.85;padding-left:10px">Living room, 3 devices</span>
+        <span style="font-size:13px;opacity:0.85;padding-left:10px">Winter garden, 4 devices</span>
+      </div>
+      <div style="background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:13px 16px;font-size:15px;font-weight:500">Kitchen</div>
+      <div style="background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:13px 16px;font-size:15px;font-weight:500">Bedroom</div>
+      <div style="background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:13px 16px;font-size:15px;font-weight:500">Office</div>
+      <button style="min-height:44px;border:2px dashed var(--line2);border-radius:18px;background:transparent;color:var(--text2);font-size:14px;font-weight:600;cursor:pointer">Merge or add room</button>
+      <div style="flex:1"></div>
+      <div style="background:var(--surf);border:1px solid var(--line);border-radius:18px;padding:14px 16px;display:flex;flex-direction:column;gap:8px">
+        <span style="font-size:14px;font-weight:600">Personal views</span>
+        <sc-for list="{{people}}" as="p" hint-placeholder-count="3">
+          <span style="display:flex;justify-content:space-between;font-size:13px;color:var(--text2)"><span>{{p.name}}</span><span style="color:var(--mute)">{{p.tiles}}</span></span>
+        </sc-for>
+        <span style="font-size:12px;color:var(--mute)">Stored on the hub, one per user</span>
+      </div>
+    </aside>
+
+    <main style="flex:1;min-width:0;box-sizing:border-box;padding:20px 24px;display:flex;flex-direction:column;gap:14px">
+      <div style="display:flex;align-items:center;justify-content:space-between">
+        <div style="display:flex;flex-direction:column;gap:2px">
+          <h1 style="margin:0;font-size:26px;font-weight:700;letter-spacing:-0.02em">Living area panel</h1>
+          <span style="font-size:13px;color:var(--mute)">Drag tiles to reorder. Select a tile to link it.</span>
+        </div>
+        <div style="display:flex;gap:10px">
+          <button style="min-height:44px;padding:0 20px;border:1px solid var(--line2);border-radius:22px;background:var(--surf);color:var(--text);font-size:14px;font-weight:600;cursor:pointer">Add tile</button>
+          <button style="min-height:44px;padding:0 20px;border:0;border-radius:22px;background:#F2A65A;color:#2A1700;font-size:14px;font-weight:700;cursor:pointer">Publish to user app</button>
+        </div>
+      </div>
+
+      <div style="display:grid;grid-template-columns:repeat(3, minmax(0, 1fr));gap:12px">
+        <sc-for list="{{tiles}}" as="tile" hint-placeholder-count="6">
+          <div style="box-sizing:border-box;height:104px;border-radius:20px;padding:14px 16px;background:var(--surf);border:{{tile.border}};display:flex;flex-direction:column;justify-content:space-between">
+            <span style="display:flex;justify-content:space-between;align-items:center">
+              <span style="font-size:13px;font-weight:600;color:var(--text2)">{{tile.type}}</span>
+              <span style="font-size:12px;color:var(--mute)">{{tile.link}}</span>
+            </span>
+            <span style="font-size:17px;font-weight:600">{{tile.label}}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="background:var(--surf);border:1px solid var(--line);border-radius:20px;padding:14px 18px;display:flex;flex-direction:column;gap:8px">
+        <h2 style="margin:0;font-size:16px;font-weight:600">Values in the status column</h2>
+        <sc-for list="{{values}}" as="v" hint-placeholder-count="4">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;font-size:14px;border-top:1px solid var(--line);padding-top:8px">
+            <span style="font-weight:500;min-width:140px">{{v.label}}</span>
+            <span style="color:var(--mute);flex:1">{{v.source}}</span>
+            <span style="font-weight:600">{{v.value}}</span>
+          </div>
+        </sc-for>
+      </div>
+
+      <div style="margin-top:auto;display:flex;gap:10px;align-items:center;background:var(--surf);border:1px solid var(--line);border-radius:28px;padding:8px 8px 8px 20px">
+        <label for="ai" style="white-space:nowrap">AI assistant</label>
+        <input id="ai" type="text" value="Add a tile that closes all shutters at sunset in the living area" style="flex:1;border:0;background:transparent">
+        <button style="min-height:44px;padding:0 20px;border:0;border-radius:22px;background:var(--inv);color:var(--invText);font-size:14px;font-weight:700;cursor:pointer">Create draft</button>
+      </div>
+    </main>
+
+    <aside aria-label="Tile settings" style="width:320px;flex:none;box-sizing:border-box;background:var(--rail);border-left:1px solid var(--line);padding:20px;display:flex;flex-direction:column;gap:12px">
+      <h2 style="margin:0;font-size:16px;font-weight:600">Shutters, winter garden</h2>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label for="type">Type</label>
+        <select id="type"><option>Button with state</option><option>Slider</option><option>Value (read only)</option><option>Scene</option></select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label for="lbl">Label</label>
+        <input id="lbl" type="text" value="Shutters">
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label for="room">Room</label>
+        <select id="room"><option>Winter garden (Living area)</option><option>Living room (Living area)</option></select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label for="link">Linked to</label>
+        <select id="link"><option>Device: Winter garden shutter (Shelly 2PM)</option><option>Backend function: rule or scene</option><option>Variable: report or climate value</option></select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label for="act">Action</label>
+        <select id="act"><option>Set position (0 to 100%)</option><option>Open</option><option>Close</option><option>Toggle</option></select>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <label for="vis">Visible to</label>
+        <select id="vis"><option>All household users</option><option>Admins only</option></select>
+      </div>
+      <div style="flex:1"></div>
+      <div style="display:flex;gap:10px">
+        <button style="flex:1;min-height:44px;border:0;border-radius:22px;background:var(--inv);color:var(--invText);font-size:14px;font-weight:700;cursor:pointer">Save tile</button>
+        <button style="min-height:44px;padding:0 18px;border:1px solid var(--line2);border-radius:22px;background:var(--surf);color:var(--text);font-size:14px;font-weight:600;cursor:pointer">Remove</button>
+      </div>
+    </aside>
+  </div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"theme":{"editor":"enum","options":["dark","light"],"default":"dark"},"$preview":{"width":1280,"height":820}}'>
+class Component extends DCLogic {
+  constructor(props) {
+    super(props);
+    this.state = { theme: (props && props.theme) || 'dark' };
+  }
+  renderVals() {
+    const dark = this.state.theme === 'dark';
+    const P = dark
+      ? { bg: '#121A24', rail: '#0E151D', surf: '#1B2633', surf2: '#223142', line: '#2A3A4D', line2: '#2F4157', text: '#EEF2F6', text2: '#D3DCE6', mute: '#9DAABA', inv: '#EEF2F6', invText: '#121A24', focus: '#8FDCD3' }
+      : { bg: '#F2F5F8', rail: '#FFFFFF', surf: '#FFFFFF', surf2: '#EEF2F6', line: '#D9E0E7', line2: '#C7D1DB', text: '#14202C', text2: '#2F3F4F', mute: '#566676', inv: '#14202C', invText: '#FFFFFF', focus: '#0B6B66' };
+    const themeVars = Object.keys(P).map((k) => '--' + k + ':' + P[k]).join(';') + ';color-scheme:' + (dark ? 'dark' : 'light') + ';';
+    const sel = '2px solid #F2A65A';
+    const nrm = '1px solid var(--line)';
+    const tabs = ['Panels', 'Devices', 'Rules', 'Climate', 'Reports', 'AI assistant', 'System'].map((label) => {
+      const cur = label === 'Panels';
+      return { label, current: cur ? 'page' : undefined, bg: cur ? 'var(--inv)' : 'transparent', fg: cur ? 'var(--invText)' : 'var(--text2)', weight: cur ? 700 : 500 };
+    });
+    return {
+      themeVars, isDark: dark, isLight: !dark,
+      themeLabel: dark ? 'Switch to light theme' : 'Switch to dark theme',
+      toggleTheme: () => this.setState({ theme: dark ? 'light' : 'dark' }),
+      tabs,
+      people: [{ name: 'Enno', tiles: '9 tiles' }, { name: 'Anna', tiles: '6 tiles' }, { name: 'Guest tablet', tiles: 'No view' }],
+      tiles: [
+        { type: 'Button', link: 'Shelly Dimmer', label: 'Ceiling light', border: nrm },
+        { type: 'Button', link: 'Homematic IP', label: 'Floor lamp', border: nrm },
+        { type: 'Slider', link: 'Shelly 2PM', label: 'Shutters', border: sel },
+        { type: 'Slider', link: 'Homematic IP', label: 'Shutters', border: nrm },
+        { type: 'Button', link: 'Climate', label: 'Heating mode', border: nrm },
+        { type: 'Scene', link: 'Rule: Movie night', label: 'Movie night', border: nrm }
+      ],
+      values: [
+        { label: 'Outside', source: 'Weather variable', value: '7.0°' },
+        { label: 'Living room', source: 'Homematic IP thermostat', value: '21.5°' },
+        { label: 'Solar production', source: 'Sigenergy', value: '3.2 kW' },
+        { label: 'Battery', source: 'Sigenergy', value: '78%' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

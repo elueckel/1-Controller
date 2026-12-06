@@ -1,0 +1,140 @@
+<title>1 Controller Markenentwurf</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout: ruhige Dokumentseite, darin feste Mockup-Rahmen (eigene Farben, unabhängig vom Seiten-Theme) */
+:root{--bg:#eef1f4;--fg:#14202c;--mut:#566676;--card:#fff;--line:#d5dbe1;--navy:#0b1220;--teal:#3dd6c6}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0e141b;--fg:#e8edf2;--mut:#9aa6b2;--card:#17202a;--line:#2a3643;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0e141b;--fg:#e8edf2;--mut:#9aa6b2;--card:#17202a;--line:#2a3643;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;line-height:1.5;padding-block:28px 56px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+.w{max-width:1040px;margin:0 auto}
+h1{font-size:26px;margin:0 0 6px;text-wrap:balance}
+h2{font-size:18px;margin:44px 0 4px}
+.lede{color:var(--mut);max-width:62ch;margin:0 0 8px}
+.note{color:var(--mut);font-size:13px;max-width:70ch;margin:0 0 16px}
+.row{display:flex;gap:20px;flex-wrap:wrap;align-items:flex-start}
+.cap{font-size:12px;color:var(--mut);margin:6px 0 0;text-align:center}
+.col{min-width:0}
+.icons{display:flex;gap:24px;align-items:flex-end;flex-wrap:wrap}
+.icons figure{margin:0;text-align:center}
+.icons svg{display:block;margin:0 auto}
+table{border-collapse:collapse;font-size:13px;width:100%}
+th,td{border-bottom:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:middle}
+.sw{display:inline-block;width:14px;height:14px;border-radius:4px;vertical-align:-2px;margin-right:6px;border:1px solid rgba(128,128,128,.4)}
+.tw{overflow-x:auto}
+
+/* Admin-Mockups */
+.adm{width:480px;max-width:100%;border-radius:12px;overflow:hidden;display:flex;border:1px solid #c7d1db;font-size:12px;min-height:290px}
+.adm .rail{width:150px;flex:none;padding:14px 10px;display:flex;flex-direction:column;gap:3px}
+.adm .brand{display:flex;align-items:center;gap:8px;font-weight:600;font-size:13px;margin-bottom:10px}
+.adm .brand small{display:block;font-weight:400;font-size:10px;opacity:.7}
+.adm .it{padding:5px 8px;border-radius:7px}
+.adm .main{flex:1;padding:14px;min-width:0}
+.adm h4{margin:0 0 10px;font-size:14px}
+.adm .card{border-radius:9px;padding:10px;margin-bottom:8px}
+.adm .btn{display:inline-block;padding:5px 10px;border-radius:7px;font-weight:600;font-size:11px}
+.l{background:#eef2f6;color:#14202c}.l .rail{background:#fff;border-right:1px solid #d9e0e7}.l .it{color:#2f3f4f}
+.l .it.on{background:#dff1ef;color:#0b5a56;font-weight:600}.l .card{background:#fff;border:1px solid #d9e0e7}.l .btn{background:#0b6b66;color:#fff}.l a{color:#0b6b66}
+.d{background:#0e1722;color:#eef2f6}.d .rail{background:#111b27;border-right:1px solid #223142}.d .it{color:#d3dce6}
+.d .it.on{background:#12333a;color:#7ee8da;font-weight:600}.d .card{background:#162331;border:1px solid #223142}.d .btn{background:#3dd6c6;color:#06222a}.d a{color:#3dd6c6}
+.lock{width:300px;max-width:100%;border-radius:12px;padding:26px 20px;text-align:center;background:#0b1220;color:#eef2f6;border:1px solid #223142}
+.lock .f{background:#162331;border:1px solid #2a3a4d;border-radius:8px;padding:8px;margin:6px 0;text-align:left;font-size:12px;color:#9daaba}
+
+/* Tab-Leiste */
+.tabs{width:340px;max-width:100%;background:#dfe3e8;border-radius:10px 10px 0 0;padding:8px 8px 0;display:flex;gap:4px;font-size:12px;color:#14202c}
+.tab{background:#fff;border-radius:8px 8px 0 0;padding:7px 12px;display:flex;align-items:center;gap:7px}
+
+/* Handy-Mockups */
+.ph{width:270px;border-radius:34px;padding:14px 12px 16px;color:#f2f5f8;font-size:12px;position:relative;overflow:hidden;background:#16212c}
+.ph::before{content:"";position:absolute;inset:0;background:radial-gradient(circle at 20% 18%,#2f7fb0 0,transparent 42%),radial-gradient(circle at 85% 40%,#e0894a 0,transparent 38%),radial-gradient(circle at 30% 85%,#2fa58f 0,transparent 45%)}
+.ph>*{position:relative}
+.g{border-radius:18px;border:.5px solid rgba(255,255,255,.22);background:rgba(255,255,255,.10);-webkit-backdrop-filter:blur(10px) saturate(1.8);backdrop-filter:blur(10px) saturate(1.8)}
+.s .g{background:rgba(255,255,255,.15);border:1px solid rgba(255,255,255,.34);-webkit-backdrop-filter:blur(20px) saturate(2.1);backdrop-filter:blur(20px) saturate(2.1);box-shadow:inset 0 1px 0 rgba(255,255,255,.45),0 8px 22px rgba(0,0,0,.22)}
+.f .g{background:rgba(24,32,42,.9);border:1px solid rgba(255,255,255,.28);-webkit-backdrop-filter:none;backdrop-filter:none}
+.t{padding:10px 11px;min-height:56px;display:flex;flex-direction:column;gap:3px}
+.t.on{background:rgba(255,196,90,.26)}
+.s{color:rgba(242,245,248,.7);font-size:11px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px}
+.hd{display:flex;justify-content:space-between;align-items:center;margin:2px 4px 12px}
+.hd b{font-size:16px;display:flex;align-items:center;gap:7px}
+.mn{margin-left:auto;margin-top:6px;width:190px;padding:6px;border-radius:20px}
+.mi{display:flex;align-items:center;gap:8px;padding:8px 9px;border-radius:12px;font-size:12px}
+.sw2{margin-left:auto;width:34px;height:20px;border-radius:10px;background:#3dd6c6;position:relative}
+.sw2::after{content:"";position:absolute;right:2px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff}
+.bar{height:40px;margin-top:6px;border-radius:24px;display:flex;align-items:center;justify-content:space-around;font-size:11px}
+</style>
+
+<div class="w">
+<h1>1 Controller, Marke im Backend und in der App</h1>
+<p class="lede">Entwurf, nichts davon ist gebaut. Gezeigt werden Icon, Admin-Oberfläche, Anmeldung, Browser-Tab und die Handy-App mit stärkerem Glass-Effekt und dem Schalter.</p>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<symbol id="logo" viewBox="0 0 130 130"><rect width="130" height="130" rx="32" fill="#0b1220"/><path d="M48 36A34 34 0 1 0 82 36" fill="none" stroke="#3dd6c6" stroke-width="9" stroke-linecap="round"/><path d="M53 57L65 47L65 83" fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+<symbol id="mark" viewBox="0 0 130 130"><path d="M48 36A34 34 0 1 0 82 36" fill="none" stroke="currentColor" stroke-width="11" stroke-linecap="round"/><path d="M53 57L65 47L65 83" fill="none" stroke="currentColor" stroke-width="12" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+
+<h2>1. Das Icon in allen Größen</h2>
+<p class="note">Eine Vorlage für alles: App-Icon fürs Handy (180 px), Admin-Seitenleiste (28 px), Favicon (32 und 16 px). Bei 16 px wird der Ring dünn. Dort würde ich eine kräftigere Variante ohne Hintergrundkachel nehmen.</p>
+<div class="icons">
+<figure><svg width="180" height="180"><use href="#logo"/></svg><p class="cap">App-Icon 180</p></figure>
+<figure><svg width="96" height="96"><use href="#logo"/></svg><p class="cap">96</p></figure>
+<figure><svg width="48" height="48"><use href="#logo"/></svg><p class="cap">48</p></figure>
+<figure><svg width="28" height="28"><use href="#logo"/></svg><p class="cap">Seitenleiste 28</p></figure>
+<figure><svg width="16" height="16"><use href="#logo"/></svg><p class="cap">Favicon 16</p></figure>
+<figure><svg width="48" height="48" style="color:#0b6b66"><use href="#mark"/></svg><p class="cap">Nur Zeichen, hell</p></figure>
+<figure><svg width="48" height="48" style="color:#3dd6c6;background:#0b1220;border-radius:8px"><use href="#mark"/></svg><p class="cap">Nur Zeichen, dunkel</p></figure>
+</div>
+
+<h2>2. Admin-Oberfläche</h2>
+<p class="note">Seitenleiste mit Icon und neuem Namen. Aktive Seite und Knöpfe in der Markenfarbe. Hell bleibt es ein dunkles Blaugrün, weil helles Türkis auf Weiß kaum lesbar wäre. Dunkel wird es das helle Türkis aus dem Icon.</p>
+<div class="row">
+<div class="col"><div class="adm l">
+<div class="rail"><div class="brand"><svg width="28" height="28"><use href="#logo"/></svg><div>1 Controller<small>Admin</small></div></div>
+<div class="it on">Übersicht</div><div class="it">Geräte</div><div class="it">Klima</div><div class="it">Regeln</div><div class="it">Externer Zugang</div></div>
+<div class="main"><h4>Übersicht</h4><div class="card">Verbindung zur Zentrale: <b>verbunden</b><br><a href="#x">Geräte ansehen</a></div><div class="card">Klima: Probelauf aktiv</div><span class="btn">Speichern</span></div></div><p class="cap">Hell</p></div>
+<div class="col"><div class="adm d">
+<div class="rail"><div class="brand"><svg width="28" height="28"><use href="#logo"/></svg><div>1 Controller<small>Admin</small></div></div>
+<div class="it on">Übersicht</div><div class="it">Geräte</div><div class="it">Klima</div><div class="it">Regeln</div><div class="it">Externer Zugang</div></div>
+<div class="main"><h4>Übersicht</h4><div class="card">Verbindung zur Zentrale: <b>verbunden</b><br><a href="#x">Geräte ansehen</a></div><div class="card">Klima: Probelauf aktiv</div><span class="btn">Speichern</span></div></div><p class="cap">Dunkel</p></div>
+</div>
+
+<h2>3. Anmeldung und Browser-Tab</h2>
+<div class="row">
+<div class="col"><div class="lock"><svg width="72" height="72"><use href="#logo"/></svg><h3 style="margin:10px 0 2px;font-size:17px">1 Controller</h3><p style="margin:0 0 10px;font-size:12px;color:#9daaba">Admin anmelden</p><div class="f">Passwort</div><div style="background:#3dd6c6;color:#06222a;border-radius:8px;padding:8px;font-weight:600;font-size:12px;margin-top:8px">Anmelden</div></div><p class="cap">Anmeldeseite</p></div>
+<div class="col"><div class="tabs"><div class="tab"><svg width="16" height="16"><use href="#logo"/></svg>1 Controller Admin</div></div><div style="width:340px;max-width:100%;height:60px;background:#fff;border:1px solid #dfe3e8;border-top:0"></div><p class="cap">Browser-Tab mit Favicon</p></div>
+</div>
+
+<h2>4. Handy-App: stärkerer Glass-Effekt und Schalter</h2>
+<p class="note">Links heute, in der Mitte stärker, rechts mit ausgeschaltetem Glas (flach, hoher Kontrast). Stärker heißt: Unschärfe etwa doppelt, mehr Sättigung, hellerer Rand, leichte Tiefe. Das Menü rechts oben zeigt den neuen Schalter. Der Name oben ist der neue.</p>
+<div class="row">
+<div class="col"><div class="ph">
+<div class="hd"><b><svg width="20" height="20"><use href="#logo"/></svg>1 Controller</b><span class="g" style="padding:5px 10px;border-radius:14px">...</span></div>
+<div class="s" style="margin:0 4px 6px">Wohnzimmer</div>
+<div class="grid"><div class="g t on"><div>Stehlampe</div><div class="s">An, 30 %</div></div><div class="g t"><div>Rollladen</div><div class="s">Offen</div></div><div class="g t"><div>Heizung</div><div class="s">Soll 21,0°</div></div><div class="g t"><div>Steckdose</div><div class="s">Aus</div></div></div>
+<div class="g bar"><span>Start</span><span>Räume</span><span>Szenen</span></div></div><p class="cap">Heute</p></div>
+
+<div class="col"><div class="ph s">
+<div class="hd"><b><svg width="20" height="20"><use href="#logo"/></svg>1 Controller</b><span class="g" style="padding:5px 10px;border-radius:14px">...</span></div>
+<div class="g mn"><div class="mi">Hell / Dunkel</div><div class="mi">Glas-Optik<span class="sw2"></span></div><div class="mi">Alles aus</div></div>
+<div class="s" style="margin:8px 4px 6px">Wohnzimmer</div>
+<div class="grid"><div class="g t on"><div>Stehlampe</div><div class="s">An, 30 %</div></div><div class="g t"><div>Rollladen</div><div class="s">Offen</div></div></div>
+<div class="g bar"><span>Start</span><span>Räume</span><span>Szenen</span></div></div><p class="cap">Stärker, Menü mit Schalter (an)</p></div>
+
+<div class="col"><div class="ph f">
+<div class="hd"><b><svg width="20" height="20"><use href="#logo"/></svg>1 Controller</b><span class="g" style="padding:5px 10px;border-radius:14px">...</span></div>
+<div class="g mn" style="margin-bottom:0"><div class="mi">Glas-Optik<span class="sw2" style="background:#6b7785"><i style="position:absolute;left:2px;right:auto;top:2px;width:16px;height:16px;border-radius:50%;background:#fff"></i></span></div></div>
+<div class="s" style="margin:8px 4px 6px">Wohnzimmer</div>
+<div class="grid"><div class="g t on" style="background:#5a4a22"><div>Stehlampe</div><div class="s">An, 30 %</div></div><div class="g t"><div>Rollladen</div><div class="s">Offen</div></div></div>
+<div class="g bar"><span>Start</span><span>Räume</span><span>Szenen</span></div></div><p class="cap">Glas aus (flach)</p></div>
+</div>
+
+<h2>5. Farben im Überblick</h2>
+<div class="tw"><table>
+<tr><th>Rolle</th><th>Heute</th><th>Neu</th><th>Wo</th></tr>
+<tr><td>Marke dunkel</td><td>-</td><td><span class="sw" style="background:#0b1220"></span>#0B1220</td><td>Icon-Kachel, Anmeldeseite, App-Icon</td></tr>
+<tr><td>Marke hell (Zierfarbe)</td><td>-</td><td><span class="sw" style="background:#3dd6c6"></span>#3DD6C6</td><td>Ring im Icon, Akzent im Dunkelmodus</td></tr>
+<tr><td>Akzent Hellmodus (Text, Knöpfe)</td><td><span class="sw" style="background:#0b6b66"></span>#0B6B66</td><td><span class="sw" style="background:#0b6b66"></span>#0B6B66 bleibt</td><td>Links, Fokus, Knöpfe. Kontrast auf Weiß etwa 6:1.</td></tr>
+<tr><td>Akzent Dunkelmodus</td><td><span class="sw" style="background:#8fdcd3"></span>#8FDCD3</td><td><span class="sw" style="background:#3dd6c6"></span>#3DD6C6</td><td>Etwas satter, Kontrast auf #121A24 weiterhin über 9:1</td></tr>
+<tr><td>Aktive Seite in der Leiste</td><td>neutral</td><td>getöntes Blaugrün (hell #DFF1EF, dunkel #12333A)</td><td>Seitenleiste</td></tr>
+</table></div>
+<p class="note" style="margin-top:12px">Offen: Soll die Admin-Seitenleiste im Hellmodus weiß bleiben (wie gezeigt) oder in der dunklen Markenfarbe stehen? Dunkel wirkt markanter, kostet aber Kontrast bei den Menüpunkten.</p>
+</div>

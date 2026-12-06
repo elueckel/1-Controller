@@ -1,0 +1,5808 @@
+[
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "g-sw",
+      "on": false
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "nope",
+    "op": ">",
+    "to": "1"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "nope",
+      "op": "<",
+      "value": "1"
+     },
+     {
+      "kind": "variable",
+      "varId": "zz",
+      "op": "=",
+      "value": "1"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "profileId": "nope"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "calendarEvent",
+      "eventId": "nope"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "push",
+      "recipientType": "user",
+      "recipientId": "nope",
+      "body": "x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "variable",
+      "varId": "nope",
+      "value": "1"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "7f1107d9-fc3d-4c49-9ee8-2f4fdf22866e",
+    "op": ">",
+    "to": "1",
+    "ref": {
+     "entityId": "nope"
+    }
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "ea1fe2ba-b465-4bcf-b9c8-4271ba18f7c1",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "dim",
+      "entityId": "ea1fe2ba-b465-4bcf-b9c8-4271ba18f7c1",
+      "level": 50
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "dim",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "level": 50
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "5889ac4c-f4c1-4956-b6f2-054c8a24d488",
+      "level": 100,
+      "slatsLevel": 50
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "slats",
+      "entityId": "5889ac4c-f4c1-4956-b6f2-054c8a24d488",
+      "level": 50
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "slats",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "level": 50
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "g-sw",
+      "level": 50
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "94707f4a-c6b2-42c3-b68e-1de74c119ca8",
+      "setPoint": 21
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "94707f4a-c6b2-42c3-b68e-1de74c119ca8",
+      "setPoint": 40
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "e903ed88-5682-4043-bc89-a37e9314e323",
+      "setPoint": 21
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "lock",
+      "entityId": "b3d31c88-17e6-42cc-8129-13194da644bf",
+      "targetLockState": "LOCKED"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "lock",
+      "entityId": "b3d31c88-17e6-42cc-8129-13194da644bf",
+      "targetLockState": "OPEN"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "color",
+      "entityId": "78495510-dcb7-4767-9a90-04c5a470e2ae",
+      "hue": 200,
+      "saturationLevel": 0.5,
+      "dimLevel": 50
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "color",
+      "entityId": "78495510-dcb7-4767-9a90-04c5a470e2ae",
+      "hue": 400,
+      "saturationLevel": 2
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "colorTemperature",
+      "entityId": "78495510-dcb7-4767-9a90-04c5a470e2ae",
+      "value": 2700
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "colorTemperature",
+      "entityId": "78495510-dcb7-4767-9a90-04c5a470e2ae",
+      "value": 0,
+      "dimLevel": 101
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "teleport"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "7f1107d9-fc3d-4c49-9ee8-2f4fdf22866e",
+        "op": "<",
+        "value": "5"
+       },
+       {
+        "kind": "device",
+        "entityId": "7f1107d9-fc3d-4c49-9ee8-2f4fdf22866e",
+        "op": "<",
+        "value": "5",
+        "combine": "OR"
+       }
+      ]
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "group",
+        "conditions": [
+         {
+          "kind": "device",
+          "entityId": "7f1107d9-fc3d-4c49-9ee8-2f4fdf22866e",
+          "op": "<",
+          "value": "5"
+         }
+        ]
+       }
+      ]
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "25:00",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "6",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "sunrise+",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "noon",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "sunset--1",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "06:30",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "6:30",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "sunrise",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "sunset-30",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "time",
+      "from": "sunrise+15",
+      "to": "23:00"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "later"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "R",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "7f1107d9-fc3d-4c49-9ee8-2f4fdf22866e",
+      "op": "~",
+      "value": "5"
+     }
+    ],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "name": " ",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "57eaa5b9-c66d-485f-8f8c-51fd7d6d6818",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Alt",
+  "triggers": [
+   {
+    "type": "manual"
+   }
+  ],
+  "conditions": [
+   {
+    "kind": "device",
+    "entityId": "7f1107d9-fc3d-4c49-9ee8-2f4fdf22866e",
+    "op": "<",
+    "value": "5"
+   }
+  ],
+  "actions": [
+   {
+    "type": "wait",
+    "delayS": 5
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "conditions": [
+   {
+    "kind": "device",
+    "entityId": "d1:1:actualTemperature",
+    "op": "<",
+    "value": "20"
+   },
+   {
+    "combine": "AND",
+    "kind": "device",
+    "entityId": "d2:1:windowState",
+    "op": "=",
+    "value": "CLOSED"
+   },
+   {
+    "combine": "OR",
+    "kind": "time",
+    "from": "sunrise",
+    "to": "sunset"
+   }
+  ],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "conditions": [
+   {
+    "kind": "device",
+    "entityId": "d1:1:actualTemperature",
+    "op": "<",
+    "value": "20"
+   }
+  ],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "astro",
+    "event": "sunrise",
+    "offsetMin": -30
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "d2:1:windowState",
+    "to": "OPEN"
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "group": "A",
+      "kind": "device",
+      "entityId": "d1:1:actualTemperature",
+      "op": "<",
+      "value": "10"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "zu"
+     }
+    ]
+   },
+   {
+    "conditions": [
+     {
+      "group": "A",
+      "kind": "device",
+      "entityId": "d1:1:actualTemperature",
+      "op": "<",
+      "value": "20"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "halb"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "label": "SONST",
+    "actions": [
+     {
+      "type": "message",
+      "text": "auf"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "group": "A",
+      "kind": "device",
+      "entityId": "d1:1:actualTemperature",
+      "op": "<",
+      "value": "10"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "zu"
+     }
+    ]
+   },
+   {
+    "conditions": [
+     {
+      "group": "A",
+      "kind": "device",
+      "entityId": "d1:1:actualTemperature",
+      "op": "<",
+      "value": "20"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "halb"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message"
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "group": "A",
+      "kind": "variable",
+      "varId": "v1",
+      "label": "Urlaub",
+      "op": "=",
+      "value": "true"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "urlaub"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "normal"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "group": "A",
+      "kind": "variable",
+      "varId": "v1",
+      "label": "Urlaub",
+      "op": "=",
+      "value": "true"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "urlaub"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "WANDTASTER:2:keypress",
+    "label": "Wandtaster"
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "gedrueckt"
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "WANDTASTER:2:keypress",
+    "label": "Wandtaster",
+    "events": [
+     "KEY_PRESS_LONG"
+    ]
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "gedrueckt"
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "variable",
+      "varId": "v0",
+      "op": "=",
+      "value": "true"
+     },
+     {
+      "kind": "variable",
+      "varId": "v1",
+      "op": "=",
+      "value": "true",
+      "combine": "AND"
+     },
+     {
+      "kind": "variable",
+      "varId": "v2",
+      "op": "=",
+      "value": "true",
+      "combine": "OR"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "ja"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "nein"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "variable",
+      "varId": "v0",
+      "op": "=",
+      "value": "true"
+     },
+     {
+      "kind": "variable",
+      "varId": "v1",
+      "op": "=",
+      "value": "true",
+      "combine": "OR"
+     },
+     {
+      "kind": "variable",
+      "varId": "v2",
+      "op": "=",
+      "value": "true",
+      "combine": "AND"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "ja"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "nein"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "variable",
+      "varId": "v0",
+      "op": "=",
+      "value": "true"
+     },
+     {
+      "kind": "variable",
+      "varId": "v1",
+      "op": "=",
+      "value": "true",
+      "combine": "AND"
+     },
+     {
+      "kind": "variable",
+      "varId": "v2",
+      "op": "=",
+      "value": "true",
+      "combine": "AND"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "ja"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "nein"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "variable",
+      "varId": "v0",
+      "op": "=",
+      "value": "true"
+     },
+     {
+      "kind": "variable",
+      "varId": "v1",
+      "op": "=",
+      "value": "true",
+      "combine": "OR"
+     },
+     {
+      "kind": "variable",
+      "varId": "v2",
+      "op": "=",
+      "value": "true",
+      "combine": "OR"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "ja"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "nein"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "variable",
+      "varId": "v0",
+      "op": "=",
+      "value": "true"
+     },
+     {
+      "kind": "variable",
+      "varId": "v1",
+      "op": "=",
+      "value": "true",
+      "combine": "OR"
+     },
+     {
+      "kind": "variable",
+      "varId": "v2",
+      "op": "=",
+      "value": "true",
+      "combine": "AND"
+     },
+     {
+      "kind": "variable",
+      "varId": "v3",
+      "op": "=",
+      "value": "true",
+      "combine": "OR"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "ja"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "nein"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     2
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "variable",
+      "varId": "v0",
+      "op": "=",
+      "value": "true"
+     },
+     {
+      "combine": "OR",
+      "kind": "variable",
+      "varId": "v1",
+      "op": "=",
+      "value": "true"
+     },
+     {
+      "combine": "AND",
+      "kind": "variable",
+      "varId": "v2",
+      "op": "=",
+      "value": "true"
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "ja"
+     }
+    ]
+   },
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "nein"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rule-once",
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-03-15",
+    "at": "06:30"
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r-once",
+  "name": "Einmalig",
+  "enabled": true,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-03-15",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "id": "rm",
+  "triggers": [
+   {
+    "type": "manual"
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "ra",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "e1",
+    "attr": "tilt",
+    "op": ">",
+    "to": "25"
+   }
+  ],
+  "conditions": [
+   {
+    "kind": "device",
+    "entityId": "e1",
+    "attr": "tilt",
+    "op": ">",
+    "value": "20"
+   }
+  ],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "rd",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "e1",
+    "op": ">",
+    "to": "25",
+    "dwellS": 60
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "rh",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "e1",
+    "op": ">",
+    "to": "25",
+    "hysteresis": 2
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "conditions": [
+   {
+    "group": "A",
+    "kind": "device",
+    "entityId": "WTH:1:actualTemperature",
+    "label": "Thermostat · Temperatur",
+    "op": "<",
+    "value": "20",
+    "dp": {
+     "kind": "number",
+     "unit": "°C"
+    }
+   },
+   {
+    "group": "A",
+    "kind": "device",
+    "entityId": "SWDO:1:windowState",
+    "label": "Kontakt · Fensterzustand",
+    "op": "=",
+    "value": "CLOSED",
+    "dp": {
+     "kind": "enum",
+     "options": [
+      "OPEN",
+      "CLOSED",
+      "TILTED"
+     ]
+    }
+   }
+  ],
+  "actions": [
+   {
+    "type": "heating",
+    "groupId": "H",
+    "label": "Heizung",
+    "setPoint": 21
+   },
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "time",
+    "profileId": "p1"
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "heating",
+    "groupId": "H",
+    "label": "Heizung",
+    "setPoint": 21
+   },
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "LAMP:1:on",
+    "to": "true",
+    "dp": {
+     "kind": "boolean"
+    }
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "heating",
+    "groupId": "H",
+    "label": "Heizung",
+    "setPoint": 21
+   },
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "WTH:1:actualTemperature",
+    "label": "Thermostat",
+    "to": "",
+    "dp": {
+     "kind": "number"
+    }
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "SWDO:1:windowState",
+    "to": "OPEN",
+    "dp": {
+     "kind": "enum"
+    }
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "PWR:1:power",
+    "label": "Leistung",
+    "op": ">=",
+    "to": "10000",
+    "dp": {
+     "kind": "number",
+     "unit": "W"
+    }
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "PWR:1:power",
+    "label": "Leistung",
+    "op": "<",
+    "to": "10000",
+    "dp": {
+     "kind": "number",
+     "unit": "W"
+    }
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "PWR:1:power",
+    "label": "Leistung",
+    "to": "",
+    "dp": {
+     "kind": "number",
+     "unit": "W"
+    }
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "WANDTASTER:2:keypress",
+    "label": "Wandtaster",
+    "events": [
+     "KEY_PRESS_SHORT"
+    ]
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "gedrueckt"
+   }
+  ]
+ },
+ {
+  "id": "r",
+  "name": "Test",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "conditions": [
+   {
+    "group": "A",
+    "kind": "device",
+    "entityId": "WTH:1:actualTemperature",
+    "label": "Thermostat · Temperatur",
+    "op": "<",
+    "dp": {
+     "kind": "number",
+     "unit": "°C"
+    },
+    "ref": {
+     "entityId": "WTH:2:setPointTemperature",
+     "label": "Soll-Temperatur",
+     "dp": {
+      "kind": "number",
+      "unit": "°C"
+     }
+    }
+   }
+  ],
+  "actions": [
+   {
+    "type": "heating",
+    "groupId": "H",
+    "label": "Heizung",
+    "setPoint": 21
+   },
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "id": "rd",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "e1",
+    "op": ">",
+    "to": "25",
+    "dwellS": 600
+   }
+  ],
+  "conditions": [],
+  "actions": [
+   {
+    "type": "message",
+    "text": "x"
+   }
+  ]
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "e991d75a-d3bf-4c3d-8b90-12b369b692dd",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "e991d75a-d3bf-4c3d-8b90-12b369b692dd",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "c1560185-7107-4d3f-936c-37baf29773f1",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "e991d75a-d3bf-4c3d-8b90-12b369b692dd",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "a63a60ae-7ef2-4c79-a21b-02666684989a",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "a63a60ae-7ef2-4c79-a21b-02666684989a",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "05d47e26-023c-4a36-90e0-c3b863db3eff",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "a63a60ae-7ef2-4c79-a21b-02666684989a",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "62467895-66e1-4561-b943-2db93ef1c557",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ],
+  "respectOverride": false
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": false,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "62467895-66e1-4561-b943-2db93ef1c557",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "a208ce4b-20d0-4230-9fb5-1c1124f2973e",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": false,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "62467895-66e1-4561-b943-2db93ef1c557",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Mit Push",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "3a94d55b-14aa-4f14-9adb-049c48681a18",
+      "on": true
+     },
+     {
+      "type": "push",
+      "recipientType": "user",
+      "recipientId": "u1",
+      "body": "hi"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Mit Push",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "3a94d55b-14aa-4f14-9adb-049c48681a18",
+      "on": true
+     },
+     {
+      "type": "push",
+      "recipientType": "user",
+      "recipientId": "u1",
+      "body": "hi"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "9b0571ef-310e-42e5-8392-c03558c10667",
+  "name": "Mit Push",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "3a94d55b-14aa-4f14-9adb-049c48681a18",
+      "on": true
+     },
+     {
+      "type": "push",
+      "recipientType": "user",
+      "recipientId": "u1",
+      "body": "hi"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "9b0571ef-310e-42e5-8392-c03558c10667",
+  "name": "Mit Push",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "3a94d55b-14aa-4f14-9adb-049c48681a18",
+      "on": true
+     },
+     {
+      "type": "push",
+      "recipientType": "user",
+      "recipientId": "u1",
+      "body": "hi"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": 1795239010000
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "b8b5d22f-b792-48f1-9856-96c818900111",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "b8b5d22f-b792-48f1-9856-96c818900111",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "bece6da8-1428-4585-a5eb-beb77e24778d",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "b8b5d22f-b792-48f1-9856-96c818900111",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "c7990806-04d6-444b-acba-f9593b5e882d",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "c7990806-04d6-444b-acba-f9593b5e882d",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "814a3f71-f55a-4534-a5a3-c46eed45a810",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "c7990806-04d6-444b-acba-f9593b5e882d",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "2ce5c31d-143c-4d42-9bf8-267217e51204",
+      "on": true,
+      "onForMin": 10
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "2ce5c31d-143c-4d42-9bf8-267217e51204",
+      "on": true,
+      "onForMin": 10
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "dd2c4ee9-abb3-4716-84ef-f3a4ccd7b982",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "2ce5c31d-143c-4d42-9bf8-267217e51204",
+      "on": true,
+      "onForMin": 10
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "dd2c4ee9-abb3-4716-84ef-f3a4ccd7b982",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "2ce5c31d-143c-4d42-9bf8-267217e51204",
+      "on": true,
+      "onForMin": 10
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": 1795239010000
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "9d2ab89e-a78e-4c35-badd-ce4dd1b0fdce",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "9d2ab89e-a78e-4c35-badd-ce4dd1b0fdce",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "bbffcea2-e5ae-4d88-8c9e-82c03193bb99",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "9d2ab89e-a78e-4c35-badd-ce4dd1b0fdce",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Minutentakt",
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "interval",
+    "everyMin": 1
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "76f25eba-6b78-4f3c-9d92-16de29edf41c",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Minutentakt",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "interval",
+    "everyMin": 1
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "76f25eba-6b78-4f3c-9d92-16de29edf41c",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "10715087-1ab1-4875-afdf-018077378cb2",
+  "name": "Minutentakt",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "interval",
+    "everyMin": 1
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "76f25eba-6b78-4f3c-9d92-16de29edf41c",
+      "on": true
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "10715087-1ab1-4875-afdf-018077378cb2",
+  "name": "Minutentakt",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "interval",
+    "everyMin": 1
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "76f25eba-6b78-4f3c-9d92-16de29edf41c",
+      "on": true
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": 1795239010000
+ },
+ {
+  "enabled": true,
+  "name": "Taster",
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "a92d6b83-700a-42fb-b4fc-6003727ad231",
+    "events": [
+     "KEY_PRESS_SHORT"
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "d896df35-70c7-4676-b91a-6dd06e5e79f1",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Taster",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "a92d6b83-700a-42fb-b4fc-6003727ad231",
+    "events": [
+     "KEY_PRESS_SHORT"
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "d896df35-70c7-4676-b91a-6dd06e5e79f1",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "81dade87-c2b6-48b8-9098-4baa5f64754f",
+  "name": "Taster",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "a92d6b83-700a-42fb-b4fc-6003727ad231",
+    "events": [
+     "KEY_PRESS_SHORT"
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "d896df35-70c7-4676-b91a-6dd06e5e79f1",
+      "on": true
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Heiss",
+  "cooldownSeconds": 0,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "461304aa-8447-4307-9b15-da8fd8f24533",
+    "op": ">",
+    "to": 25,
+    "hysteresis": 2,
+    "dwellS": 60
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "90a2a938-ebf5-47cf-af69-286cac18efd0",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Heiss",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": 0,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "461304aa-8447-4307-9b15-da8fd8f24533",
+    "op": ">",
+    "to": 25,
+    "hysteresis": 2,
+    "dwellS": 60
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "90a2a938-ebf5-47cf-af69-286cac18efd0",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "0b90b717-6f2f-4313-ab93-062bef906be2",
+  "name": "Heiss",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": 0,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "461304aa-8447-4307-9b15-da8fd8f24533",
+    "op": ">",
+    "to": 25,
+    "hysteresis": 2,
+    "dwellS": 60
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "90a2a938-ebf5-47cf-af69-286cac18efd0",
+      "on": true
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "0b90b717-6f2f-4313-ab93-062bef906be2",
+  "name": "Heiss",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": 0,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "461304aa-8447-4307-9b15-da8fd8f24533",
+    "op": ">",
+    "to": 25,
+    "hysteresis": 2,
+    "dwellS": 60
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "90a2a938-ebf5-47cf-af69-286cac18efd0",
+      "on": true
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": 1795237275000
+ },
+ {
+  "enabled": true,
+  "name": "Setzt",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "variable",
+      "varId": "v1",
+      "value": "1"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Setzt",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "variable",
+      "varId": "v1",
+      "value": "1"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "enabled": true,
+  "name": "Reagiert",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "var:v1",
+    "op": "=",
+    "to": "1"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "a9e82b51-49a1-457a-8427-bc3975545c1f",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Reagiert",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "var:v1",
+    "op": "=",
+    "to": "1"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "a9e82b51-49a1-457a-8427-bc3975545c1f",
+      "on": true
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "60a1963a-1175-4fc5-be62-8eb31a6cbfdf",
+  "name": "Setzt",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "variable",
+      "varId": "v1",
+      "value": "1"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "30d19180-921f-41b0-b9da-6a97c22c8d12",
+  "name": "Reagiert",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "var:v1",
+    "op": "=",
+    "to": "1"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "a9e82b51-49a1-457a-8427-bc3975545c1f",
+      "on": true
+     }
+    ]
+   }
+  ],
+  "position": 2,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "60a1963a-1175-4fc5-be62-8eb31a6cbfdf",
+  "name": "Setzt",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "variable",
+      "varId": "v1",
+      "value": "1"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": 1795239010000
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "bafd87eb-5439-4c9d-b9f9-ff2864ee2dbe",
+      "setPoint": 22.5
+     },
+     {
+      "type": "lock",
+      "entityId": "d281902e-e275-4280-b333-46beb0c04d75",
+      "targetLockState": "UNLOCKED"
+     },
+     {
+      "type": "color",
+      "entityId": "39cb431e-fb75-4c02-ac62-261a551dbd05",
+      "hue": 120,
+      "saturationLevel": 0.5
+     },
+     {
+      "type": "colorTemperature",
+      "entityId": "39cb431e-fb75-4c02-ac62-261a551dbd05",
+      "value": 2700,
+      "dimLevel": 40
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "bafd87eb-5439-4c9d-b9f9-ff2864ee2dbe",
+      "setPoint": 22.5
+     },
+     {
+      "type": "lock",
+      "entityId": "d281902e-e275-4280-b333-46beb0c04d75",
+      "targetLockState": "UNLOCKED"
+     },
+     {
+      "type": "color",
+      "entityId": "39cb431e-fb75-4c02-ac62-261a551dbd05",
+      "hue": 120,
+      "saturationLevel": 0.5
+     },
+     {
+      "type": "colorTemperature",
+      "entityId": "39cb431e-fb75-4c02-ac62-261a551dbd05",
+      "value": 2700,
+      "dimLevel": 40
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "a1cab97c-2522-43eb-8353-d207df2be060",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "bafd87eb-5439-4c9d-b9f9-ff2864ee2dbe",
+      "setPoint": 22.5
+     },
+     {
+      "type": "lock",
+      "entityId": "d281902e-e275-4280-b333-46beb0c04d75",
+      "targetLockState": "UNLOCKED"
+     },
+     {
+      "type": "color",
+      "entityId": "39cb431e-fb75-4c02-ac62-261a551dbd05",
+      "hue": 120,
+      "saturationLevel": 0.5
+     },
+     {
+      "type": "colorTemperature",
+      "entityId": "39cb431e-fb75-4c02-ac62-261a551dbd05",
+      "value": 2700,
+      "dimLevel": 40
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "5c04f637-8045-4c3d-8fcc-2a861f58751b",
+      "setPoint": 22.5
+     },
+     {
+      "type": "lock",
+      "entityId": "7a44ff87-c075-43b6-8b15-93aaaa9715e1",
+      "targetLockState": "UNLOCKED"
+     },
+     {
+      "type": "color",
+      "entityId": "822bd6a9-121e-44c8-bc63-64b95013c96d",
+      "hue": 120,
+      "saturationLevel": 0.5
+     },
+     {
+      "type": "lock",
+      "entityId": "7a44ff87-c075-43b6-8b15-93aaaa9715e1",
+      "targetLockState": "LOCKED"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "5c04f637-8045-4c3d-8fcc-2a861f58751b",
+      "setPoint": 22.5
+     },
+     {
+      "type": "lock",
+      "entityId": "7a44ff87-c075-43b6-8b15-93aaaa9715e1",
+      "targetLockState": "UNLOCKED"
+     },
+     {
+      "type": "color",
+      "entityId": "822bd6a9-121e-44c8-bc63-64b95013c96d",
+      "hue": 120,
+      "saturationLevel": 0.5
+     },
+     {
+      "type": "lock",
+      "entityId": "7a44ff87-c075-43b6-8b15-93aaaa9715e1",
+      "targetLockState": "LOCKED"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "c49fe64e-5238-4221-81aa-3efb8124f7a2",
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "heating",
+      "entityId": "5c04f637-8045-4c3d-8fcc-2a861f58751b",
+      "setPoint": 22.5
+     },
+     {
+      "type": "lock",
+      "entityId": "7a44ff87-c075-43b6-8b15-93aaaa9715e1",
+      "targetLockState": "UNLOCKED"
+     },
+     {
+      "type": "color",
+      "entityId": "822bd6a9-121e-44c8-bc63-64b95013c96d",
+      "hue": 120,
+      "saturationLevel": 0.5
+     },
+     {
+      "type": "lock",
+      "entityId": "7a44ff87-c075-43b6-8b15-93aaaa9715e1",
+      "targetLockState": "LOCKED"
+     }
+    ]
+   }
+  ],
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "enabled": true,
+  "name": "Lampe an",
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "9e056578-2f29-48a0-b3ba-796f3200aa33",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "Lampe an",
+  "enabled": true,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "9e056578-2f29-48a0-b3ba-796f3200aa33",
+      "on": true,
+      "label": "Lampe"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Test",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ],
+  "id": "37326c7d-a22d-44d3-a356-ffa5aa19b65b"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "37326c7d-a22d-44d3-a356-ffa5aa19b65b",
+  "name": "Test",
+  "enabled": false,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Neu",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ],
+  "id": "37326c7d-a22d-44d3-a356-ffa5aa19b65b"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "37326c7d-a22d-44d3-a356-ffa5aa19b65b",
+  "name": "Neu",
+  "enabled": false,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Test",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-12-24",
+    "at": "18:00"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ],
+  "id": "03e7449c-b5da-4924-b4ea-9bbe45dd4b9f"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "03e7449c-b5da-4924-b4ea-9bbe45dd4b9f",
+  "name": "Test",
+  "enabled": false,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-12-24",
+    "at": "18:00"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "same",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-12-24",
+    "at": "18:00"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ],
+  "id": "03e7449c-b5da-4924-b4ea-9bbe45dd4b9f"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "03e7449c-b5da-4924-b4ea-9bbe45dd4b9f",
+  "name": "same",
+  "enabled": false,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-12-24",
+    "at": "18:00"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Test",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-12-24",
+    "at": "19:00"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ],
+  "id": "03e7449c-b5da-4924-b4ea-9bbe45dd4b9f"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "03e7449c-b5da-4924-b4ea-9bbe45dd4b9f",
+  "name": "Test",
+  "enabled": false,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "once",
+    "date": "2026-12-24",
+    "at": "19:00"
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "Test",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "nope"
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ],
+  "id": "4bb8e525-0fd9-495a-bcd7-82f649cbce8a"
+ },
+ {
+  "name": "",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "label": "Thermostat",
+      "op": "<",
+      "value": "20",
+      "dp": {
+       "kind": "number",
+       "unit": "°C"
+      }
+     },
+     {
+      "kind": "device",
+      "entityId": "31f84b42-f505-4d72-bd46-7af39231a21b",
+      "op": "=",
+      "value": "CLOSED",
+      "dp": {
+       "kind": "enum",
+       "options": [
+        "OPEN",
+        "CLOSED"
+       ]
+      }
+     }
+    ],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+      "on": true,
+      "label": "Heizung"
+     },
+     {
+      "type": "message",
+      "text": "x"
+     }
+    ]
+   }
+  ],
+  "id": "9f1b1abb-ee27-43a6-bba3-53a6215bae57"
+ },
+ {
+  "name": "Test",
+  "enabled": false,
+  "triggers": [
+   {
+    "type": "time",
+    "at": "06:30",
+    "days": [
+     1,
+     2,
+     3,
+     4,
+     5
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "3a476315-b4ea-4a31-b130-8c27960e7521",
+      "on": true
+     }
+    ]
+   }
+  ],
+  "id": "37326c7d-a22d-44d3-a356-ffa5aa19b65b"
+ },
+ {
+  "name": "K",
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+    "events": [
+     "KEY_PRESS_SHORT"
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "name": "K",
+  "enabled": false,
+  "category": "",
+  "note": "",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "keypress",
+    "entityId": "07a45be1-2c0f-4df6-9c6f-00ee82f42f46",
+    "events": [
+     "KEY_PRESS_SHORT"
+    ]
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": []
+   }
+  ]
+ },
+ {
+  "category": "Climate",
+  "respectOverride": true,
+  "enabled": true,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate"
+ },
+ {
+  "category": "Climate",
+  "respectOverride": true,
+  "enabled": true,
+  "id": "climate-shade-south-open",
+  "name": "Shading South: open",
+  "note": "Opens the blinds on South when the sun on the facade stays below 120 W/m² for 20 min. Generated by Climate.",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": "<",
+    "to": 120,
+    "hysteresis": 65,
+    "dwellS": 1200
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 0
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-open",
+  "name": "Shading South: open",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Opens the blinds on South when the sun on the facade stays below 120 W/m² for 20 min. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": "<",
+    "to": 120,
+    "hysteresis": 65,
+    "dwellS": 1200
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 0
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 0
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate",
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-open",
+  "name": "Shading South: open",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Opens the blinds on South when the sun on the facade stays below 120 W/m² for 20 min. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": "<",
+    "to": 120,
+    "hysteresis": 65,
+    "dwellS": 1200
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 0
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 0
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate",
+  "position": 2,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "enabled": false,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": null,
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Mine",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate",
+  "position": 1,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Mine",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate",
+  "position": 1,
+  "lastFired": 1784105460000
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-open",
+  "name": "Shading South: open",
+  "enabled": false,
+  "category": "Climate",
+  "note": "Opens the blinds on South when the sun on the facade stays below 120 W/m² for 20 min. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": "<",
+    "to": 120,
+    "hysteresis": 65,
+    "dwellS": 1200
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 0
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 0
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate"
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate",
+  "position": 3,
+  "lastFired": null
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-open",
+  "name": "Mine",
+  "enabled": false,
+  "category": "Climate",
+  "note": "Opens the blinds on South when the sun on the facade stays below 120 W/m² for 20 min. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": "<",
+    "to": 120,
+    "hysteresis": 65,
+    "dwellS": 1200
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 0
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 0
+     }
+    ]
+   }
+  ],
+  "managedBy": null,
+  "position": 2,
+  "lastFired": null
+ },
+ {
+  "category": "Climate",
+  "respectOverride": true,
+  "enabled": true,
+  "id": "climate-shade-south-close",
+  "name": "Shading Sued: close",
+  "note": "Closes the blinds on Sued when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "schemaVersion": 2,
+  "id": "climate-shade-south-close",
+  "name": "Shading Sued: close",
+  "enabled": true,
+  "category": "Climate",
+  "note": "Closes the blinds on Sued when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "cooldownSeconds": null,
+  "respectOverride": true,
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "5d995c1a-378c-4025-88d4-829b3127f09f",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "label": "",
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "84c182e8-4dec-4f10-82bc-339f52d21159",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "cc46c1e9-c677-47f2-835c-80e0d00e663f",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "df8addab-b054-4a95-a42a-731e151bdb70",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "50623912-8ac6-421d-a3ea-8f68d04e569d",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "a9b99839-8620-44f9-a365-5bf8179e9af9",
+      "level": 80
+     }
+    ]
+   }
+  ],
+  "managedBy": "climate"
+ },
+ {
+  "category": "Climate",
+  "respectOverride": true,
+  "enabled": true,
+  "id": "climate-shade-south-close",
+  "name": "Shading South: close",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min, in warm weather, not during a storm warning. Generated by Climate.",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "climate.gain",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "device",
+        "entityId": "climate.summer",
+        "op": "=",
+        "value": true
+       },
+       {
+        "kind": "device",
+        "entityId": "climate.heat",
+        "op": "=",
+        "value": true,
+        "combine": "OR"
+       }
+      ]
+     },
+     {
+      "kind": "device",
+      "entityId": "climate.storm",
+      "op": "!=",
+      "value": true
+     }
+    ],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "hm.S1",
+      "level": 80
+     },
+     {
+      "type": "shutter",
+      "entityId": "hm.S2",
+      "level": 80
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "category": "Climate",
+  "respectOverride": true,
+  "enabled": true,
+  "id": "climate-shade-south-open",
+  "name": "Shading South: open",
+  "note": "Opens the blinds on South when the sun on the facade stays below 120 W/m² for 20 min. Generated by Climate.",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "climate.gain",
+    "op": "<",
+    "to": 120,
+    "hysteresis": 65,
+    "dwellS": 1200
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "hm.S1",
+      "level": 0
+     },
+     {
+      "type": "shutter",
+      "entityId": "hm.S2",
+      "level": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "category": "Climate",
+  "respectOverride": true,
+  "enabled": true,
+  "id": "climate-shade-south-close-b",
+  "name": "Shading South: close",
+  "note": "Closes the blinds on South when the sun on the facade stays above 250 W/m² for 10 min. Generated by Climate.",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "climate.gain",
+    "op": ">",
+    "to": 250,
+    "hysteresis": 65,
+    "dwellS": 600
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "grp1",
+      "level": 80
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "category": "Climate",
+  "respectOverride": true,
+  "enabled": true,
+  "id": "climate-shade-south-open-b",
+  "name": "Shading South: open",
+  "note": "Opens the blinds on South when the sun on the facade stays below 120 W/m² for 20 min. Generated by Climate.",
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "climate.gain",
+    "op": "<",
+    "to": 120,
+    "hysteresis": 65,
+    "dwellS": 1200
+   }
+  ],
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "shutter",
+      "entityId": "grp1",
+      "level": 0
+     }
+    ]
+   }
+  ]
+ },
+ {
+  "name": "webhook plain",
+  "enabled": true,
+  "branches": [
+   {
+    "label": "Branch",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "hi"
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "type": "webhook",
+    "name": "lights"
+   }
+  ]
+ },
+ {
+  "name": "webhook reply",
+  "enabled": true,
+  "branches": [
+   {
+    "label": "Branch",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "hi"
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "type": "webhook",
+    "name": "night-mode",
+    "reply": "Good night"
+   }
+  ]
+ },
+ {
+  "name": "webhook shared",
+  "enabled": true,
+  "branches": [
+   {
+    "label": "Branch",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "hi"
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "type": "webhook",
+    "name": "lights"
+   },
+   {
+    "type": "manual"
+   }
+  ]
+ },
+ {
+  "name": "time modes",
+  "enabled": true,
+  "branches": [
+   {
+    "label": "Branch",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "hi"
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "type": "time",
+    "mode": "daily",
+    "at": "06:30",
+    "days": [
+     1,
+     2
+    ]
+   },
+   {
+    "type": "time",
+    "mode": "yearly",
+    "at": "08:00",
+    "month": 12,
+    "day": 24
+   },
+   {
+    "type": "time",
+    "mode": "monthly",
+    "at": "09:00",
+    "dayMode": "day",
+    "day": 15,
+    "everyMonth": 2
+   },
+   {
+    "type": "time",
+    "mode": "monthly",
+    "at": "09:00",
+    "dayMode": "nthWeekday",
+    "weekday": 1,
+    "ordinal": 2
+   },
+   {
+    "type": "time",
+    "at": "sunrise+30"
+   }
+  ]
+ },
+ {
+  "name": "condition kinds",
+  "enabled": true,
+  "branches": [
+   {
+    "label": "Branch",
+    "conditions": [
+     {
+      "kind": "device",
+      "entityId": "hm.S",
+      "op": "=",
+      "value": true
+     },
+     {
+      "kind": "time",
+      "from": "08:00",
+      "to": "20:00",
+      "combine": "AND"
+     },
+     {
+      "kind": "variable",
+      "varId": "v1",
+      "op": ">",
+      "value": 3,
+      "varType": "number",
+      "combine": "OR"
+     },
+     {
+      "kind": "weekday",
+      "days": [
+       0,
+       6
+      ]
+     },
+     {
+      "kind": "holiday",
+      "check": "notToday"
+     },
+     {
+      "kind": "holiday"
+     },
+     {
+      "kind": "season",
+      "season": "winter"
+     },
+     {
+      "kind": "sunPosition",
+      "field": "elevation",
+      "op": ">",
+      "value": 10
+     },
+     {
+      "kind": "calendarEvent",
+      "eventId": "e1",
+      "check": "tomorrow"
+     },
+     {
+      "kind": "group",
+      "conditions": [
+       {
+        "kind": "weekday",
+        "days": [
+         1
+        ]
+       }
+      ],
+      "combine": "OR"
+     },
+     {
+      "kind": "device",
+      "entityId": "hm.S",
+      "op": "=",
+      "value": "x",
+      "ref": {
+       "entityId": "hm.T"
+      }
+     },
+     {
+      "kind": "bogus",
+      "x": 1
+     }
+    ],
+    "actions": [
+     {
+      "type": "message",
+      "text": "hi"
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "type": "manual"
+   }
+  ]
+ },
+ {
+  "name": "JSON only actions",
+  "enabled": true,
+  "branches": [
+   {
+    "label": "Branch",
+    "conditions": [],
+    "actions": [
+     {
+      "type": "switch",
+      "entityId": "hm.S",
+      "on": "toggle",
+      "onForMin": 5,
+      "recheck": {
+       "op": ">",
+       "value": 1
+      }
+     },
+     {
+      "type": "switch",
+      "entityId": "hm.S",
+      "on": false,
+      "delayS": 3
+     },
+     {
+      "type": "push",
+      "recipientType": "group",
+      "recipientId": "g1",
+      "title": "T",
+      "body": "B"
+     },
+     {
+      "type": "email",
+      "to": "a@b.c",
+      "subject": "S",
+      "body": "B"
+     },
+     {
+      "type": "message",
+      "text": "x",
+      "userMessage": true
+     },
+     {
+      "type": "wait",
+      "delayS": 5
+     }
+    ]
+   }
+  ],
+  "triggers": [
+   {
+    "type": "event",
+    "entityId": "var:v1",
+    "op": ">",
+    "to": "5",
+    "hysteresis": 1,
+    "dwellS": 30,
+    "repeat": true
+   },
+   {
+    "type": "keypress",
+    "entityId": "hm.K",
+    "events": [
+     "KEY_PRESS_LONG"
+    ]
+   }
+  ]
+ },
+ {
+  "name": "extras",
+  "enabled": true,
+  "branches": [
+   {
+    "conditions": [],
+    "actions": [
+     {
+      "type": "message",
+      "text": "hi"
+     }
+    ]
+   }
+  ],
+  "note": "n",
+  "category": "c",
+  "cooldownSeconds": 30,
+  "respectOverride": false,
+  "schemaVersion": 2,
+  "position": 3,
+  "lastFired": 1,
+  "managedBy": "climate",
+  "somethingNew": {
+   "a": 1
+  },
+  "triggers": [
+   {
+    "type": "manual"
+   },
+   {
+    "type": "future"
+   }
+  ]
+ }
+]

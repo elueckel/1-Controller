@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Advanced Controller</title>
+<meta name="theme-color" content="#121A24">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="apple-touch-icon" href="/icons/icon-180.png">
+<link rel="stylesheet" href="/app.css">
+<script type="module" src="/app.mjs"></script>
+</head>
+<body>
+<div id="app"></div>
+<div id="sheet"></div>
+<p id="status" role="status" aria-live="polite"></p>
+<noscript><p>Advanced Controller braucht JavaScript. <span lang="en">Advanced Controller needs JavaScript to run.</span></p></noscript>
+</body>
+</html>

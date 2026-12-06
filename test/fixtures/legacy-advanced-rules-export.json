@@ -1,0 +1,459 @@
+{
+  "version": 2,
+  "exportedAt": "2026-01-01T00:00:00.000Z",
+  "rules": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Fenster auf, Heizung runter",
+      "category": "Bad",
+      "roomId": null,
+      "enabled": false,
+      "expose": false,
+      "position": 1,
+      "lastFired": null,
+      "cooldownSeconds": 120,
+      "note": "Testregel",
+      "triggers": [
+        {
+          "type": "event",
+          "deviceId": "CONTACT",
+          "channelIndex": 1,
+          "field": "windowState",
+          "op": "=",
+          "to": "OPEN",
+          "repeat": false,
+          "label": "Fenster",
+          "dp": {
+            "kind": "enum",
+            "unit": "",
+            "options": [
+              "OPEN",
+              "CLOSED"
+            ],
+            "percent": false
+          }
+        }
+      ],
+      "branches": [
+        {
+          "label": "",
+          "conditions": [
+            {
+              "kind": "device",
+              "deviceId": "THERMO",
+              "channelIndex": 1,
+              "field": "actualTemperature",
+              "op": ">",
+              "value": 18,
+              "label": "Temperatur",
+              "dp": {
+                "kind": "number",
+                "unit": "°C"
+              },
+              "group": "A"
+            }
+          ],
+          "actions": [
+            {
+              "type": "heating",
+              "groupId": "H1",
+              "setPoint": 17,
+              "label": "Bad"
+            },
+            {
+              "type": "push",
+              "recipientType": "user",
+              "recipientId": "00000000-0000-4000-8000-000000000099",
+              "label": "Anna",
+              "title": "Fenster",
+              "body": "Temp {{THERMO:1:actualTemperature}} Grad"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "name": "Abends Rollladen",
+      "category": "",
+      "enabled": true,
+      "position": 2,
+      "cooldownSeconds": null,
+      "note": "",
+      "triggers": [
+        {
+          "type": "time",
+          "profileId": "00000000-0000-4000-8000-000000000013"
+        },
+        {
+          "type": "astro",
+          "event": "sunset",
+          "offsetMin": -15
+        }
+      ],
+      "branches": [
+        {
+          "label": "Abend",
+          "conditions": [
+            {
+              "kind": "time",
+              "from": "sunset-30",
+              "to": "23:00",
+              "group": "A"
+            },
+            {
+              "kind": "weekday",
+              "days": [
+                1,
+                2,
+                3
+              ],
+              "group": "A"
+            },
+            {
+              "kind": "holiday",
+              "check": "notToday",
+              "group": "B"
+            },
+            {
+              "kind": "calendarEvent",
+              "eventId": "00000000-0000-4000-8000-000000000014",
+              "check": "today",
+              "label": "Urlaub Italien",
+              "group": "B"
+            },
+            {
+              "kind": "group",
+              "group": "B",
+              "conditions": [
+                {
+                  "kind": "device",
+                  "deviceId": "SHUTTER",
+                  "channelIndex": 1,
+                  "field": "slatsLevel",
+                  "op": ">",
+                  "value": 0.5,
+                  "group": "A",
+                  "dp": {
+                    "kind": "number"
+                  }
+                },
+                {
+                  "kind": "device",
+                  "deviceId": "HUE",
+                  "channelIndex": 1,
+                  "field": "hue",
+                  "op": "<",
+                  "value": 100,
+                  "group": "B"
+                }
+              ]
+            },
+            {
+              "kind": "variable",
+              "varId": "00000000-0000-4000-8000-000000000010",
+              "label": "Urlaub",
+              "varType": "boolean",
+              "op": "=",
+              "value": false,
+              "group": "B"
+            }
+          ],
+          "actions": [
+            {
+              "type": "shutter",
+              "groupId": "00000000-0000-4000-8000-000000000012",
+              "level": 50,
+              "slatsLevel": 30,
+              "delayS": 2
+            },
+            {
+              "type": "color",
+              "deviceId": "HUE",
+              "channelIndex": 1,
+              "field": "dimLevel",
+              "hue": 120,
+              "saturationLevel": 0.5,
+              "dimLevel": 60,
+              "label": "Hue"
+            },
+            {
+              "type": "slats",
+              "deviceId": "SHUTTER",
+              "channelIndex": 1,
+              "field": "shutterLevel",
+              "level": 40
+            },
+            {
+              "type": "dim",
+              "deviceId": "DIMMER",
+              "channelIndex": 1,
+              "field": "dimLevel",
+              "level": 70
+            },
+            {
+              "type": "colorTemperature",
+              "deviceId": "HUE",
+              "channelIndex": 1,
+              "field": "dimLevel",
+              "value": 2700
+            },
+            {
+              "type": "switch",
+              "groupId": "00000000-0000-4000-8000-000000000011",
+              "on": true,
+              "onForMin": 0
+            },
+            {
+              "type": "wait",
+              "delayS": 5
+            },
+            {
+              "type": "variable",
+              "varId": "00000000-0000-4000-8000-000000000010",
+              "label": "Urlaub",
+              "varType": "boolean",
+              "value": true
+            }
+          ]
+        },
+        {
+          "label": "",
+          "conditions": [],
+          "actions": [
+            {
+              "type": "message",
+              "text": "sonst",
+              "userMessage": false
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "name": "Taster oeffnet Tuer",
+      "enabled": false,
+      "cooldownSeconds": 5,
+      "triggers": [
+        {
+          "type": "keypress",
+          "deviceId": "WRC2",
+          "channelIndex": 1,
+          "label": "Taster",
+          "events": [
+            "KEY_PRESS_SHORT",
+            "BOGUS"
+          ]
+        }
+      ],
+      "branches": [
+        {
+          "conditions": [],
+          "actions": [
+            {
+              "type": "lock",
+              "deviceId": "LOCK",
+              "channelIndex": 1,
+              "field": "lockState",
+              "targetLockState": "UNLOCKED",
+              "label": "Haustuer"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "name": "Kaputt",
+      "enabled": true,
+      "triggers": [
+        {
+          "type": "event",
+          "deviceId": "PLUGIN",
+          "channelIndex": 1,
+          "field": "dimLevel",
+          "op": ">",
+          "to": "0",
+          "label": "Fremdlampe"
+        }
+      ],
+      "branches": [
+        {
+          "conditions": [
+            {
+              "kind": "device",
+              "deviceId": "ext:Climate",
+              "channelIndex": 0,
+              "field": "temp",
+              "op": ">",
+              "value": 20,
+              "label": "Klima"
+            },
+            {
+              "kind": "device",
+              "deviceId": "DIMMER",
+              "channelIndex": 1,
+              "field": "on",
+              "op": "=",
+              "value": true,
+              "label": "Dimmer an"
+            },
+            {
+              "kind": "device",
+              "deviceId": "var:00000000-0000-4000-8000-000000000010",
+              "channelIndex": 0,
+              "field": "value",
+              "op": "=",
+              "value": true,
+              "label": "Urlaub"
+            }
+          ],
+          "actions": [
+            {
+              "type": "switch",
+              "deviceId": "DIMMER",
+              "channelIndex": 1,
+              "field": "on",
+              "on": true
+            },
+            {
+              "type": "switch",
+              "deviceId": "LAMP",
+              "channelIndex": 1,
+              "field": "on",
+              "on": "toggle"
+            },
+            {
+              "type": "switch",
+              "deviceId": "LAMP",
+              "channelIndex": 1,
+              "field": "on",
+              "on": true,
+              "onForMin": 5,
+              "recheck": {
+                "deviceId": "PSM",
+                "channelIndex": 1,
+                "field": "currentPowerConsumption",
+                "op": "<",
+                "value": 5,
+                "label": "Leistung",
+                "dp": {
+                  "kind": "number",
+                  "unit": "W"
+                },
+                "extendMin": 3
+              }
+            },
+            {
+              "type": "lock",
+              "deviceId": "LOCK",
+              "channelIndex": 1,
+              "field": "lockState",
+              "targetLockState": "OPEN",
+              "label": "Haustuer"
+            },
+            {
+              "type": "push",
+              "recipientType": "user",
+              "recipientId": "00000000-0000-4000-8000-000000000098",
+              "label": "Nobody",
+              "title": "t",
+              "body": "b"
+            },
+            {
+              "type": "email",
+              "to": "",
+              "subject": "s",
+              "body": "b"
+            },
+            {
+              "type": "message",
+              "text": ""
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "groups": [
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "name": "Wohnzimmer Lichter",
+      "kind": "switch",
+      "members": [
+        {
+          "deviceId": "LAMP",
+          "channelIndex": 1,
+          "field": "on"
+        },
+        {
+          "deviceId": "PSM",
+          "channelIndex": 1,
+          "field": "on"
+        },
+        {
+          "deviceId": "GONE",
+          "channelIndex": 1,
+          "field": "on"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "name": "Rollladen",
+      "kind": "shutter",
+      "members": [
+        {
+          "deviceId": "SHUTTER",
+          "channelIndex": 1,
+          "field": "shutterLevel"
+        }
+      ]
+    }
+  ],
+  "variables": [
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "name": "Urlaub",
+      "type": "boolean",
+      "value": false,
+      "raw": "false",
+      "updated": 1
+    }
+  ],
+  "timeProfiles": [
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "name": "Morgens",
+      "category": "",
+      "mode": "daily",
+      "at": "06:30",
+      "days": [
+        1,
+        2,
+        3,
+        4,
+        5
+      ]
+    }
+  ],
+  "calendarEvents": [
+    {
+      "id": "00000000-0000-4000-8000-000000000014",
+      "name": "Urlaub Italien",
+      "category": "",
+      "startDate": "2026-08-01",
+      "endDate": "2026-08-14",
+      "source": "manual"
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000015",
+      "name": "Sommerferien",
+      "category": "Schule",
+      "startDate": "2026-07-01",
+      "endDate": "2026-08-10",
+      "source": "schoolHolidays"
+    }
+  ]
+}
