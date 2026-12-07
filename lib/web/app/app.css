@@ -434,4 +434,11 @@ input[type=checkbox], input[type=radio] { width: 20px; height: 20px; accent-colo
 #sched-dialog .radio input { width: 20px; min-height: 0; }
 
 /* costs card (energy screen): a consumer row is a plain button inside a .flow pill */
-button.cost-row { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; display: inline-flex; gap: 6px; }
+button.cost-row { font: inherit; color: inherit; background: none; border: 0; padding: 0; cursor: pointer; text-align: left; display: flex; justify-content: space-between; gap: 6px; width: 100%; min-height: 32px; align-items: center; }
+.cost-hero { font-size: 34px; font-weight: 700; margin: 0; }
+.cost-lines, .cost-top { list-style: none; margin: 8px 0; padding: 0; }
+.cost-lines li { display: flex; justify-content: space-between; gap: 8px; font-size: 13px; }
+.cost-top li { margin-bottom: 6px; }
+.cost-saved { font-weight: 600; color: var(--accent); }
+.cost-bar { display: block; height: 6px; border-radius: 3px; background: var(--track); overflow: hidden; }
+.cost-fill { display: block; width: var(--pct); height: 6px; background: var(--accent); }

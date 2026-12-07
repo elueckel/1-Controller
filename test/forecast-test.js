@@ -83,7 +83,7 @@ const fixture = (day0) => ({
   assert.strictEqual(u.searchParams.get('timezone'), TZ);
   assert.strictEqual(u.searchParams.get('timeformat'), 'unixtime');
   assert.ok(!urls[0].includes('50.1234') && !urls[0].includes('daily'));
-  assert.strictEqual(buildUrl('http://x/', { latitude: 1, longitude: 2, timeZoneId: 'UTC' }), 'http://x/v1/forecast?latitude=1.00&longitude=2.00&hourly=temperature_2m,precipitation,cloud_cover,shortwave_radiation,wind_speed_10m,wind_gusts_10m&forecast_days=3&timezone=UTC&timeformat=unixtime&wind_speed_unit=kmh');
+  assert.strictEqual(buildUrl('http://x/', { latitude: 1, longitude: 2, timeZoneId: 'UTC' }), 'http://x/v1/forecast?latitude=1.00&longitude=2.00&hourly=temperature_2m,precipitation,cloud_cover,shortwave_radiation,wind_speed_10m,wind_gusts_10m&forecast_days=7&timezone=UTC&timeformat=unixtime&wind_speed_unit=kmh');
   assert.strictEqual(val('temperature.now').value, 25);       // k=10
   assert.strictEqual(val('temperature.min6h').value, 25);     // k 10..16
   assert.strictEqual(val('temperature.min12h').value, 23);    // k 10..22

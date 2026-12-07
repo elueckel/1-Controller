@@ -305,5 +305,14 @@ const status = (a, id) => a.history({ entityId: id })[0].status;
   assert.ok(!(c.arbiter.pending.get(dim) || []).some((x) => x.any && x.correlationId === r.correlationId));
   c.ctl.fail = false;
 
+  // source manager (energy manager): accepted with priority 30; a manual lease overrides it
+  r = await c.arbiter.command({ entityId: lamp, value: true, source: 'manager', actor: 'manager:a' });
+  assert.notStrictEqual(r.status, 'skipped');
+  assert.deepStrictEqual([c.arbiter.history({ entityId: lamp })[0].source, c.arbiter.history({ entityId: lamp })[0].priority], ['manager', 30]);
+  await c.arbiter.command({ entityId: lamp, value: false, source: 'manual', actor: 'anna' });
+  const before = c.calls.length;
+  r = await c.arbiter.command({ entityId: lamp, value: true, source: 'manager' });
+  assert.deepStrictEqual([r.status, c.calls.length], ['skipped', before]);
+
   console.log('arbiter-test: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

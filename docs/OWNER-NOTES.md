@@ -500,3 +500,51 @@ Nur mit echtem Konto prüfbar: Feldnamen von Login-Antwort (`accessToken`/`expir
 Gebaut: je Feld eine Quelle (Admin /recording, Reiter Energie), Ersatzquelle (Modbus <-> Cloud) nur für "jetzt"; Cloud füllt leere Energie-Einstellungen einmalig; Wärmepumpe und Auto als Felder und Zeilen; Batterie in einer Farbe je Ladestand; "Solar heute" mit Tagesprognose und Skala; die vier Summen öffnen einen Bericht (7/30 Tage, Gäste ausgeschlossen). Nicht gebaut: Cloud-Stand "hh:mm".
 
 Offen / nur am iPhone prüfbar: Balkenfarbe hell/dunkel/Glas; Fokus der Summen-Buttons im Glas-Modus; 30 Balken bei 375 px; VoiceOver (Berichtstabelle, aria-pressed); Cloud-Batterievorzeichen unbestätigt (Laden/Entladen könnte über die Ersatzquelle vertauscht erscheinen); die Cloud liefert im 5-Minuten-Takt (bei "jetzt" sichtbar); gemischte Quellen: Balken und Summen aus der gewählten Quelle, "jetzt" ggf. aus der Ersatzquelle.
+
+## Dashboards Stufe 0+1 (2026-12-07): Entscheidungen und Offenes
+
+- `/dashboard` auf dem User-Port gilt nur im Heimnetz, auch wenn `internalLanOnly` aus ist (Router-VPN zaehlt als Heimnetz). Gaeste: nur jetzt/heute, ohne Euro, Verbraucher und Verlauf; ueberhaupt nur, wenn der Energie-Bildschirm fuer alle sichtbar ist.
+- Euro fuer PV in die Batterie nutzt den mittleren Einspeisepreis. Grundpreis des Vergleichstarifs steht getrennt, nicht in der Differenz.
+- Noch nicht gebaut (Wetter folgte in Stufe 2, Klima in Stufe 3): Zeitraeume Gestern/30 Tage/frei, Preiszonen im Verlauf, Prognose-Karte, Aufzeichnung wieder abschalten (geht auf `/recording`).
+- Nicht geprueft: echter Browser, echtes Handy, echter HCU.
+
+## Dashboards Stufe 2, Wetter (2026-12-07): Entscheidungen und Offenes
+
+- Gaeste sehen kein Wetter-Dashboard (es gibt keine Wetter-Sichtbarkeit; konservativ nur Bewohner und Admins).
+- Quelle je Groesse: eigene Wahl, sonst die Heizungs-Quelle (ausser Vorhersage), sonst Ecowitt, Wunderground-Station, Vorhersage.
+- Tageskarten zeigen nur, was der Zwischenspeicher hat (seit Stufe 4: Open-Meteo 7 Tage, Wunderground 5). Die 48-Stunden-Kurve endet am Ende der Daten.
+- Regen je Tag ist der Hoechstwert des Tageszaehlers; kommt kurz nach Mitternacht noch der alte Stand an, zaehlt er zum neuen Tag. An der echten Station pruefen.
+- Nicht gebaut: gefuehlte Temperatur, Innenwerte, Windrose. Nicht geprueft: echter Browser, echte Station.
+
+## Dashboards Stufe 3, Klima (2026-12-07): Entscheidungen und Offenes
+
+- Je Heizgruppe gibt es neu zwei nur lesbare Werte (Ist-Temperatur, mittlere Ventilstellung), wenn die HCU Zahlen liefert. Ob die echte HCU `actualTemperature`/`valvePosition` an der Gruppe sendet, ist ungeprueft (Capture noetig).
+- Gaeste sehen kein Klima-Dashboard. Bewohner sehen nur Zonen, die sie auch in der App sehen; Heizquellen nur, wenn sie den Energie-Bildschirm sehen.
+- Energie und Kosten je Heizquelle nur fuer gewaehlte Kosten-Verbraucher (bzw. Waermepumpe ausserhalb des Hauses). kWh je Heizgradtag: Ausgleichsgerade durch den Nullpunkt, Warmwasser ist nicht herausgerechnet.
+- Warnung "Soll nicht erreicht" nur, wenn das Ventil dabei ueber 50 % offen war (sofern aufgezeichnet). Keine Benachrichtigung.
+- Nicht gebaut: 7-Tage-Vorschau (Stufe 4), Warnung "Waermeband laeuft bei ueber +5 Grad", laengere Zeitraeume als 7 Tage. Nicht geprueft: echter Browser, echter HCU.
+
+## Dashboards Stufe 4, 7-Tage-Ausblick (2026-12-07): Entscheidungen und Offenes
+
+- Open-Meteo wird jetzt nach 7 statt 3 Tagen gefragt (gleicher Host, gleiche Frequenz, nur wenn die Vorhersage an ist). Wunderground liefert hoechstens 5 Tage.
+- Die Spannen (+-15 % bis +-45 %, Temperatur +-1 bis +-3,5 K) sind eine feste Faustregel, keine gemessene Fehlerquote.
+- Verbrauch: Mittel der letzten 4 Wochen je Wochentag (ab 7 Tagen Daten), Heizanteil ueber die Heizgradtage, wenn Heizquellen gewaehlt und genug Heiztage da sind. Die Funktion `expectedUse` ist fuer Stufe 5 (Lernen) austauschbar.
+- Netzbezug/Ueberschuss ist eine Tagesbilanz (PV minus Verbrauch). Ohne Batterie ist der echte Bezug hoeher.
+- Gaeste sehen keinen Ausblick. Kosten-Karte der App: Standard ist jetzt "Monat".
+- Nicht gebaut: die Balkendiagramme des Mockups ueber den Tageskarten, ein Zeitfenster am besten Tag ("11 bis 15 Uhr"). Nicht geprueft: echter Browser, echtes Handy, echte Vorhersage.
+
+## Manager Stufe 5a (2026-12-07): Entscheidungen und Offenes
+
+- Uebernommene Vorschlaege (bitte bestaetigen): Lernen ist an (nur lesend), alle Meldungen aus, Gaeste nie, unverknuepfte ntfy-Empfaenger erlaubt, die Ruhezeit verwirft Meldungen.
+- Die Altersgrenze `staleS` gilt nur fuer die Netzleistung: der Zeitstempel eines Werts ist die letzte AENDERUNG, eine ruhende Batterie (0 W) saehe sonst veraltet aus. Vor 5b (Schalten) braucht es einen echten "zuletzt gehoert"-Zeitpunkt je Wert.
+- Entladeleistung = Ladeleistung (`maxChargeKW`), kein eigener Wert. Preisbalken im Diagramm als 0/1-Band, Vorschlaege als Tabelle statt Gantt (Mockup).
+- Der gewaehlte Schalter eines Verbrauchers wird nur gemerkt. Schalten kam mit 5b (naechster Abschnitt).
+- Nicht geprueft: echter Browser, echtes Handy, echte Tarife/Vorhersage.
+
+## Manager Stufe 5b Steuerung (2026-12-07): Entscheidungen und Offenes
+- Standard: jeder Verbraucher aus, global Probelauf. Live nur ueber `PUT /api/v1/manager/live` (Bestaetigung in der Oberflaeche); nach einem Restore Probelauf, Modi bleiben. Nie auf echter Hardware gelaufen.
+- Quelle `manager`, Prioritaet 30: Regeln, Klima, Licht und Handschaltung gehen vor.
+- Abweichungen vom Plan: (1) Ueberschuss ist mit Netzbezug und Batterie-Entladung verrechnet, sonst ginge ein laufender Verbraucher nie aus. (2) Der Manager schaltet nur aus, was er selbst eingeschaltet hat. (3) Keine Option `manualWins`: die Hand gewinnt immer. (4) Automatik nach Ueberschuss nur fuer Verbraucher, die ihre Leistung melden; ein Schalter nur fuer einen Verbraucher.
+- Offen: Live-Schalten verlangt kein Admin-Passwort (wie Licht und Klima). `staleS` (300 s) hat keine Oberflaeche; Sigenergy-Cloud und selten meldende Homematic-Messgeraete sind damit oft zu alt, dann wird nichts geschaltet. Ob die HCU `lastStatusUpdate` fuer Messkanaele so oft erneuert wie erhofft, ist ungeprueft. Das gebuendelte Shelly-Modul sendet unveraenderte Werte nicht, ein konstanter Wert gilt dort nach `staleS` als zu alt.
+
+- Regendiagramme (2026-12-07): Mindest-Achsenmaximum 2 mm (Vorhersage je Stunde) und 5 mm (Regen je Tag), damit Nieselregen nicht wie Starkregen aussieht; Werte bei Bedarf anpassen.

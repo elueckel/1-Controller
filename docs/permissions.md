@@ -169,3 +169,24 @@ Admin port additions (Sun and ventilation, phase 1b): the page `GET /sunvent` an
 Admin port additions (page split 2026-12-02): `GET /ventilation` is admin port only, same session rule as `GET /sunvent` (login page when the password is on and there is no session); it moves nothing.
 
 Admin port additions (Sun and ventilation, phase 2 ventilation): `PUT /api/v1/climate/sunvent/vents`, `POST .../vents/test`, `POST .../vents/<id>/rules`, `POST .../vents/simulate` and `GET .../vents/log` are admin port only, same session rule as the other climate routes (401 without a session when the password is on, the handler is not reached; 400 with `path` for bad input, 404 unknown area, 409 rules exist, 429 a simulation is already running, 503 time budget). They are not on the user port, the direct port or the tunnel and the user app has no tile for them. The routes cannot command anything: the rules are saved switched off, only `shutter` entities and shutter groups are accepted as targets (a lock, a switch, a scene or a dimmer is refused), the entities `vent:<id>` are read-only (not controllable), and the decider has no command path (static test). AI and chat cannot set or delete the pause variable (`climate-pause-` prefix) and draft rules that touch it are refused by `policy.checkRule`; the "someone is home" variable is an ordinary boolean variable that the app and chat may write (documented risk).
+
+## Dashboards
+
+Admin port: `GET /dashboards[/energy|climate|weather]`, `GET /api/v1/dashboards/energy/live?range=`, `GET /api/v1/dashboards/weather/live`, `GET /api/v1/dashboards/climate/live`, `GET|PUT /api/v1/dashboards/settings` (weather source per quantity, heat sources), `GET|POST /api/v1/dashboards/<tab>/recording` (login when the password is on; the writes are the source choice and the recording POST, which starts recording after `confirm:true`, never changes a recorded value, never shortens stored history).
+
+User port: `GET /dashboard`, `GET /api/v1/app/dash/energy?range=`, `GET /api/v1/app/dash/weather` (page `/dashboard?tab=weather&range=24h|7d`), `GET /api/v1/app/dash/climate` (page `/dashboard?tab=climate&room=<zoneId>&range=24h|7d`), and the static files `/dashboard/*.mjs|style.css` and `/app/{icons,i18n,i18n-de,i18n-en}.mjs`. Read only, no other method.
+
+| | no session | guest | user / admin |
+|---|---|---|---|
+| page and data (`need('read')`) | 401 | 403 unless the energy screen is visible to everyone; then now and today only, no euro, no consumer values, no chart, no cost block | per `energy.allowed(role)` |
+| euro values | - | never | only if `costs.allowed(role)`, else removed from payload, tiles, Sankey and page |
+| weather page and data | 401 | always 403 (there is no weather visibility setting, so household only) | user and admin |
+| climate page and data | 401 | always 403 | only the zones the role sees (`climate.visibleTo` and the zone's `visibleTo`; 403 without any); heating groups without a zone are never listed |
+| heat sources, kWh per degree day, 7 day heating outlook (climate tab) | - | never | only if `energy.allowed(role)`; euro only if `costs.allowed(role)` |
+| 7 day outlook (energy tab) | - | never (it rests on the consumption history) | per `energy.allowed(role)`; grid cost only if `costs.allowed(role)` |
+
+`/dashboard` without a known `tab` shows the first allowed tab (energy, climate, weather); 403 when there is none. `GET /api/v1/app/model` carries `dashboard: true` only on the LAN port for a home network request of a user with at least one tab; the app shows its dashboard links by it.
+
+The static files carry no data and need no session. Home network only: the view is given to the LAN instance alone, and requests with proxy headers or from a non-private address get 404, whatever `external.internalLanOnly` says (a router VPN counts as home network). On the external port (9821) and the tunnel origin all of these paths are 404. No answer carries an entity or rule id. API tokens with `read` work like their owner. Tests: `dashboards-test`, `dashboards-user-test`, `dashboards-weather-test`, `dashboards-climate-test`, `dashboards-outlook-test`.
+
+Energy manager: admin port only (`/dashboards/manager`, `GET|PUT /api/v1/manager`, `PUT /api/v1/manager/live`). Going live needs what every admin write needs (the session if the password is on; no extra password requirement). Nothing on the user port, not even read (`/api/v1/app/dash/manager` is 404). Message recipients: unlinked ntfy users and those linked to an admin or user; guests are refused at save and skipped at send.

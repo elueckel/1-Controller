@@ -12,6 +12,7 @@ const { createAdminServer } = require('../lib/web/admin');
 const i18n = require('../lib/core/i18n');
 
 const ALLOW_SAME = new Set(['common.ok', 'nav.system', 'lang.de', 'lang.en', 'cap.setpoint', 'glossary.connector.term', 'glossary.variable.term', 'app.nav.home']); // brands, acronyms, endonyms
+ALLOW_SAME.add('dboard.tab.manager').add('help.dboard.manager.title'); // the same word in both languages
 const ph = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort().join(',');
 
 (async () => {

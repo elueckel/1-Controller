@@ -255,4 +255,12 @@ const pt = (t, v) => ({ t, av: v, mn: v, mx: v });
   assert.ok(de.includes('>An</text>') && de.includes('>Aus</text>') && de.includes('v: An'));
 }
 
+// minTop: a drizzle does not fill the plot
+{
+  const top = (minTop) => Math.max(...[...c.chart([{ label: 'r', unit: 'mm', color: 's1', style: 'bar', axis: 'left', minTop, points: [pt(0, 0.1), pt(60, 0.2)] }], { fromSec: 0, toSec: 120, timeZone: 'UTC' })
+    .matchAll(/text-anchor="end"[^>]*>([^<]+)</g)].map((m) => parseFloat(m[1].replace(',', '.'))));
+  assert.ok(top(2) >= 2);
+  assert.ok(top(undefined) < 1);
+}
+
 console.log('chart-test: ok');

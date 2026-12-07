@@ -67,6 +67,10 @@ App i18n boot (user port): `app.mjs` picks the language from `GET me` (`lang`, u
 
 Details: `lib/web/admin.js`, `lib/web/auth.js`, `lib/web/user.js`, `lib/web/userApi.js`, `lib/web/appStatic.js`.
 
+Dashboards: `lib/dashboards/` (`energy.js` data and user redaction, `weather.js` weather data and source choice, `climate.js` rooms, heat sources, degree days and warnings, `record.js` recording opt-in, `routes.js` pages) only reads devices (static guard in `dashboards-test`). The admin page and the user-port page share the builders and `/static/dashboards.mjs`; the user port serves a few named files under `/dashboard/` and `/app/`, only on the LAN instance. For each HCU heating group `mapping.js` also creates read-only entities `actualTemperature` (temperature) and `valvePosition` (valve) when the HCU reports numbers, so that they can be recorded; they are not controllable and the starter pages skip them (`isGroupReading`).
+
+Energy manager: `lib/manager/` (`model.js` pure, `manager.js` settings, plan and push messages, `routes.js` admin API), tab `/dashboards/manager`. It is deliberately outside `lib/dashboards/`. Dry run by default; when live it switches `switch` entities through `Arbiter.command` only (source `manager`, priority 30). `Registry.heardAt` records when a source last delivered a value (`state.ts` is the last change).
+
 ## Auth and trust boundaries
 
 Boundaries (numbered for reference in `flows.md`):
