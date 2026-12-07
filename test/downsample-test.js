@@ -134,6 +134,10 @@ const d = require('../lib/history/downsample');
   // An unknown name must not disable retention by accident.
   assert.strictEqual(d.cutoffSec('tippfehler', 'raw', now), now - 7 * 86400);
 
+  for (const [name, hours] of [['tier1m', 60], ['tier6m', 210]]) {
+    assert.deepStrictEqual(['raw', 'hour', 'day'].map((t) => d.cutoffSec(name, t, now)), [now - 30 * 86400, now - hours * 86400, null], name);
+  }
+
   // The raw-only presets: for something like a valve position or a heating
   // channel, an hourly or daily average is not a meaningful summary, so all
   // three tiers share the same cutoff -- nothing survives past it at any

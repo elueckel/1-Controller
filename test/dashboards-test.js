@@ -94,11 +94,22 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != 
   assert.deepStrictEqual([none.totals.imp, none.totals.exp, none.selfPct, none.autarkyPct, none.cost, none.saved], [null, null, null, null, null, null]);
 
   // chart series: curves today, bars per day / month, no ids
-  assert.deepStrictEqual(view.chart('today').series.map((s) => s.key), ['pv', 'home', 'grid', 'battery'], 'the charge state is not recorded by choosing the sources');
+  const keys = (c) => [c.series.map((s) => s.key), c.strips.map((g) => g.map((s) => s.key))];
+  assert.deepStrictEqual(keys(view.chart('today')), [['pv', 'home'], [['grid'], ['battery']]], 'the charge state is not recorded by choosing the sources');
+  assert.strictEqual(view.chart('today').hasSoc, false);
+  // the forecast covers the whole day, also the hours before now
+  const withFc = createEnergyView({ ...f, now: () => NOW, forecast: { pvHours: (start, n) => Array.from({ length: n }, () => 1) } }).chart('today');
+  assert.deepStrictEqual(withFc.series.map((s) => [s.key, Boolean(s.dash)]), [['pv', false], ['forecast', true], ['home', false]]);
+  assert.ok(withFc.series[1].points[0].t < withFc.nowSec && withFc.series[1].points.length >= 23);
+  const dayPage = async () => { let html; await createDashboardRoutes({ ...f, now: () => NOW })({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: '/dashboards/energy', rawBody: '', json() {} }); return html.split('id="d-chart"')[1].split('</section>')[0]; };
+  const noSoc = await dayPage();
+  assert.ok(!noSoc.includes(i18n.t(i18n.household(), 'dboard.chart.hintSoc')) && noSoc.includes(i18n.t(i18n.household(), 'dboard.chart.noSoc')) && noSoc.includes('class="mark"'));
   f.recorder.save({ entityId: f.ids.soc, mode: 'interval', intervalS: 300, retention: 'long' });
   const today = view.chart('today');
-  assert.deepStrictEqual(today.series.map((s) => s.key), ['pv', 'home', 'grid', 'battery', 'soc']);
-  assert.strictEqual(today.series[4].axis, 'right');
+  assert.deepStrictEqual(keys(today), [['pv', 'home'], [['grid'], ['battery', 'soc']]]);
+  assert.strictEqual(today.strips[1][1].axis, 'right');
+  const socPage = await dayPage();
+  assert.ok(socPage.includes(i18n.t(i18n.household(), 'dboard.chart.hintSoc')) && (socPage.match(/<svg class="chart" viewBox="0 0 1100 /g) || []).length === 3);
   const bars = view.chart('7d');
   assert.deepStrictEqual(bars.series.map((s) => [s.key, s.style]), [['pv', 'bar'], ['home', 'bar'], ['import', 'bar']]);
   assert.ok(view.chart('year').series[0].points.length <= 12);
@@ -126,6 +137,20 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != 
   const slim = model.flowLayout(wide, { narrow: true });
   assert.deepStrictEqual([slim.links, slim.loads.map((x) => x.dir)], [[], [-1, 1]]);
   assert.ok(model.strokeOf(3000).glow > model.strokeOf(300).glow);
+  // battery level with the house at 9 o'clock; big consumers above and below it, no node or line through it or its figure
+  const full = model.flowLayout({ has: { battery: true }, chargeW: 800, dischargeW: 0, restW: 0, loads: Array.from({ length: 5 }, (_, i) => ({ name: `b${i}`, w: 3000 - i })) });
+  assert.strictEqual(full.links.find((x) => x.kind === 'bat').d, 'M388 270 L334 270');
+  assert.ok(full.loads.every((n) => n.dir === -1 && (n.y + n.r < 216 || n.y - n.r > 352)) && full.loads.some((n) => n.y < 270) && full.loads.some((n) => n.y > 270));
+  const ys = full.loads.map((n) => n.y).sort((a, b) => a - b);
+  assert.ok(ys.every((y, i) => !i || y - ys[i - 1] >= 68), 'nodes do not touch');
+  assert.ok(full.top < 0 && full.bigTitleY < ys[0] - 30 && full.top < full.bigTitleY);
+  for (const l of full.links.filter((x) => x.kind === 'house')) {
+    const p = l.d.match(/-?[\d.]+/g).map(Number);
+    for (let u = 0; u <= 1; u += 0.02) {
+      const at = (k) => (1 - u) ** 3 * p[k] + 3 * (1 - u) ** 2 * u * p[k + 2] + 3 * (1 - u) * u * u * p[k + 4] + u ** 3 * p[k + 6];
+      assert.ok(Math.hypot(at(0) - 280, at(1) - 270) > 58 && !(Math.abs(at(0) - 280) < 40 && at(1) > 320 && at(1) < 356), l.d);
+    }
+  }
 
   // ---- recording opt-in
   close(estimate('interval', 60, 'long'), 1440 * 30 * 25 / 1e6 + 24 * 730 * 60 / 1e6 + 365 * 60 / 1e6, 'estimate 60 s long');
@@ -137,9 +162,18 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != 
   const en = rec.needs('energy').items;
   assert.deepStrictEqual(en.map((i) => [i.entityId, i.recorded, i.retention]), [[g.ids.pv, true, 'long']]);
   const cl = Object.fromEntries(rec.needs('climate').items.map((i) => [i.entityId, i.retention]));
-  assert.deepStrictEqual([cl[g.ids.wall], cl[g.ids.heating], cl[g.ids.valve]], ['long', 'standard', 'standard']);
+  assert.deepStrictEqual([cl[g.ids.wall], cl[g.ids.heating], cl[g.ids.valve]], ['standard', 'standard', 'standard']);
   const we = Object.fromEntries(rec.needs('weather').items.map((i) => [i.entityId, i.retention]));
-  assert.deepStrictEqual([we[g.ids.outdoor], we[g.ids.windDir]], ['long', 'standard']);
+  assert.deepStrictEqual([we[g.ids.outdoor], we[g.ids.windDir]], ['long', 'long']);
+  close(estimate('interval', 60, 'tier6m'), 1440 * 30 * 25 / 1e6 + 24 * 210 * 60 / 1e6 + 365 * 60 / 1e6, 'estimate 60 s tier6m');
+  assert.ok(covers('tier6m', 'tier1m') && covers('long', 'tier6m') && !covers('standard', 'tier1m') && !covers('tier6m', 'long'));
+  // a stored history keeps its longer retention in the offer and may be sent back; a new tier is accepted
+  const k = fixture();
+  k.history.set(k.ids.wall, 'raw30');
+  const kr = createDashboardRecording(k);
+  assert.strictEqual(kr.needs('climate').items.find((i) => i.entityId === k.ids.wall).retention, 'raw30');
+  kr.activate('climate', { confirm: true, items: [{ entityId: k.ids.wall, retention: 'raw30' }, { entityId: k.ids.heating, retention: 'tier6m' }] });
+  assert.deepStrictEqual([k.recorded.get(k.ids.wall).retention, k.recorded.get(k.ids.heating).retention], ['raw30', 'tier6m']);
   const before = g.saves.length;
   assert.throws(() => rec.activate('climate', { items: [{ entityId: g.ids.wall }] }), /confirm/);
   assert.throws(() => rec.activate('climate', { confirm: true, items: [{ entityId: g.ids.pv }] }), /not a value of this dashboard/);
@@ -162,7 +196,7 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != 
   const call = async (method, url, body) => {
     let out; let html;
     const res = { writeHead() {}, end(t) { html = t; } };
-    const handled = await routes({ method }, res, { url, rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
+    const handled = await routes({ method }, res, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
     return { handled, out, html };
   };
   for (const lang of ['de', 'en']) {
@@ -247,7 +281,7 @@ async function browser({ routes }) {
   global.fetch = async (url, opts = {}) => {
     let out = { status: 404, o: {} };
     if (opts.method === 'POST') posts.push([url, JSON.parse(opts.body)]);
-    await routes({ method: opts.method || 'GET' }, null, { url, rawBody: opts.body || '', json: (o, status = 200) => { out = { status, o: JSON.parse(JSON.stringify(o)) }; } });
+    await routes({ method: opts.method || 'GET' }, null, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: opts.body || '', json: (o, status = 200) => { out = { status, o: JSON.parse(JSON.stringify(o)) }; } });
     return { ok: out.status < 300, status: out.status, json: async () => out.o };
   };
   try {

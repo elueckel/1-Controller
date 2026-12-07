@@ -61,7 +61,7 @@ const FROM = NOW / 1000 - 2 * 86400;
     let out; let html;
     const res = { writeHead() {}, end(t) { html = t; } };
     const json = (o, status = 200) => { out = { status, o }; };
-    const handled = await routes({ method }, res, { url, rawBody: body === undefined ? '' : JSON.stringify(body), json });
+    const handled = await routes({ method }, res, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: body === undefined ? '' : JSON.stringify(body), json });
     return { handled, out, html };
   };
   assert.strictEqual((await call('GET', '/other')).handled, false);

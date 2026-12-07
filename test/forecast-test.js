@@ -377,6 +377,26 @@ const fixture = (day0) => ({
   for (const l of ['de', 'en']) { i18n.setHousehold(l); seen.push((await wreq('GET', '/forecast', { headers: A })).body); }
   assert.ok(wfc.status().hasKey && seen.every((x) => !x.includes(KEY) && !x.includes('apiKey')), 'the key is in no log line, response, page or error text');
   assert.ok(seen[3].includes('id="prov-wu" value="wunderground" checked>'), 'Wunderground radio is enabled and selected with a key');
+  // 11: a fresh cache from before the 7 day request (no 'days') is fetched again at once, a failure only after the retry pause
+  const oldDb = openDb(':memory:');
+  setSetting(oldDb, 'forecast', { enabled: true });
+  setSetting(oldDb, 'forecast.cache', { provider: 'open-meteo', fetchedAt: NOW - 60000, fc: parse(fixture(DAY0)) });
+  let clock3 = NOW;
+  let down = true;
+  let oldCalls = 0;
+  const mkOld = () => new ForecastConnector({ db: oldDb, now: () => clock3, getLocation: () => loc, publish: () => {}, fetchImpl: async () => { oldCalls++; if (down) throw new Error('down'); return { ok: true, status: 200, json: async () => fixture(DAY0) }; } });
+  const old = mkOld();
+  assert.strictEqual(old.due(), true);
+  await old.tick();
+  clock3 += 9 * 60000;
+  await old.tick();
+  assert.deepStrictEqual([oldCalls, old.due()], [1, false], 'never every minute');
+  clock3 += 2 * 60000;
+  down = false;
+  await old.tick();
+  assert.deepStrictEqual([oldCalls, old.due(), getSetting(oldDb, 'forecast.cache', null).days], [2, false, 7]);
+  assert.strictEqual(mkOld().due(), false, 'a cache with 7 days is not due');
+
   admin.close(); wuAdmin.close();
   server.close();
   console.log('forecast-test: ok');

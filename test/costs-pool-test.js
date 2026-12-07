@@ -210,7 +210,7 @@ const TOU = { id: 'b', name: 'Night', from: '2026-12-01', to: null, kind: 'tou',
   const routes = createCostsRoutes({ costs });
   const call = async (method, url, body) => {
     let out; let html;
-    await routes({ method }, { writeHead() {}, end(t) { html = t; } }, { url, rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
+    await routes({ method }, { writeHead() {}, end(t) { html = t; } }, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
     return { out, html };
   };
   assert.strictEqual((await call('GET', '/api/v1/costs/compare')).out.o.tariffs.buy[0].name, 'Flat');

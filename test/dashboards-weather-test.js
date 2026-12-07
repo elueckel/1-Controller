@@ -120,7 +120,7 @@ const MIDNIGHT = Date.UTC(2026, 11, 3, 23, 0) / 1000;
   const routes = createDashboardRoutes({ db, registry, recorder, energy, costs, forecast, now: () => NOW });
   const call = async (method, url, body) => {
     let out; let html;
-    const handled = await routes({ method }, { writeHead() {}, end(t) { html = t; } }, { url, rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
+    const handled = await routes({ method }, { writeHead() {}, end(t) { html = t; } }, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
     return { handled, out, html };
   };
   for (const lang of ['de', 'en']) {
@@ -130,6 +130,8 @@ const MIDNIGHT = Date.UTC(2026, 11, 3, 23, 0) / 1000;
     assert.ok(p.includes('href="/dashboards/weather?range=7d"') && p.includes('src="/static/dashboards.mjs"') && !/<script(?![^>]*\bsrc=)/.test(p));
     assert.ok(!p.includes('<b>outdoor') && p.includes('&lt;b&gt;outdoor'), 'device names are escaped');
     assert.ok(!/dboard\.w\./.test(p) && !p.includes('id="d-wnostation"'), `${lang}: texts`);
+    const at = ['d-wtiles', 'd-compass', 'd-whistory', 'd-wdays', 'd-wforecast'].map((id) => p.indexOf(`id="${id}"`));
+    assert.ok(at.every((v, i) => v > 0 && (!i || v > at[i - 1])), `${lang}: order ${at}`);
   }
   i18n.setHousehold('de');
   assert.ok((await call('GET', '/dashboards/weather?range=7d')).html.includes(i18n.t('de', 'dboard.w.history7')));
@@ -235,7 +237,7 @@ async function browser(routes) {
   global.fetch = async (url) => {
     urls.push(url);
     let out = {};
-    await routes({ method: 'GET' }, null, { url, rawBody: '', json: (o) => { out = JSON.parse(JSON.stringify(o)); } });
+    await routes({ method: 'GET' }, null, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: '', json: (o) => { out = JSON.parse(JSON.stringify(o)); } });
     return { ok: true, status: 200, json: async () => out };
   };
   try {

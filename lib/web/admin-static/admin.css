@@ -791,6 +791,12 @@ input[type=checkbox], input[type=radio] { width:20px; height:20px; min-height:0;
 .ac-main .dleg-s5::before { background:#E07A00; }
 .ac-main .dleg-s6::before { background:#2E7D32; }
 .ac-main svg.chart { max-height:420px; }
+.ac-main #d-chart .hint { max-width:none; }
+.ac-main .dlegend li.ddash::before { height:0; border-top:3px dashed #E07A00; border-radius:0; background:none; vertical-align:middle; }
+/* phones: the wide day chart scrolls instead of shrinking its labels away */
+@media (max-width:600px) { .ac-main .dcharts { overflow-x:auto; } .ac-main .dcharts svg.chart { min-width:640px; } }
+.ac-main .dgroup { grid-column:1 / -1; margin:8px 0 0; }
+.ac-main #d-wtiles { grid-template-columns:repeat(auto-fit,minmax(150px,1fr)); }
 .ac-main .dsvg.dcompass { max-width:260px; }
 .ac-main .dcenter { text-align:center; margin:8px 0 0; font-weight:600; }
 .ac-main .card:has(> .ddays) { container-type:inline-size; }
@@ -802,7 +808,7 @@ input[type=checkbox], input[type=radio] { width:20px; height:20px; min-height:0;
 .ac-main .dday { border:1px solid transparent; text-align:center; }
 .ac-main .dday b { display:block; }
 .ac-main .dday-l { margin-top:6px; color:var(--text2); }
-.ac-main .dday.dfar { background:transparent; border:1px dashed var(--line2); opacity:.72; }
+.ac-main .dday.dfar { border:1px dashed var(--line2); }
 .ac-main .dday.dbest { border:2px solid var(--c-bat); }
 .ac-main .dsym { width:34px; height:34px; }
 .ac-main .dsym-sun { fill:var(--c-pv); }

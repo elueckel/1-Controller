@@ -179,6 +179,7 @@ const read = (...p) => fs.readFileSync(path.join(root, ...p), 'utf8');
     assert.ok(tbody.includes('class="rec-grp"') && tbody.includes('href="/history?entity='), `${l}: grouped by room, history chip links`);
     // retention: select options carry the short label and the day counts, the legend carries every description
     assert.ok(h.includes(`<option value="standard" data-raw="7" data-hour="90" data-day="" selected>${L('retention.standard.label')}</option>`) && h.includes('data-raw="3" data-hour="3" data-day="3"'), `${l}: option labels and policy data`);
+    assert.ok(h.includes('<option value="tier6m" data-raw="30" data-hour="210" data-day="">'), `${l}: tier6m option`);
     for (const k of Object.keys(ds.RETENTION)) {
       assert.ok(h.includes(`<dt>${L(`retention.${k}.label`)}</dt><dd>${L(`retention.${k}.desc`)}</dd>`), `${l}: legend ${k}`);
       assert.ok(!h.includes(`>${k}</option>`) && !h.includes(`>${L(`retention.${k}.desc`)}</option>`), `${l}: options are label only`);

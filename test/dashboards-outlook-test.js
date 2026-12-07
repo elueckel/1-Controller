@@ -79,7 +79,7 @@ const MIDNIGHT = Date.UTC(2026, 11, 3, 23) / 1000; // 2026-12-04 00:00 local
   for (const lang of ['de', 'en']) {
     i18n.setHousehold(lang);
     let html;
-    const get = async (url) => { await routes({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url, rawBody: '', json() {} }); return html; };
+    const get = async (url) => { await routes({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: '', json() {} }); return html; };
     const e = await get('/dashboards/energy');
     assert.ok(e.includes(i18n.t(lang, 'dboard.o.title')) && e.includes('class="dsym"') && !e.includes('dboard.o.'), `${lang} energy outlook`);
     const w = await get('/dashboards/weather');
@@ -87,6 +87,15 @@ const MIDNIGHT = Date.UTC(2026, 11, 3, 23) / 1000; // 2026-12-04 00:00 local
     assert.strictEqual((cards.match(/class="dday[ "]/g) || []).length, 7, `${lang} weather days`);
     assert.strictEqual((cards.match(/class="dday dfar"/g) || []).length, 4, 'from day 4 a tendency');
   }
+  // an old 3 day cache says so, with the last day and the next fetch
+  i18n.setHousehold('de');
+  assert.ok(!member.includes('Die Vorhersage reicht nur bis'));
+  const full = require('../lib/core/db').getSetting(db, 'forecast.cache', null);
+  setSetting(db, 'forecast.cache', { ...full, fc: Object.fromEntries(Object.entries(full.fc).map(([key, a]) => [key, a.slice(0, 72)])) });
+  const three = new ForecastConnector({ db, publish() {}, getLocation: () => ({ latitude: 52, longitude: 13, timeZoneId: TZ }), now: () => NOW });
+  const shortPage = user({ climateView: createClimateView({ ...deps, forecast: three }) });
+  assert.match(shortPage, /Die Vorhersage reicht nur bis So\.?, 06\.12\. \(3 Tage\)\. Nächster Abruf \d\d:\d\d\./);
+  setSetting(db, 'forecast.cache', full);
   const off = createClimateView({ ...deps, forecast: null }).energyOutlook();
   assert.deepStrictEqual([off.state, off.days], ['disabled', []]);
   assert.strictEqual(createWeatherView({ db, registry, recorder, forecast, tz: () => TZ, now: () => NOW }).forecast().days[6].ahead, 6);

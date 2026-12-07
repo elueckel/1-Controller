@@ -65,6 +65,8 @@ const ROOT = path.join(__dirname, '..');
     assert.ok(r.text.includes('id="m-plan"') && r.text.includes('<svg class="chart"') && r.text.includes(i18n.t(lang, 'mgr.plan.title')) && r.text.includes('href="/dashboards/manager"'));
     assert.ok(r.text.includes('&lt;img&gt;') && !r.text.includes('<img>'), 'names are escaped');
     assert.ok(!r.text.includes('id="d-rec"') && !/mgr\./.test(r.text), 'no recording bar, no missing text');
+    assert.ok(r.text.indexOf('id="m-plan"') < r.text.indexOf('id="m-live"') && r.text.indexOf('id="m-consumers"') < r.text.indexOf('id="m-battery"'), 'plan first');
+    assert.ok(/<details class="ac-adv"><summary>[^<]+<\/summary><div id="m-learned">/.test(r.text) && r.text.includes('data-help="dboard.managerCons"'));
     for (const c of r.text.split('<section class="card').slice(1)) assert.ok(c.split('</section>')[0].includes('data-help="dboard.manager"'));
   }
   i18n.setHousehold('de');

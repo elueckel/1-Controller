@@ -263,4 +263,17 @@ const pt = (t, v) => ({ t, av: v, mn: v, mx: v });
   assert.ok(top(undefined) < 1);
 }
 
+// optional size, dashed line, time mark, no time axis; the default stays 720 wide
+{
+  const s = [{ label: 'x', unit: '', color: 's1', style: 'line', axis: 'left', points: [pt(0, 1), pt(60, 2)] }];
+  const o = { fromSec: 0, toSec: 120, timeZone: 'UTC' };
+  const plain = c.chart(s, o);
+  assert.ok(plain.includes('viewBox="0 0 720 ') && !plain.includes('stroke-dasharray="6 4"') && !plain.includes('class="mark"'));
+  const wide = c.chart([{ ...s[0], dash: true }], { ...o, width: 1100, plotH: 70, marks: [{ t: 60, label: 'now' }, { t: 500, label: 'out' }] });
+  assert.ok(wide.includes('viewBox="0 0 1100 108"') && wide.includes('stroke-dasharray="6 4"'));
+  const x = (50 + (1100 - 52 - 50) / 2).toString();
+  assert.ok(wide.includes(`class="mark" x1="${x}"`) && wide.includes('>now</text>') && !wide.includes('>out</text>'));
+  assert.ok(!c.chart(s, { ...o, timeAxis: false }).includes('00:00</text>') && plain.includes('00:00</text>'));
+}
+
 console.log('chart-test: ok');

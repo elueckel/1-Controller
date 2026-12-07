@@ -120,12 +120,22 @@ const STATE = {
   assert.ok(chart.series[3].points.every((p) => p.av === 1));
   assert.strictEqual(view.charts('24h', 'z-secret', [zones[0]]).room.key, 'z-kid', 'a room outside the allowed list is never drawn');
 
+  // Wunderground without today's high: the day stays, without a figure
+  const wuDays = [day('2026-12-04', 0, null), day('2026-12-05', 0, 10), day('2026-12-06', 0, 10), day('2026-12-07', 0, 10), day('2026-12-08', 0, 10)];
+  const noHigh = { ...deps, forecast: { ...forecast, daily: () => wuDays } };
+  assert.deepStrictEqual(createClimateView(noHigh).data().forecast.days.map((x) => x.hdd), [null, 15, 15, 15, 15]);
+  let wuPage;
+  await createDashboardRoutes(noHigh)({ method: 'GET' }, { writeHead() {}, end(t) { wuPage = t; } }, { url: '/dashboards/climate', rawBody: '', json() {} });
+  const wuCards = wuPage.split('id="d-cforecast"')[1].split('</section>')[0];
+  assert.strictEqual((wuCards.match(/class="dday[ "]/g) || []).length, 5);
+  assert.ok(!/NaN|null/.test(wuCards));
+
   // ---- admin routes
   i18n.init(db);
   const routes = createDashboardRoutes(deps);
   const call = async (method, url, body) => {
     let out; let html;
-    const handled = await routes({ method }, { writeHead() {}, end(t) { html = t; } }, { url, rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
+    const handled = await routes({ method }, { writeHead() {}, end(t) { html = t; } }, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, status = 200) => { out = { status, o }; } });
     return { handled, out, html };
   };
   for (const lang of ['de', 'en']) {

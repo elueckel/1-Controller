@@ -137,7 +137,7 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg || ''} ${a
 
   // admin detail chart (server rendered, price line on the right axis), de and en; no tariff data, no chart
   const routes = createCostsRoutes({ costs: nowCosts });
-  const page = async (url) => { let html; await routes({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url, rawBody: '', json() {} }); return html; };
+  const page = async (url) => { let html; await routes({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: '', json() {} }); return html; };
   const h = await page(`/energy-costs?detail=${encodeURIComponent(`c:${ids.dryer}`)}&from=2026-12-04&to=2026-12-04`);
   assert.ok(h.includes('id="c-detail"') && h.includes('<svg'), 'chart rendered');
   assert.ok(!/<script(?![^>]*\bsrc=)/.test(h), 'no inline script');

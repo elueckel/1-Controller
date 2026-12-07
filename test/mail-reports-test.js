@@ -105,7 +105,7 @@ const { createMailReportsRoutes } = require('../lib/web/mailReportsRoutes');
   const routes = createMailReportsRoutes({ mailReports: mr });
   const call = async (method, url, body) => {
     let out = null;
-    const handled = await routes({ method }, {}, { url, rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, s = 200) => { out = { status: s, body: o }; } });
+    const handled = await routes({ method }, {}, { url: url.split('?')[0], params: new URLSearchParams(url.split('?')[1]), rawBody: body === undefined ? '' : JSON.stringify(body), json: (o, s = 200) => { out = { status: s, body: o }; } });
     assert.ok(handled);
     return out;
   };

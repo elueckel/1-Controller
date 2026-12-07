@@ -548,3 +548,16 @@ Offen / nur am iPhone prüfbar: Balkenfarbe hell/dunkel/Glas; Fokus der Summen-B
 - Offen: Live-Schalten verlangt kein Admin-Passwort (wie Licht und Klima). `staleS` (300 s) hat keine Oberflaeche; Sigenergy-Cloud und selten meldende Homematic-Messgeraete sind damit oft zu alt, dann wird nichts geschaltet. Ob die HCU `lastStatusUpdate` fuer Messkanaele so oft erneuert wie erhofft, ist ungeprueft. Das gebuendelte Shelly-Modul sendet unveraenderte Werte nicht, ein konstanter Wert gilt dort nach `staleS` als zu alt.
 
 - Regendiagramme (2026-12-07): Mindest-Achsenmaximum 2 mm (Vorhersage je Stunde) und 5 mm (Regen je Tag), damit Nieselregen nicht wie Starkregen aussieht; Werte bei Bedarf anpassen.
+
+## Feedback 0.2.48, Paket B Oberflaeche (2026-12-07): Entscheidungen und Offenes
+- Energiefluss: grosse Verbraucher bleiben links (oberhalb und unterhalb der Batterie), kleine rechts; Batterie auf 9 Uhr.
+- Tagesverlauf: Netz als eigener Streifen. Auf schmalen Bildschirmen wird er seitlich gescrollt statt verkleinert.
+- Nur der Dashboard-Reiter heisst "Heizung"; URL und App-Navigation "Klima" bleiben.
+- Offen: nicht in einem echten Browser angesehen.
+
+## Feedback 0.2.48, Paket C Aufzeichnung (2026-12-07): Entscheidungen und Offenes
+- Neue Stufen: 30 Tage alle Werte, danach 1 bzw. 6 Monate Stundenwerte (Stunden insgesamt 60 bzw. 210 Tage), Tage unbegrenzt. Keine Migration.
+- Vorauswahl im Assistenten: Energie und Heizung "Normal" (7 Tage alle Werte), Wetter "Lang". Bestehende Aufzeichnungen und gespeicherte laengere Aufbewahrungen bleiben. Die automatische Aufzeichnung beim Speichern der Energiequellen und Kostenverbraucher bleibt "Lang".
+- Ein Klick: der Dialog mit Platzschaetzung bleibt als Bestaetigung ("Alle aufzeichnen").
+- Achtung bei Rueckschritt auf eine aeltere Version (auch Restore dorthin): sie kennt `tier1m`/`tier6m` nicht und raeumt solche Reihen wie "Normal" auf (Rohdaten 7, Stunden 90 Tage).
+- Offen: Dialog nicht in einem echten Browser angesehen.
