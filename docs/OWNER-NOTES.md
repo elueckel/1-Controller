@@ -418,7 +418,10 @@ Nur am Gerät prüfbar: Glas hell und dunkel auf dem iPhone (Lesbarkeit von Text
 
 Risiken: Ein alter Favicon-Cache im Browser kann bis zu 1 Tag das alte Icon zeigen. Die PWA zeigt erst nach dem Update-Banner (Neuladen) den neuen Stand; iOS behält Icon und Name der Homescreen-App bis zum Neu-Hinzufügen. HCU-friendlyName und Metadaten-Icon wirken erst nach dem Upload/Neuinstallieren des Plugins auf der HCU. Mehr Blur (28/21 px) kostet GPU-Leistung; auf alten iPhones kann das ruckeln, dann hilft der Glas-Schalter oder „Transparenz reduzieren“.
 
-## Kosten und Ertrag (Stand 2026-12-06): P0 bis P3 gebaut, P4 offen
+## Kosten und Ertrag (Stand 2026-12-07): P0 bis P3 gebaut, aus P4 Batterie-Topf und Vergleichstarif
+
+P4 teilweise (2026-12-07, nur gegen Fake-Recorder getestet, Browser-Modul nicht im Browser gelaufen): Batterie als Topf (Entladung zum Preis der Ladung) und ein Vergleichstarif, beide neben den bisherigen Werten (Migration 25; nach dem Update wird einmal neu gerechnet). Offen aus P4: Auto gegen Benzin, Schätzverbraucher, Grundpreis, Scheiben kürzen.
+Entscheidungen: Wirkungsgrad 90 %, Kapazität leer/optional (Eintragen empfohlen); unbekannte Herkunft zählt 0 und wird markiert; Solarbewertung `feed`, umschaltbar auf `zero`; App-Detail zeigt den Topf-Wert, Admin beide; der Börsenabruf wurde nicht erweitert (Vergleich vom Typ Börse nur aus Import oder schon geholten Preisen); leere Vergleichs-Einspeisung = aktuelle; nur ein Vergleichstarif; je Verbraucher "bezahlt" (Solar 0); Woche nur im Admin; Grundpreise nicht enthalten; CC-BY-Hinweis nur im Detail und auf `/energy-costs`.
 
 P3 (Börsenabruf, Freigabe des Owners 2026-12-05, nur gegen Fake-Fetch getestet): Karte "Börsenpreis automatisch abrufen" auf `/energy-costs`, Standard aus, nach einer Wiederherstellung wieder aus; nur Gebotszone und Datum gehen an `api.energy-charts.info`, höchstens 1 Abruf pro Stunde und 24 pro Tag (auch für den Knopf). Quellenangabe CC BY 4.0 auf der Karte und im App-Detail. Offen: Prüfung gegen die echte API und die echte HCU.
 
@@ -426,7 +429,7 @@ Gebaut (P0, nur gegen Fake-Recorder getestet, nie auf einer echten HCU oder eine
 
 Entscheidungen des Owners (verbindlich): Euro-Werte in der App für Admins und Nutzer, nie für Gäste; nicht im KI-Kontext, nicht in Mail-Berichten; Anbieter Dynamik/Börse kommt später; Sigenergy bleibt nur lesend. Es sind keine Preise vorbelegt: die Seite startet ohne Tarif, die App zeigt Euro erst mit dem ersten Tarif.
 
-Noch nicht gebaut: P1 (Modell A, echte Kosten mit Solaranteil, Vorteil PV, Batterie laden/entladen als Flüsse, Wochenraster-Vorschau der Zeitfenster), P2 (Import, Börsenpreis aus importierten Preisen, Migration 24), P3 (Börsenabruf Energy-Charts, neuer Outbound nur mit Freigabe), P4 (Batterie-Pool, Auto gegen Benzin, Schätzverbraucher, Grundpreis, Scheiben kürzen).
+Noch nicht gebaut: P1 (Modell A, echte Kosten mit Solaranteil, Vorteil PV, Batterie laden/entladen als Flüsse, Wochenraster-Vorschau der Zeitfenster), P2 (Import, Börsenpreis aus importierten Preisen, Migration 24), P3 (Börsenabruf Energy-Charts, neuer Outbound nur mit Freigabe), P4 (Batterie-Pool, Auto gegen Benzin, Schätzverbraucher, Grundpreis, Scheiben kürzen). (Historischer Stand von P0; siehe oben.)
 
 Offene Eingaben des Owners: die 3 Preiszonen mit Uhrzeiten, Wochentagen, Feiertagen, Brutto-Preisen und Gültig-ab; Aufschlag des Anbieters; Einspeisevergütung (Wert, Gültig-ab, Solarspitzengesetz); ob `energyImport` beim EM die Bezugsrichtung ist; ob `heatPumpPower` in `loadPower` enthalten ist (Gefahr der Doppelzählung mit einem Shelly davor).
 

@@ -1,0 +1,964 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Dashboards (Mockup) - 1 Controller</title>
+<style>
+/* Tokens wie lib/web/admin-static/admin.css; --c-* = farbenblindfreundlich (Okabe-Ito) */
+:root { --bg:#EEF2F6; --surf:#FFFFFF; --surf2:#E9EEF3; --line:#D9E0E7; --line2:#C7D1DB; --text:#14202C; --text2:#2F3F4F; --mute:#566676; --focus:#0B6B66; --on:#FFFFFF;
+  --rail-on:#DFF1EF; --rail-on-text:#0B5A56; --ok:#1A7A4C; --ok-tint:#E3F5EA; --warn:#855C08; --warn-tint:#FBF0D8; --info-tint:#DDEFED;
+  --c-pv:#C98700; --c-house:#0072B2; --c-grid:#A8447F; --c-bat:#008562; --c-heat:#D55E00; --c-sky:#2B8CC4; --c-soc:#2F3F4F;
+  --shadow:0 1px 2px rgba(20,32,44,.06), 0 8px 24px rgba(20,32,44,.07); color-scheme:light; }
+:root[data-theme=dark] { --bg:#121A24; --surf:#1B2633; --surf2:#223142; --line:#2A3A4D; --line2:#2F4157; --text:#EEF2F6; --text2:#D3DCE6; --mute:#9DAABA; --focus:#3DD6C6; --on:#121A24;
+  --rail-on:#12333A; --rail-on-text:#7EE8DA; --ok:#5FD3A0; --ok-tint:#12362A; --warn:#F2B95A; --warn-tint:#3A2D10; --info-tint:#17323A;
+  --c-pv:#F0B429; --c-house:#56B4E9; --c-grid:#E58FBF; --c-bat:#2FC79A; --c-heat:#FF8A3D; --c-sky:#8FD0F5; --c-soc:#D3DCE6;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35); color-scheme:dark; }
+@media (prefers-color-scheme:dark) { :root:not([data-theme=light]) { --bg:#121A24; --surf:#1B2633; --surf2:#223142; --line:#2A3A4D; --line2:#2F4157; --text:#EEF2F6; --text2:#D3DCE6; --mute:#9DAABA; --focus:#3DD6C6; --on:#121A24;
+  --rail-on:#12333A; --rail-on-text:#7EE8DA; --ok:#5FD3A0; --ok-tint:#12362A; --warn:#F2B95A; --warn-tint:#3A2D10; --info-tint:#17323A;
+  --c-pv:#F0B429; --c-house:#56B4E9; --c-grid:#E58FBF; --c-bat:#2FC79A; --c-heat:#FF8A3D; --c-sky:#8FD0F5; --c-soc:#D3DCE6;
+  --shadow:0 1px 2px rgba(0,0,0,.4), 0 10px 28px rgba(0,0,0,.35); color-scheme:dark; } }
+* { box-sizing:border-box; }
+[hidden] { display:none !important; }
+body { margin:0; font:15px/1.45 Onest, system-ui, sans-serif; font-variant-numeric:tabular-nums; background:var(--bg); color:var(--text); }
+button { font:inherit; font-weight:600; color:var(--text); background:var(--surf); border:1px solid var(--line2); border-radius:999px; padding:6px 14px; min-height:34px; cursor:pointer; }
+button.primary { background:var(--focus); border-color:var(--focus); color:var(--on); }
+:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.mock { background:var(--warn-tint); border-bottom:2px solid var(--warn); padding:8px 20px; text-align:center; font-weight:700; }
+.shell { display:flex; align-items:stretch; }
+.rail { width:208px; flex:none; background:var(--surf); border-right:1px solid var(--line); padding:18px 12px; font-size:14px; }
+.rail b { display:block; font-size:17px; padding:0 10px; }
+.rail p { margin:16px 10px 4px; font-size:11px; letter-spacing:.08em; text-transform:uppercase; color:var(--mute); }
+.rail span { display:block; padding:6px 10px; border-radius:10px; color:var(--text2); }
+.rail span.on { background:var(--rail-on); color:var(--rail-on-text); font-weight:700; }
+main { flex:1; min-width:0; padding:22px 28px 50px; }
+.head { display:flex; flex-wrap:wrap; align-items:center; gap:10px 22px; margin-bottom:16px; }
+h1 { margin:0; font-size:28px; letter-spacing:-.01em; }
+.head .stamp { color:var(--mute); font-size:13px; }
+.seg { display:flex; flex-wrap:wrap; gap:2px; background:var(--surf2); border:1px solid var(--line); border-radius:999px; padding:3px; }
+.seg button { border:0; background:none; min-height:30px; padding:4px 16px; }
+.seg button[aria-pressed=true], .seg button[aria-selected=true] { background:var(--focus); color:var(--on); }
+.head .right { margin-left:auto; }
+.grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; margin-bottom:16px; align-items:stretch; }
+.kpis { grid-template-columns:repeat(6,minmax(0,1fr)); }
+.card { background:var(--surf); border:1px solid var(--line); border-radius:18px; box-shadow:var(--shadow); padding:16px 18px; min-width:0; }
+.s2 { grid-column:span 2; } .s3 { grid-column:span 3; } .s4 { grid-column:1 / -1; }
+h2 { margin:0 0 10px; font-size:16px; display:flex; flex-wrap:wrap; justify-content:space-between; gap:4px 12px; }
+h2 small { font-weight:400; color:var(--mute); font-size:13px; }
+.kpi .l { color:var(--mute); font-size:12px; font-weight:700; text-transform:uppercase; letter-spacing:.05em; display:flex; align-items:center; gap:7px; }
+.kpi .v { font-size:29px; font-weight:700; letter-spacing:-.02em; margin:4px 0 0; white-space:nowrap; }
+.kpi .v small { font-size:15px; font-weight:600; color:var(--mute); margin-left:4px; letter-spacing:0; }
+.kpi .d { font-size:13px; color:var(--text2); }
+.dot { width:10px; height:10px; border-radius:50%; flex:none; display:inline-block; }
+.legend { display:flex; flex-wrap:wrap; gap:4px 16px; font-size:13px; color:var(--text2); margin:6px 0 0; }
+.legend i { display:inline-block; width:18px; height:0; border-top:3px solid; vertical-align:middle; margin-right:6px; }
+.legend i.sw { height:11px; width:11px; border:0; border-radius:3px; }
+svg { display:block; width:100%; overflow:visible; }
+svg text { fill:var(--mute); font-size:12px; font-family:inherit; }
+svg text.t { fill:var(--text); font-weight:700; font-size:14px; }
+svg text.big { fill:var(--text); font-weight:700; font-size:20px; }
+.flowdash { stroke-dasharray:6 8; animation:flow 1.2s linear infinite; }
+@keyframes flow { to { stroke-dashoffset:-14; } }
+@media (prefers-reduced-motion:reduce) { .flowdash { animation:none; } }
+.rows { display:grid; grid-template-columns:1fr auto; gap:7px 12px; margin:0; }
+.rows dt { color:var(--text2); } .rows dd { margin:0; text-align:right; font-weight:600; white-space:nowrap; }
+.rows .sum { border-top:1px solid var(--line2); padding-top:8px; font-size:18px; font-weight:700; color:var(--text); }
+.pos { color:var(--ok); }
+.note { margin:12px 0 0; padding:9px 12px; border-radius:12px; background:var(--ok-tint); font-size:14px; }
+.note.info { background:var(--info-tint); }
+.hint { color:var(--mute); font-size:13px; margin:8px 0 0; }
+.rank { display:grid; grid-template-columns:130px minmax(60px,1fr) 90px 74px; gap:9px 12px; align-items:center; }
+.bar { height:10px; border-radius:99px; background:var(--surf2); overflow:hidden; display:block; }
+.bar span { display:block; height:100%; border-radius:99px; background:var(--c-house); }
+.rank .n { text-align:right; white-space:nowrap; }
+table { width:100%; border-collapse:collapse; font-size:14px; }
+th, td { text-align:left; padding:8px; border-bottom:1px solid var(--line); }
+th { font-size:12px; text-transform:uppercase; letter-spacing:.04em; color:var(--mute); }
+td button { border:0; background:none; padding:0; min-height:0; text-decoration:underline; text-underline-offset:3px; }
+tbody tr { cursor:pointer; } tbody tr:hover { background:var(--surf2); } tbody tr.on { background:var(--info-tint); }
+.valve { display:flex; align-items:center; gap:8px; } .valve .bar { width:90px; flex:0 1 90px; } .valve .bar span { background:var(--c-heat); }
+.chip { display:inline-block; padding:2px 10px; border-radius:999px; font-size:13px; font-weight:600; border:1px solid var(--line2); background:var(--surf2); white-space:nowrap; }
+.chip.ok { background:var(--ok-tint); border-color:var(--ok); } .chip.warn { background:var(--warn-tint); border-color:var(--warn); } .chip.info { background:var(--info-tint); border-color:var(--focus); }
+.alerts { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
+.alerts li { border:1px solid var(--warn); background:var(--warn-tint); border-radius:12px; padding:9px 12px; font-size:14px; }
+.alerts li small { display:block; color:var(--text2); }
+.temp { font-size:64px; font-weight:700; letter-spacing:-.03em; line-height:1.1; }
+.learn { display:grid; grid-template-columns:repeat(auto-fill,minmax(230px,1fr)); gap:10px; }
+.learn > div { background:var(--surf2); border-radius:14px; padding:12px; font-size:13px; }
+.learn .t, .cons .t { display:flex; justify-content:space-between; align-items:center; gap:8px; font-size:15px; font-weight:700; }
+.learn svg { height:44px; margin:6px 0; }
+.learn label, .cons label, .modes label { display:inline-flex; align-items:center; gap:6px; }
+.calc { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:10px; }
+.calc > div { background:var(--surf2); border-radius:14px; padding:12px; font-size:13px; }
+.calc b { display:block; font-size:26px; line-height:1.3; }
+.calc .miss { background:var(--warn-tint); } .calc .cheap { background:var(--ok-tint); }
+.modes { display:flex; flex-wrap:wrap; gap:8px 22px; margin:14px 0 0; border:0; padding:0; }
+.modes .off { color:var(--mute); }
+select, input[type=number], input[type=time] { font:inherit; color:var(--text); background:var(--surf); border:1px solid var(--line2); border-radius:10px; padding:4px 8px; min-height:32px; max-width:100%; }
+.cons { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:8px; }
+.cons li { border:1px solid var(--line); border-radius:14px; padding:10px 12px; display:grid; grid-template-columns:auto minmax(0,1fr) auto; gap:6px 14px; align-items:center; }
+.cons .ord { display:flex; gap:4px; } .cons .ord button { min-height:30px; padding:2px 9px; }
+.cons li:first-child .up, .cons li:last-child .down { opacity:.35; }
+.cons .why { font-weight:400; font-size:13px; color:var(--mute); }
+.cons details { grid-column:2 / -1; font-size:13px; } .cons summary { cursor:pointer; color:var(--text2); }
+.cons .conds { display:flex; flex-wrap:wrap; gap:8px 18px; margin-top:8px; } .conds input[type=number] { width:72px; }
+#msg-table td, #msg-table th { text-align:center; } #msg-table td:first-child, #msg-table th:first-child { text-align:left; }
+#msg-table input[type=checkbox] { width:18px; height:18px; } #msg-table input[type=time] { width:100px; }
+@media (max-width:760px) { .calc { grid-template-columns:repeat(2,minmax(0,1fr)); } .cons li { grid-template-columns:minmax(0,1fr); } .cons details { grid-column:auto; } }
+.days { display:grid; grid-template-columns:repeat(7,minmax(0,1fr)); gap:10px; margin-top:10px; }
+@media (max-width:1399px) { .days { grid-template-columns:repeat(4,minmax(0,1fr)); } }
+@media (max-width:760px) { .days { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+.day { border:1px solid transparent; font-size:13px; }
+.day.far { background:transparent; border:1px dashed var(--line2); color:var(--mute); }
+.day svg { width:34px; height:34px; margin:4px auto; }
+.day .row { margin-top:6px; } .day .row b { display:block; font-size:14px; }
+.day.best { border:2px solid var(--ok); }
+#rain-sums .v { font-size:20px; } #rain-sums .v small { font-size:12px; margin-left:2px; }
+#k-kpis .kpi:last-child .v { font-size:23px; line-height:1.8; }
+.day { background:var(--surf2); border-radius:14px; padding:12px; text-align:center; }
+.day .v { font-size:22px; font-weight:700; }
+.rec { display:flex; flex-wrap:wrap; align-items:center; gap:8px 14px; font-size:14px; padding:10px 18px; }
+.rec .right { margin-left:auto; display:flex; gap:8px; flex-wrap:wrap; }
+#dlg-h { display:block; }
+.empty { text-align:center; padding:60px 20px; }
+.empty p { color:var(--mute); max-width:60ch; margin:8px auto 18px; }
+dialog { background:var(--surf); color:var(--text); border:1px solid var(--line2); border-radius:18px; padding:22px; width:min(760px,calc(100vw - 24px)); box-shadow:var(--shadow); }
+dialog::backdrop { background:rgba(10,16,24,.55); }
+dialog .tw { overflow-x:auto; max-height:50vh; }
+dialog .act { display:flex; justify-content:flex-end; flex-wrap:wrap; gap:8px; margin-top:16px; }
+.hero { background:var(--ok-tint); border-color:var(--ok); }
+.hero .v { font-size:44px; line-height:1.15; }
+#flow { max-width:960px; margin:0 auto; }
+.flowbar { display:flex; flex-wrap:wrap; justify-content:space-between; gap:8px; margin-bottom:8px; }
+.big-save { margin:0 0 14px; padding:12px 14px; border-radius:14px; background:var(--ok-tint); }
+.big-save b { display:block; font-size:34px; line-height:1.2; }
+@media (max-width:1399px) { .kpis { grid-template-columns:repeat(3,minmax(0,1fr)); } #flowcard, #costcard { grid-column:1 / -1; } }
+@media (max-width:1099px) { .grid { grid-template-columns:repeat(2,minmax(0,1fr)); } .s2, .s3 { grid-column:1 / -1; } }
+@media (max-width:760px) { .rail { display:none; } main { padding:16px; } .grid { grid-template-columns:minmax(0,1fr); } .head .right { margin-left:0; } .rank { grid-template-columns:100px minmax(30px,1fr) 70px 60px; gap:8px; font-size:13px; } th, td { padding:6px 3px; font-size:12px; } .valve .bar { display:none; } }
+</style>
+</head>
+<body>
+<div class="mock">Mockup – Beispielwerte. Nichts ist mit dem Haus verbunden, nichts wird gespeichert oder geschaltet.</div>
+<div class="shell">
+<aside class="rail" aria-label="Navigation (angedeutet)">
+  <b>1 Controller</b>
+  <p>Start</p><span>Übersicht</span><span class="on">Dashboards</span><span>Protokoll</span>
+  <p>Bereiche</p><span>Geräte</span><span>Automation</span><span>Klima</span><span>Wetter</span><span>Energie</span><span>Personen</span><span>System</span>
+</aside>
+<main>
+  <div class="head">
+    <h1>Dashboards</h1>
+    <div class="seg" role="tablist" id="tabs">
+      <button type="button" role="tab" data-tab="energie" aria-selected="true">Energie</button>
+      <button type="button" role="tab" data-tab="klima" aria-selected="false">Klima</button>
+      <button type="button" role="tab" data-tab="wetter" aria-selected="false">Wetter</button>
+      <button type="button" role="tab" data-tab="manager" aria-selected="false">Manager</button>
+    </div>
+    <span class="stamp">Beispieltag: Do, 12. März, 14:30</span>
+    <div class="seg right" id="ranges" role="group" aria-label="Zeitraum">
+      <button type="button" data-range="day" aria-pressed="true">Heute</button>
+      <button type="button" data-range="week" aria-pressed="false">7 Tage</button>
+      <button type="button" data-range="month" aria-pressed="false">Monat</button>
+      <button type="button" data-range="year" aria-pressed="false">Jahr</button>
+    </div>
+    <button type="button" id="theme">Hell / Dunkel</button>
+  </div>
+
+  <div id="content">
+  <!-- ENERGIE -->
+  <section id="energie">
+    <div class="grid" id="e-kpis"></div>
+    <div class="grid">
+      <div class="card s3" id="flowcard"><h2>Energiefluss <small id="flow-sub"></small></h2>
+        <div class="flowbar"><div class="seg" id="flow-view" role="group" aria-label="Ansicht">
+          <button type="button" data-view="fluss" aria-pressed="true">Fluss</button>
+          <button type="button" data-view="sankey" aria-pressed="false">Sankey</button>
+        </div>
+        <div class="seg" id="flow-unit" role="group" aria-label="Einheit">
+          <button type="button" data-unit="kwh" aria-pressed="true">kWh</button>
+          <button type="button" data-unit="eur" aria-pressed="false">€</button>
+        </div>
+        <div class="seg" id="flow-state" role="group" aria-label="Mockup: Beispielzustand">
+          <button type="button" data-flow="surplus" aria-pressed="true">Überschuss</button>
+          <button type="button" data-flow="none" aria-pressed="false">Kein Überschuss</button>
+          <button type="button" data-flow="night" aria-pressed="false">Nacht</button>
+        </div></div>
+        <div id="flow"></div><p class="note" id="flow-hint">Jetzt wäre ein guter Zeitpunkt für Waschmaschine oder Warmwasser. Nur ein Hinweis, es wird nichts geschaltet.</p><p class="note" id="sankey-money"></p><p class="hint" id="sankey-note"></p></div>
+      <div class="card" id="costcard"><h2>Kosten <small class="rl"></small></h2><p class="big-save">Durch eigenen Strom gespart<b id="saving"></b><span id="selfused"></span></p><dl class="rows" id="costs"></dl><p class="hint" id="feed"></p><p class="note info" id="dyn"></p><p class="hint">Grundpreis 12,50 €/Monat, taggenau.</p></div>
+      <div class="card s4"><h2><span id="e-title"></span><small id="e-sub"></small></h2><div id="e-chart"></div></div>
+      <div class="card s4"><h2>Ausblick 7 Tage <small>Prognose · ab Tag 4 nur Tendenz (blasser, gestrichelt)</small></h2><p class="note" id="best"></p><div id="o-chart"></div><div class="days" id="o-days"></div><p class="hint">Eigenverbrauch hat Vorrang: erst Haus und Batterie, nur ein Rest würde verkauft. Netzkosten: erwarteter Bezug zu ca. 29 ct, ohne Grundpreis.</p></div>
+      <div class="card s4"><h2>Verbraucher <small class="rl"></small></h2><div class="rank" id="rank"></div><p class="hint">Kosten je Verbraucher wie im Sankey (€): Netzstrom zum Bezugspreis, Solarstrom mit 8,1 ct, Batteriestrom mit 8,4 ct; ohne Grundpreis.</p></div>
+    </div>
+  </section>
+
+  <!-- KLIMA -->
+  <section id="klima" hidden>
+    <div class="grid kpis" id="k-kpis"></div>
+    <div class="grid">
+      <div class="card s3"><h2>Räume <small>Klick wählt den Verlauf</small></h2>
+        <table><thead><tr><th>Raum</th><th>Ist</th><th>Soll</th><th>Ventil</th><th>Fenster</th><th>Status</th></tr></thead><tbody id="rooms"></tbody></table></div>
+      <div class="card"><h2>Warnungen <small>3</small></h2><ul class="alerts">
+        <li>Bad: Soll seit 2 h nicht erreicht<small>Ist 20,4 °C, Soll 23,0 °C, Ventil 94 %</small></li>
+        <li>Ventil Büro dauerhaft offen<small>seit 6 h im Mittel 92 % – Fühler oder Ventil prüfen</small></li>
+        <li>Wärmeband läuft bei über +5 °C<small>außen 7,8 °C, an seit 05:10 Uhr</small></li>
+      </ul></div>
+      <div class="card s4"><h2>Heizvorschau 7 Tage <small>Prognose · ab Tag 4 nur Tendenz</small></h2><div id="h-chart"></div><div class="days" id="h-days"></div><p class="hint">Kosten bewertet wie im Sankey: Netzstrom zum Bezugspreis, Solarstrom mit 8,1 ct. Heizbedarf = Wärmepumpe und Wärmeband elektrisch.</p></div>
+      <div class="card s4"><h2><span id="k-title"></span><small id="k-sub"></small></h2><div id="k-chart"></div></div>
+    </div>
+  </section>
+
+  <!-- WETTER -->
+  <section id="wetter" hidden>
+    <div class="grid">
+      <div class="card"><h2>Temperatur <small>außen</small></h2><div class="temp">7,8 °C</div><p>↗ steigend, +1,4 K in 3 h</p><p class="hint">Heute Min 1,2 °C (06:40) · Max 8,1 °C (14:10)<br>Gefühlt 5,6 °C · innen 21,3 °C</p></div>
+      <div class="card"><h2>Windkompass</h2><div id="compass"></div></div>
+      <div class="s2 grid" id="w-kpis" style="grid-template-columns:repeat(2,minmax(0,1fr));margin:0"></div>
+      <div class="card s2"><h2>Verlauf 24 h <small>Temperatur, Feuchte, Regen</small></h2><div id="w-chart"></div></div>
+      <div class="card s2"><h2>Regen <small id="rain-sub"></small></h2><div class="grid kpis" id="rain-sums" style="grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:6px"></div><div id="rain-chart"></div></div>
+      <div class="card s4"><h2>Vorhersage 48 h <small>stündlich</small></h2><div id="fc-chart"></div></div>
+      <div class="card s4"><h2>Nächste 7 Tage <small>ab Tag 4 nur Tendenz</small></h2><div class="days" id="days"></div></div>
+      <p class="hint s4" style="margin:0">Quelle der Messwerte: eigene Wetterstation (Ecowitt, lokaler Push, letzter Wert vor 40 s). Vorhersage: Open-Meteo aus dem Zwischenspeicher.</p>
+    </div>
+  </section>
+
+  <!-- MANAGER -->
+  <section id="manager" hidden>
+    <p class="note info" style="margin:0 0 16px">Alle Empfehlungen sind optional. Meldungen und Automatik sind standardmäßig aus.</p>
+    <div class="grid">
+      <div class="card s4"><h2>Gelernte Verbräuche <small>typischer Tag, 0–24 Uhr</small></h2><div class="learn" id="learned"></div></div>
+      <div class="card s4"><h2>Plan heute und morgen <small>ab 14:00 · Prognose, Vorschläge zur Laufzeit</small></h2><div id="p-chart"></div><div id="p-gantt"></div></div>
+      <div class="card s4"><h2>Batterie <small>Ziel: reicht bis zur nächsten günstigen oder Solar-Phase</small></h2>
+        <div class="calc" id="calc"></div><p class="hint" id="calc-hint"></p>
+        <fieldset class="modes"><legend class="hint">Modus</legend>
+          <label><input type="radio" name="batmode" checked> Aus</label>
+          <label><input type="radio" name="batmode"> Nur melden</label>
+          <label class="off"><input type="radio" name="batmode" disabled> Automatisch laden (noch nicht möglich: Batterie wird nur gelesen)</label>
+        </fieldset></div>
+      <div class="card s4"><h2>Verbraucher <small>oben = höchste Priorität</small></h2><ol class="cons" id="cons"></ol><p class="hint">„Automatisch (Probelauf)“ schaltet nichts: es wird nur protokolliert, was geschaltet worden wäre.</p></div>
+      <div class="card s4"><h2>Meldungen <small>alles standardmäßig aus</small></h2><table id="msg-table"></table><p class="hint">Gäste bekommen nie Meldungen. Anna und Ben sind Beispielnamen. In der Ruhezeit wird nichts gesendet.</p></div>
+    </div>
+  </section>
+  </div>
+
+  <div class="card empty" id="empty" hidden>
+    <h2 style="justify-content:center">Noch keine Aufzeichnung für <span class="tn" style="margin-left:-6px"></span></h2>
+    <p>Live-Werte sind sofort da. Für Verläufe, Summen und Kosten müssen die Werte aufgezeichnet werden. Vorher siehst du die Liste mit Speicherbedarf und bestätigst sie.</p>
+    <button type="button" class="primary" id="enable">Aufzeichnung einschalten</button>
+  </div>
+
+  <div class="card rec" id="recbar">
+    <span class="dot" id="recdot"></span><span id="rectext"></span>
+    <span class="right"><button type="button" id="change">ändern</button><button type="button" id="toggle-empty"></button></span>
+  </div>
+</main>
+</div>
+
+<dialog id="dlg" aria-labelledby="dlg-h">
+  <h2 id="dlg-h">Aufzeichnung einschalten: <span class="tn"></span></h2>
+  <p class="hint">Nur fehlende Werte werden ergänzt. Eine bestehende Aufbewahrung wird nie verkürzt. Attrappe – hier passiert nichts.</p>
+  <div class="tw"><table><thead><tr><th>Wert</th><th>Schon aktiv</th><th>Modus</th><th>Aufbewahrung</th><th>MB (Dauerbetrieb)</th></tr></thead><tbody id="dlg-rows"></tbody></table></div>
+  <p class="hint" id="dlg-sum"></p>
+  <form method="dialog" class="act"><button value="no">Abbrechen</button><button class="primary" value="yes">Bestätigen und einschalten</button></form>
+</dialog>
+
+<script>
+'use strict';
+const $ = (id) => document.getElementById(id);
+const nf = (v, d = 1) => v.toLocaleString('de-DE', { minimumFractionDigits: d, maximumFractionDigits: d });
+const eur = (v) => `${nf(v, 2)} €`;
+function el(tag, attrs, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs || {})) n.setAttribute(k, v);
+  n.append(...kids);
+  return n;
+}
+function s(parent, tag, attrs, text) {
+  const n = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, v);
+  if (text !== undefined) n.textContent = text;
+  parent.append(n);
+  return n;
+}
+function svg(host, h, label, w = host.clientWidth || 600) {
+  host.textContent = '';
+  return [s(host, 'svg', { viewBox: `0 0 ${w} ${h}`, height: h, role: 'img', 'aria-label': label }), w];
+}
+
+/* Liniendiagramm/Balken. series: {name,color,data,right,dash,bar}; bands: {from,to,color,opacity,label} in x-Einheiten (Index). */
+// ponytail: keine Tooltips/Zoom, das Produkt bekommt die Kurven serverseitig aus lib/history/chart.js
+function chart(host, { labels, series, left, right, bands = [], now, h = 280, every = 1, label, extra = [], pad = 44 }) {
+  const [g, W] = svg(host, h, label);
+  const L = pad, R = right ? 44 : 10, T = 22, B = 24, w = W - L - R, H = h - T - B;
+  const bars = series.filter((x) => x.bar);
+  const n = labels.length, slot = w / (bars.length ? n : n - 1);
+  const x = (i) => L + i * slot + (bars.length ? slot / 2 : 0);
+  const y = (v, a) => T + H - (v - a.min) / (a.max - a.min) * H;
+  for (const b of bands) {
+    const x0 = L + b.from * slot, bw = (b.to - b.from) * slot;
+    s(g, 'rect', { x: x0, y: T, width: bw, height: H, fill: b.color || 'var(--text)', opacity: b.opacity });
+    if (b.label && bw > 48) s(g, 'text', { x: x0 + bw / 2, y: T - 7, 'text-anchor': 'middle' }, b.label);
+  }
+  for (let i = 0; i <= 4; i++) {
+    const yy = T + H - H * i / 4, v = left.min + (left.max - left.min) * i / 4;
+    s(g, 'line', { x1: L, x2: L + w, y1: yy, y2: yy, stroke: 'var(--line2)', 'stroke-width': 1 });
+    s(g, 'text', { x: L - 6, y: yy + 4, 'text-anchor': 'end' }, nf(v, Number.isInteger(v) ? 0 : 1));
+    const rv = right ? right.min + (right.max - right.min) * i / 4 : -1;
+    if (rv > -0.5) s(g, 'text', { x: L + w + 6, y: yy + 4 }, nf(Math.abs(rv), 0));
+  }
+  s(g, 'text', { x: 0, y: T - 8 }, left.unit);
+  if (right) s(g, 'text', { x: W, y: T - 8, 'text-anchor': 'end' }, right.unit);
+  const step = Math.max(every, Math.ceil(n * 44 / w));
+  labels.forEach((t, i) => { if (i % step === 0) s(g, 'text', { x: x(i), y: h - 6, 'text-anchor': 'middle' }, t); });
+  bars.forEach((se, k) => {
+    const a = se.right ? right : left, bw = Math.max(2, slot * 0.76 / bars.length);
+    se.data.forEach((v, i) => {
+      if (v == null) return;
+      const y0 = y(Math.max(a.min, 0), a), y1 = y(v, a);
+      const r = s(g, 'rect', { x: x(i) - bw * bars.length / 2 + k * bw, y: Math.min(y0, y1), width: bw - 1, height: Math.abs(y1 - y0), fill: se.color, rx: 2 });
+      s(r, 'title', {}, `${labels[i]} · ${se.name}: ${nf(v, se.err ? 0 : 1)}${se.err ? ` (${span(v, se.err[i])})` : ''}`);
+      if (se.far !== undefined && i >= se.far) r.setAttribute('opacity', .4);
+      if (se.err) {
+        const cx = +r.getAttribute('x') + (bw - 1) / 2, lo = y(Math.max(v - se.err[i], 0), a), hi = y(v + se.err[i], a);
+        s(g, 'path', { d: `M${cx} ${hi}V${lo}M${cx - 5} ${hi}h10M${cx - 5} ${lo}h10`, stroke: 'var(--text)', 'stroke-width': 1.5, fill: 'none', 'stroke-dasharray': i >= se.far ? '3 3' : 'none' });
+      }
+    });
+  });
+  for (const se of series.filter((x2) => !x2.bar)) {
+    const a = se.right ? right : left;
+    let d = '', pen = 'M';
+    se.data.forEach((v, i) => { if (v == null) { pen = 'M'; return; } d += `${pen}${x(i).toFixed(1)} ${y(v, a).toFixed(1)}`; pen = 'L'; });
+    s(g, 'path', { d, fill: 'none', stroke: se.color, 'stroke-width': se.width || 2.4, 'stroke-linejoin': 'round', 'stroke-dasharray': se.dash || 'none' });
+  }
+  if (now !== undefined) {
+    s(g, 'line', { x1: x(now), x2: x(now), y1: T, y2: T + H, stroke: 'var(--text)', 'stroke-width': 1, 'stroke-dasharray': '2 3' });
+    s(g, 'text', { x: x(now) + 4, y: T + 12 }, 'jetzt');
+  }
+  const leg = el('div', { class: 'legend' });
+  for (const se of series.concat(extra)) {
+    if (se.hide) continue;
+    const i = el('i', se.bar || se.band ? { class: 'sw' } : {});
+    if (se.bar || se.band) { i.style.background = se.color; if (se.band) i.style.opacity = se.opacity; }
+    else { i.style.borderColor = se.color; if (se.dash) i.style.borderTopStyle = 'dashed'; }
+    leg.append(el('span', {}, i, se.name));
+  }
+  host.append(leg);
+}
+
+function kpi(label, value, unit, detail, color) {
+  const l = el('div', { class: 'l' });
+  if (color) { const d = el('span', { class: 'dot' }); d.style.background = color; l.append(d); }
+  l.append(label);
+  return el('div', { class: 'card kpi' }, l, el('div', { class: 'v' }, value, el('small', {}, unit)), el('div', { class: 'd' }, detail));
+}
+
+/* ---------- Beispieldaten ---------- */
+const H24 = [...Array(24).keys()], NOW = 14;
+const hh = H24.map((h) => `${String(h).padStart(2, '0')}`);
+const price = (h) => (h >= 2 && h < 6) || (h >= 12 && h < 16) ? 23.9 : h >= 18 && h < 22 ? 36 : 30.9;
+const PV = [0, 0, 0, 0, 0, 0, .1, .6, 1.7, 3.0, 4.2, 5.1, 5.7, 6.0, 5.8, 5.0, 3.8, 2.4, .9, .1, 0, 0, 0, 0];
+const HOUSE = [.7, .6, .9, 1.0, 1.1, 1.4, 2.3, 2.8, 2.2, 1.8, 2.6, 1.9, 2.1, 2.5, 3.4, 2.4, 2.0, 2.6, 3.2, 2.9, 2.1, 1.6, 1.1, .8];
+const day = { pv: PV, house: HOUSE, grid: [], bat: [], soc: [] };
+{ // Batterie 20 kWh, laden max. 1,8 kW, entladen max. 3 kW, Reserve 10 %
+  let kwh = 7.6;
+  H24.forEach((h) => {
+    const surplus = PV[h] - HOUSE[h];
+    const bat = surplus > 0 ? Math.min(surplus, 1.8, 20 - kwh) : -Math.min(-surplus, 3, kwh - 2);
+    kwh += bat;
+    day.bat.push(bat); day.grid.push(bat - surplus); day.soc.push(kwh * 5);
+  });
+}
+const sum = (a) => a.reduce((p, v) => p + v, 0);
+function today() {
+  const upto = H24.filter((h) => h <= NOW);
+  const t = { pv: 0, house: 0, imp: 0, exp: 0, impCt: 0, houseCt: 0 };
+  upto.forEach((h) => {
+    t.pv += PV[h]; t.house += HOUSE[h];
+    const g = day.grid[h];
+    if (g > 0) { t.imp += g; t.impCt += g * price(h); } else t.exp -= g;
+    t.houseCt += HOUSE[h] * price(h);
+  });
+  return { chg: sum(upto.map((h) => Math.max(day.bat[h], 0))), dis: sum(upto.map((h) => Math.max(-day.bat[h], 0))), pv: t.pv, house: t.house, imp: t.imp, exp: t.exp, work: t.impCt / 100, saved: (t.houseCt - t.impCt) / 100, base: 12.5 / 31, dyn: -0.31 };
+}
+const RANGES = {
+  day: { name: 'Heute', ...today() },
+  week: { name: '7 Tage', pv: 172, house: 291, imp: 156, exp: 31, chg: 62, dis: 56, work: 44.6, saved: 40.8, base: 12.5 * 7 / 31, dyn: -2.85 },
+  month: { name: 'März (bis 12.)', pv: 268, house: 512, imp: 292, exp: 40, chg: 98, dis: 90, work: 84.5, saved: 66.2, base: 12.5 * 12 / 31, dyn: -4.1 },
+  year: { name: 'Jahr (seit 01.01.)', pv: 642, house: 2630, imp: 2080, exp: 78, chg: 190, dis: 176, work: 615.4, saved: 164.7, base: 12.5 * 2 + 12.5 * 12 / 31, dyn: 18.6 },
+};
+const BARS = {
+  week: { labels: ['Fr 6.', 'Sa 7.', 'So 8.', 'Mo 9.', 'Di 10.', 'Mi 11.', 'Do 12.'], pv: [31, 18, 12, 27, 29, 22, 33], house: [43, 47, 45, 39, 40, 42, 35], imp: [20, 30, 33, 20, 19, 23, 11], max: 60 },
+  month: { labels: H24.slice(0, 12).map((i) => `${i + 1}.`), pv: [19, 24, 11, 8, 26, 31, 18, 12, 27, 29, 30, 33], house: [46, 44, 48, 40, 43, 43, 47, 45, 39, 40, 42, 35], imp: [28, 23, 38, 43, 19, 17, 27, 31, 17, 16, 24, 9], max: 60 },
+  year: { labels: ['Jan', 'Feb', 'Mär', 'Apr', 'Mai', 'Jun', 'Jul', 'Aug', 'Sep', 'Okt', 'Nov', 'Dez'], pv: [142, 232, 268], house: [1130, 988, 512], imp: [990, 798, 292], max: 1200 },
+};
+
+/* ---------- Ausblick 7 Tage (gemeinsam für alle Tabs) ---------- */
+// u = relative Unsicherheit, dt = Temperaturspanne in K; beide wachsen mit dem Abstand
+const OUTLOOK = [
+  ['Fr 13.', 'rain', 'Regen am Abend', 8, 1, 5.4, 90, 24, 17, 39, 25, .08, 1],
+  ['Sa 14.', 'mixed', 'wechselnd bewölkt', 8, 0, 1.6, 60, 18, 29, 39, 24, .12, 1],
+  ['So 15.', 'sun', 'sonnig', 11, 0, 0, 10, 9, 43, 34, 22, .17, 1.5],
+  ['Mo 16.', 'mixed', 'eher freundlich', 10, 2, 0.2, 25, 14, 36, 36, 23, .25, 2],
+  ['Di 17.', 'rain', 'eher nass', 7, 2, 8, 70, 28, 12, 40, 26, .31, 2.5],
+  ['Mi 18.', 'cloud', 'eher bewölkt', 9, 1, 3, 50, 20, 22, 38, 24, .37, 3],
+  ['Do 19.', 'sun', 'eher sonnig', 12, 3, 0, 20, 12, 40, 36, 21, .43, 3.5],
+].map(([day, sym, text, max, min, mm, prob, wind, pv, house, heat, u, dt], i) => {
+  const net = house - pv, sp = u * (house + pv) / 2; // net > 0 Netzbezug, < 0 Überschuss
+  const lo = net - sp, hi = net + sp;
+  const heatCost = (imp, kwh) => kwh / house * (imp * 0.29 + (house - imp) * 0.081);
+  const clamp = (v) => Math.min(Math.max(v, 0), house);
+  return { day, sym, text, max, min, mm, prob, wind, pv, house, heat, u, dt, far: i >= 3, lo, hi,
+    cost: [clamp(lo) * 0.29, clamp(hi) * 0.29], heatCost: [heatCost(clamp(lo), heat * (1 - u)), heatCost(clamp(hi), heat * (1 + u))] };
+});
+const rng = (a, b) => { const x = Math.round(a), z = Math.round(b); return x === z ? `${x}` : `${x}–${z}`; };
+const span = (v, e) => `ca. ${rng(Math.max(v - e, 0), v + e)}`;
+const balance = (o) => o.lo >= 0 ? ['Netzbezug', `ca. ${rng(o.lo, o.hi)} kWh`]
+  : o.hi <= 0 ? ['Überschuss', `ca. ${rng(-o.hi, -o.lo)} kWh`]
+    : ['etwa ausgeglichen', `Bezug bis ${Math.round(o.hi)} / Rest bis ${Math.round(-o.lo)} kWh`];
+const temps = (o) => o.far ? [`Max ${Math.round(o.max - o.dt)} bis ${Math.round(o.max + o.dt)}°`, `Min ${Math.round(o.min - o.dt)} bis ${Math.round(o.min + o.dt)}°`] : [`${o.max}° / ${o.min}°`];
+function symbol(kind) {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  g.setAttribute('viewBox', '0 0 32 32');
+  g.setAttribute('aria-hidden', 'true');
+  if (kind === 'sun' || kind === 'mixed') {
+    const [cx, cy] = kind === 'sun' ? [16, 16] : [11, 11];
+    s(g, 'circle', { cx, cy, r: 6, fill: 'var(--c-pv)' });
+    for (let d = 0; d < 360; d += 45) s(g, 'line', { x1: cx, x2: cx, y1: cy - 8.5, y2: cy - 11, stroke: 'var(--c-pv)', 'stroke-width': 2, transform: `rotate(${d} ${cx} ${cy})` });
+  }
+  if (kind !== 'sun') s(g, 'path', { d: 'M9 24a5 5 0 0 1 1-10a7 7 0 0 1 13 1a4.5 4.5 0 0 1 0 9z', fill: 'var(--mute)' });
+  if (kind === 'rain') s(g, 'path', { d: 'M11 26l-2 5M17 26l-2 5M23 26l-2 5', stroke: 'var(--c-sky)', 'stroke-width': 2 });
+  return g;
+}
+const tempLines = (o) => el('span', {}, ...temps(o).flatMap((t, i) => i ? [el('br'), t] : [t]));
+const dayCard = (o, cls, ...rows) => el('div', { class: `day${o.far ? ' far' : ''}${cls}` },
+  el('b', {}, o.day), symbol(o.sym), el('div', {}, o.text),
+  ...rows.map(([label, value]) => el('div', { class: 'row' }, label, el('b', {}, value))));
+
+function outlook() {
+  const best = OUTLOOK.slice(0, 3).reduce((a, b) => b.pv - b.house > a.pv - a.house ? b : a); // nur die belastbaren Tage
+  $('best').textContent = `Bester Tag für Waschmaschine und Warmwasser: ${best.day}, etwa 11–15 Uhr (${balance(best).join(' ')}). Nur ein Hinweis, es wird nichts geschaltet.`;
+  chart($('o-chart'), { label: 'PV-Ertrag und erwarteter Verbrauch der nächsten 7 Tage mit Unsicherheit', h: 220, labels: OUTLOOK.map((o) => o.day), left: { min: 0, max: 60, unit: 'kWh' }, series: [
+    { name: 'PV-Ertrag', color: 'var(--c-pv)', bar: true, far: 3, data: OUTLOOK.map((o) => o.pv), err: OUTLOOK.map((o) => o.pv * o.u) },
+    { name: 'Verbrauch', color: 'var(--c-house)', bar: true, far: 3, data: OUTLOOK.map((o) => o.house), err: OUTLOOK.map((o) => o.house * o.u) },
+  ] });
+  $('o-days').replaceChildren(...OUTLOOK.map((o) => dayCard(o, o === best ? ' best' : '',
+    ['PV', `${span(o.pv, o.pv * o.u)} kWh`], ['Verbrauch', `${span(o.house, o.house * o.u)} kWh`], balance(o), ['Netzkosten', `ca. ${rng(...o.cost)} €`])));
+}
+
+/* ---------- Energie ---------- */
+// Speicher als Topf: Solarstrom = entgangene Vergütung, Entladung = Mischpreis des Speichers, Netz = bezahlter Bezug. Ohne Grundpreis.
+const FEED = 0.081, POT = 0.084;
+const euros = (r) => {
+  const e = { pv: r.pv * FEED, imp: r.work, dis: r.dis * POT, chg: r.chg * FEED, exp: r.exp * FEED };
+  e.house = e.imp + (r.pv - r.chg - r.exp) * FEED + e.dis;
+  return e;
+};
+const SHARES = [['Wärmepumpe', .41], ['Wallbox', .12], ['Wärmeband', .07], ['Büro', .08], ['Whirlpool', .08], ['Trockner', .05], ['Waschmaschine', .04], ['Rest', .15]];
+function energy() {
+  const r = RANGES[state.range];
+  const aut = 100 * (1 - r.imp / r.house), own = 100 * (1 - r.exp / r.pv);
+  const f = FLOWS[state.flow], used = sum(f.loads.map((l) => l[1]));
+  const hero = kpi('Durch eigenen Strom gespart', nf(r.saved, 2), '€', `${nf(r.pv - r.exp)} kWh Solarstrom selbst genutzt · ${r.name}`, 'var(--c-bat)');
+  hero.classList.add('hero', 's2');
+  const sold = r.exp > 0 ? ` · Verkauf ${nf(r.exp)} kWh` : '';
+  $('e-kpis').replaceChildren(
+    hero,
+    kpi('Eigenverbrauch', nf(own, 0), '%', `vom PV-Strom selbst genutzt · ${r.name}`),
+    kpi('Autarkie', nf(aut, 0), '%', `Anteil ohne Netzbezug · ${r.name}`),
+    kpi('PV jetzt', nf(f.pv), 'kW', `${nf(r.pv)} kWh · ${r.name}`, 'var(--c-pv)'),
+    kpi('Hausverbrauch jetzt', nf(used), 'kW', `${nf(r.house)} kWh · ${r.name}`, 'var(--c-house)'),
+    kpi('Batterie', String(f.soc), '%', `${f.charge ? `lädt ${nf(f.charge)} kW` : f.discharge ? `entlädt ${nf(f.discharge)} kW` : 'ruht'} · Mischpreis 8,4 ct/kWh`, 'var(--c-bat)'),
+    f.imp ? kpi('Netz jetzt', nf(f.imp), 'kW', `Bezug · ${nf(r.imp)} kWh ${r.name}`, 'var(--c-grid)')
+      : kpi('Netz jetzt', nf(0), 'kW Bezug', f.exp ? `Plan B: Überschuss ${nf(f.exp)} kW wird verkauft${sold}` : 'neutral', 'var(--c-grid)'),
+  );
+  document.querySelectorAll('.rl').forEach((n) => { n.textContent = r.name; });
+  const feed = r.exp * FEED, net = r.work + r.base - feed;
+  const row = (a, b, cls) => [el('dt', cls ? { class: cls } : {}, a), el('dd', cls ? { class: cls } : {}, b)];
+  $('costs').replaceChildren(
+    ...row(`Netzbezug (${nf(r.imp)} kWh)`, eur(r.work)), ...row('Grundpreis', eur(r.base)),
+    ...row('Netto', eur(net), 'sum'),
+    ...row('Ø inkl. Grundpreis', `${nf((r.work + r.base) / r.imp * 100)} ct/kWh`),
+  );
+  $('saving').textContent = eur(r.saved);
+  $('selfused').textContent = `${nf(r.pv - r.exp)} kWh selbst genutzt (${nf(own, 0)} %)`;
+  $('feed').hidden = !(r.exp > 0);
+  $('feed').textContent = `Plan B: im Netto sind ${eur(feed)} Einspeisevergütung abgezogen (${nf(r.exp)} kWh, 8,1 ct).`;
+  $('dyn').textContent = r.dyn < 0
+    ? `Dynamischer Tarif wäre ${eur(-r.dyn)} günstiger gewesen (−).`
+    : `Dynamischer Tarif wäre ${eur(r.dyn)} teurer gewesen (+).`;
+
+  if (state.range === 'day') {
+    $('e-title').textContent = 'Tagesverlauf';
+    $('e-sub').textContent = 'Netz: + Bezug, − Einspeisung · Batterie: + Laden, − Entladen · ab jetzt Prognose';
+    const past = (a) => a.map((v, i) => i <= NOW ? v : null);
+    const bands = [[0, 2, 30.9], [2, 6, 23.9], [6, 12, 30.9], [12, 16, 23.9], [16, 18, 30.9], [18, 22, 36], [22, 23, 30.9]]
+      .map(([from, to, p]) => ({ from, to, opacity: OP[p], label: `${nf(p)} ct` }));
+    chart($('e-chart'), {
+      label: 'Tagesverlauf PV, Haus, Netz, Batterie und Ladestand', h: 340, labels: hh.map((t) => `${t}:00`), every: 2, bands, now: NOW,
+      left: { min: -3, max: 9, unit: 'kW' }, right: { min: -100 / 3, max: 100, unit: 'SoC %' },
+      series: [
+        { name: 'PV', color: 'var(--c-pv)', data: past(day.pv), width: 3 },
+        { name: 'PV-Prognose', color: 'var(--c-pv)', data: day.pv.map((v, i) => i >= NOW ? v : null), dash: '3 4' },
+        { name: 'Haus', color: 'var(--c-house)', data: past(day.house) },
+        { name: 'Netz', color: 'var(--c-grid)', data: past(day.grid), dash: '8 4' },
+        { name: 'Batterie', color: 'var(--c-bat)', data: past(day.bat), dash: '2 3' },
+        { name: 'Ladestand (rechts)', color: 'var(--c-soc)', data: past(day.soc), right: true, width: 1.6, dash: '12 3 2 3' },
+      ],
+      extra: [23.9, 30.9, 36].map((p) => ({ band: true, name: `Preiszone ${nf(p)} ct`, color: 'var(--text)', opacity: OP[p] * 2.5 })),
+    });
+  } else {
+    const b = BARS[state.range];
+    const pad = (a) => b.labels.map((_, i) => a[i] ?? null);
+    $('e-title').textContent = state.range === 'year' ? 'Energie je Monat' : 'Energie je Tag';
+    $('e-sub').textContent = r.name;
+    chart($('e-chart'), { label: 'PV, Hausverbrauch und Netzbezug', h: 340, labels: b.labels, left: { min: 0, max: b.max, unit: 'kWh' }, series: [
+      { name: 'PV', color: 'var(--c-pv)', data: pad(b.pv), bar: true },
+      { name: 'Haus', color: 'var(--c-house)', data: pad(b.house), bar: true },
+      { name: 'Netzbezug', color: 'var(--c-grid)', data: pad(b.imp), bar: true },
+    ] });
+  }
+
+  const shares = [...SHARES];
+  shares.sort((a, b) => (a[0] === 'Rest') - (b[0] === 'Rest') || b[1] - a[1]);
+  $('rank').replaceChildren(...shares.flatMap(([name, f]) => {
+    const fill = el('span');
+    fill.style.width = `${f / shares[0][1] * 100}%`;
+    if (name === 'Rest') fill.style.background = 'var(--mute)';
+    return [el('span', {}, name), el('span', { class: 'bar' }, fill), el('span', { class: 'n' }, `${nf(r.house * f)} kWh`), el('span', { class: 'n' }, eur(euros(r).house * f))];
+  }));
+  outlook();
+  const san = state.view === 'sankey';
+  for (const b of $('flow-view').children) b.setAttribute('aria-pressed', String(b.dataset.view === state.view));
+  $('flow-state').hidden = san;
+  $('sankey-note').hidden = !san;
+  $('flow-unit').hidden = !san;
+  $('sankey-money').hidden = !(san && state.unit === 'eur');
+  for (const b of $('flow-unit').children) b.setAttribute('aria-pressed', String(b.dataset.unit === state.unit));
+  if (san) sankey(r); else flow();
+}
+const OP = { 23.9: 0.025, 30.9: 0.065, 36: 0.13 };
+
+// Bilanz je Zustand: pv + imp + discharge = Summe(loads) + charge + exp
+const FLOWS = {
+  surplus: { time: '14:30', pv: 5.8, imp: 0, discharge: 0, charge: 1.8, exp: 0.6, soc: 60,
+    loads: [['Wallbox', 1.4], ['Wärmepumpe', 1.2], ['Whirlpool', .3], ['Büro', .22], ['Wärmeband', .18], ['Rest', .1]] },
+  none: { time: '09:15', pv: 2.4, imp: 0.5, discharge: 1.2, charge: 0, exp: 0, soc: 24,
+    loads: [['Waschmaschine', 2.0], ['Wärmepumpe', 1.3], ['Büro', .25], ['Wärmeband', .18], ['Rest', .37]] },
+  night: { time: '23:00', pv: 0, imp: 0.7, discharge: 1.5, charge: 0, exp: 0, soc: 41,
+    loads: [['Wärmepumpe', 1.1], ['Whirlpool', .6], ['Wärmeband', .18], ['Büro', .04], ['Rest', .28]] },
+};
+for (const [k, f] of Object.entries(FLOWS)) console.assert(Math.abs(f.pv + f.imp + f.discharge - sum(f.loads.map((l) => l[1])) - f.charge - f.exp) < 1e-9, 'Bilanz', k);
+
+// Haus als Drehscheibe: PV oben, Netz unten, Batterie links unten; so kreuzt sich keine Linie
+function flow() {
+  const f = FLOWS[state.flow], used = sum(f.loads.map((l) => l[1]));
+  $('flow-sub').textContent = `Beispiel ${f.time} · live alle 10 s`;
+  $('flow-hint').hidden = !f.exp;
+  for (const b of $('flow-state').children) b.setAttribute('aria-pressed', String(b.dataset.flow === state.flow));
+  const [g] = svg($('flow'), 600, `Energiefluss: PV ${nf(f.pv)} kW, Haus ${nf(used)} kW, Batterie ${f.soc} Prozent, Netzbezug ${nf(f.imp)} kW${f.exp ? `, Verkauf ${nf(f.exp)} kW` : ''}`, 900);
+  g.removeAttribute('height');
+  const link = (d, color, kw) => {
+    if (!kw) { s(g, 'path', { d, fill: 'none', stroke: 'var(--line2)', 'stroke-width': 2 }); return; }
+    s(g, 'path', { d, fill: 'none', stroke: color, 'stroke-width': 2 + kw * 4, opacity: .25, 'stroke-linecap': 'round' });
+    s(g, 'path', { d, fill: 'none', stroke: color, 'stroke-width': 1.5 + kw * .6, class: 'flowdash' });
+  };
+  const text = (x, y, t, anchor = 'middle', cls = '') => s(g, 'text', { x, y, 'text-anchor': anchor, class: cls }, t);
+  const node = (x, y, r, color, name, value, sub) => {
+    s(g, 'circle', { cx: x, cy: y, r, fill: 'var(--surf)', stroke: color, 'stroke-width': 4 });
+    text(x, y - 17, name); text(x, y + 6, value, 'middle', 'big');
+    if (sub) text(x, y + 26, sub);
+  };
+
+  // Verbraucher: ab 1 kW links, darunter rechts; nach Leistung sortiert, "Rest" zuletzt
+  const sorted = [...f.loads].sort((a, b) => (a[0] === 'Rest') - (b[0] === 'Rest') || b[1] - a[1]);
+  const big = (l) => l[0] !== 'Rest' && l[1] >= 1;
+  const side = (list, dir, gap) => list.forEach(([name, kw], i) => {
+    const x = 450 + dir * 260, y = 270 + (i - (list.length - 1) / 2) * gap, r = 10 + 20 * Math.sqrt(kw / 2);
+    const color = name === 'Wärmepumpe' || name === 'Wärmeband' ? 'var(--c-heat)' : 'var(--c-house)';
+    link(`M${450 + dir * 62} 270 C${450 + dir * 150} 270 ${450 + dir * 150} ${y} ${x - dir * r} ${y}`, color, kw);
+    s(g, 'circle', { cx: x, cy: y, r, fill: 'var(--surf)', stroke: color, 'stroke-width': 2 + kw * 2 });
+    const tx = x + dir * 42, anchor = dir < 0 ? 'end' : 'start';
+    text(tx, y - 4, name, anchor);
+    text(tx, y + 15, `${nf(kw, kw < 1 ? 2 : 1)} kW`, anchor, 't');
+  });
+  side(sorted.filter(big), -1, 130);
+  side(sorted.filter((l) => !big(l)), 1, 98);
+  text(190, 26, 'Große Verbraucher (ab 1 kW)', 'middle', 't');
+  text(710, 26, 'Kleine Verbraucher', 'middle', 't');
+
+  link('M450 112 L450 208', 'var(--c-pv)', f.pv);
+  link(f.charge ? 'M406 314 L335 409' : 'M335 409 L406 314', 'var(--c-bat)', f.charge || f.discharge);
+  if (f.exp) link('M450 332 L450 488', 'var(--c-grid)', f.exp);
+  else link('M450 488 L450 332', 'var(--c-grid)', f.imp);
+
+  node(450, 60, 52, f.pv ? 'var(--c-pv)' : 'var(--line2)', 'PV', `${nf(f.pv)} kW`, f.pv ? '' : 'Nacht');
+  node(450, 270, 62, 'var(--c-house)', 'Haus', `${nf(used)} kW`, f.pv ? '① zuerst' : '');
+  node(300, 456, 54, 'var(--c-bat)', 'Batterie', `${f.soc} %`, f.charge ? '② lädt' : f.discharge ? 'entlädt' : 'ruht');
+  text(300, 534, f.charge ? `+${nf(f.charge)} kW` : f.discharge ? `−${nf(f.discharge)} kW ins Haus` : '', 'middle', 't');
+  node(450, 540, 52, f.imp || f.exp ? 'var(--c-grid)' : 'var(--line2)', 'Netz', `${nf(f.exp || f.imp)} kW`, f.exp ? '③ Verkauf' : f.imp ? 'Bezug' : 'neutral');
+  if (f.exp) {
+    text(520, 538, 'Plan B:', 'start', 't');
+    text(520, 557, 'Überschuss wird verkauft', 'start');
+  }
+}
+
+// Quellen -> Ziele -> Verbrauch; pv + imp + dis = house + chg + exp (in kWh und in €)
+function sankey(r) {
+  const money = state.unit === 'eur', q = money ? euros(r) : r;
+  const fmt = (v) => money ? eur(v) : `${nf(v)} kWh`;
+  $('flow-sub').textContent = `Sankey · ${money ? '€' : 'kWh'} · ${r.name}`;
+  $('flow-hint').hidden = true;
+  const total = q.pv + q.imp + q.dis;
+  console.assert(Math.abs(total - q.house - q.chg - q.exp) < 1e-6, 'Sankey-Bilanz', r.name);
+  if (money) {
+    $('sankey-money').textContent = `Ohne PV und Batterie hätte der Verbrauch ${eur(r.work + r.saved)} gekostet, ans Netz bezahlt sind ${eur(r.work)} – gespart ${eur(r.saved)}. Dazu kommt der Grundpreis: ${eur(r.base)} (nicht in den Bändern).`;
+  }
+  $('sankey-note').textContent = money
+    ? `Bewertung: Netzbezug zum Bezugspreis, Solarstrom mit der entgangenen Einspeisevergütung (8,1 ct), Batterie-Entladung mit dem Mischpreis des Speichers (8,4 ct). Die Ladung ist noch kein Verbrauch, sie liegt im Speicher-Topf; beim Verbrauch zählt erst die Entladung, also nichts doppelt. Von den ${eur(q.house)} Verbrauchskosten sind ${eur(q.house - r.work)} Eigenstrom: nicht bezahlt, nur entgangene Vergütung.`
+    : 'Energiemengen im gewählten Zeitraum, Bandbreite proportional zu kWh. Ladung minus Entladung = Zunahme des Ladestands plus Batterieverluste. Netzladung der Batterie kommt im Beispiel nicht vor.';
+  const [g] = svg($('flow'), 564, `Sankey ${r.name}: PV ${fmt(q.pv)}, Netzbezug ${fmt(q.imp)}, Batterie-Entladung ${fmt(q.dis)}; Verbrauch ${fmt(q.house)}, Batterie-Ladung ${fmt(q.chg)}, Einspeisung ${fmt(q.exp)}`, 900);
+  g.removeAttribute('height');
+  const k = 310 / total; // px je Einheit; Lücken so, dass sich Beschriftungen nie berühren
+  const column = (x, nodes, gaps, of) => {
+    let y = 52;
+    nodes.forEach((n, i) => { Object.assign(n, { x, y, h: n.v * k, in: y, out: y, of }); y += n.h + gaps; if (n.gapAfter) y += n.gapAfter; });
+    return nodes;
+  };
+  const [pv, imp, dis] = column(190, [
+    { name: 'PV', v: q.pv, color: 'var(--c-pv)' },
+    { name: 'Netzbezug', v: q.imp, color: 'var(--c-grid)' },
+    { name: 'Batterie-Entladung', v: q.dis, color: 'var(--c-bat)' },
+  ], 46, total);
+  const [house, chg, exp] = column(440, [
+    { name: 'Gesamtverbrauch', v: q.house, color: 'var(--c-house)', gapAfter: 84 }, // Platz für die Bänder der dritten Spalte
+    { name: money ? 'In den Speicher' : 'Batterie-Ladung', v: q.chg, color: 'var(--c-bat)' },
+    { name: money ? 'Vergütung (Plan B)' : 'Einspeisung (Plan B)', v: q.exp, color: 'var(--c-grid)', faint: true },
+  ], 46, total);
+  const share = (name) => SHARES.find((x) => x[0] === name)[1];
+  const parts = ['Wärmepumpe', 'Wallbox', 'Wärmeband'].map((name) => ({ name, v: q.house * share(name), color: name === 'Wallbox' ? 'var(--c-house)' : 'var(--c-heat)' }));
+  parts.push({ name: 'Übrige', v: q.house - sum(parts.map((x) => x.v)), color: 'var(--mute)' });
+  column(690, parts, 38, q.house);
+
+  const band = (a, b, v, color, opacity) => {
+    if (!(v > 0)) return;
+    const x0 = a.x + 16, x1 = b.x, m = (x0 + x1) / 2, h = v * k, y0 = a.out, y1 = b.in;
+    a.out += h; b.in += h;
+    const path = s(g, 'path', { d: `M${x0} ${y0}C${m} ${y0} ${m} ${y1} ${x1} ${y1}V${y1 + h}C${m} ${y1 + h} ${m} ${y0 + h} ${x0} ${y0 + h}Z`, fill: color, opacity });
+    s(path, 'title', {}, `${a.name} → ${b.name}: ${fmt(v)}`);
+  };
+  band(pv, house, q.pv - q.chg - q.exp, pv.color, .45);
+  band(pv, chg, q.chg, pv.color, .45);
+  if (q.exp > 0) band(pv, exp, q.exp, pv.color, .16);
+  band(imp, house, q.imp, imp.color, .4);
+  band(dis, house, q.dis, dis.color, .4);
+  for (const part of parts) band(house, part, part.v, part.color, .35);
+
+  const draw = (n, side) => {
+    if (!(n.v > 0)) return;
+    s(g, 'rect', { x: n.x, y: n.y, width: 16, height: Math.max(n.h, 2), rx: 3, fill: n.color, opacity: n.faint ? .5 : 1 });
+    // Beschriftung: Quellen links, sonst rechts; beim Gesamtverbrauch über dem Knoten
+    const above = n === house;
+    const x = above ? n.x + 8 : side < 0 ? n.x - 10 : n.x + 26, anchor = above ? 'middle' : side < 0 ? 'end' : 'start';
+    const y = above ? n.y - 24 : n.y + n.h / 2 - 3;
+    s(g, 'text', { x, y, 'text-anchor': anchor }, n.name);
+    s(g, 'text', { x, y: y + 17, 'text-anchor': anchor, class: n.faint ? '' : 't' }, money && n.faint ? `+ ${eur(n.v)}` : `${fmt(n.v)} · ${nf(100 * n.v / n.of, 0)} %`);
+  };
+  [pv, imp, dis].forEach((n) => draw(n, -1));
+  [house, chg, exp, ...parts].forEach((n) => draw(n, 1));
+}
+
+/* ---------- Klima ---------- */
+const ROOMS = [ // name, ist, soll, ventil %, fenster, status, chip
+  ['Wintergarten', 19.6, 19.0, 12, 'zu', 'Soll erreicht', 'ok'],
+  ['Küche', 20.8, 21.0, 34, 'gekippt', 'Fenster offen', 'warn'],
+  ['Büro', 22.1, 21.0, 92, 'zu', 'Ventil offen', 'warn'],
+  ['Schlafzimmer', 17.9, 18.0, 8, 'zu', 'Soll erreicht', 'ok'],
+  ['Kinderzimmer', 20.3, 21.0, 55, 'zu', 'heizt', 'info'],
+  ['Bad', 20.4, 23.0, 94, 'zu', 'Soll nicht erreicht', 'warn'],
+];
+const OUT = [2.9, 2.5, 2.2, 1.9, 1.7, 1.4, 1.2, 1.6, 2.6, 3.8, 5.0, 6.2, 7.0, 7.5, 7.8];
+function climate() {
+  $('k-kpis').replaceChildren(
+    kpi('Außen', '7,8', '°C', 'Tagesmittel 4,6 °C', 'var(--c-sky)'),
+    kpi('Heizbedarf gesamt', '38', '%', '3 von 6 Räumen heizen'),
+    kpi('Wärmepumpe', '1,2', 'kW', 'heute 11,2 kWh elektrisch', 'var(--c-heat)'),
+    kpi('Wärmeband', 'an', '180 W', 'seit 05:10 · heute 1,9 kWh', 'var(--c-heat)'),
+    kpi('kWh je Heizgradtag', '1,62', '', 'Ersatz für COP – Wärmemengenzähler fehlt'),
+    kpi('Vorschau 7 Tage', rng(sum(OUTLOOK.map((o) => o.heat * (1 - o.u))), sum(OUTLOOK.map((o) => o.heat * (1 + o.u)))), 'kWh', `ca. ${rng(sum(OUTLOOK.map((o) => o.heatCost[0])), sum(OUTLOOK.map((o) => o.heatCost[1])))} € · nur grobe Richtung`),
+  );
+  chart($('h-chart'), { label: 'Erwarteter Heizbedarf der nächsten 7 Tage mit Unsicherheit', h: 190, labels: OUTLOOK.map((o) => o.day), left: { min: 0, max: 40, unit: 'kWh' }, series: [
+    { name: 'Heizbedarf mit Spanne', color: 'var(--c-heat)', bar: true, far: 3, data: OUTLOOK.map((o) => o.heat), err: OUTLOOK.map((o) => o.heat * o.u) },
+  ] });
+  $('h-days').replaceChildren(...OUTLOOK.map((o) => dayCard(o, '',
+    ['Außen', tempLines(o)], ['Heizbedarf', `${span(o.heat, o.heat * o.u)} kWh`], ['Kosten', `ca. ${rng(...o.heatCost)} €`])));
+  $('rooms').replaceChildren(...ROOMS.map((r, i) => {
+    const fill = el('span');
+    fill.style.width = `${r[3]}%`;
+    const tr = el('tr', i === state.room ? { class: 'on' } : {},
+      el('td', {}, el('button', { type: 'button', 'aria-pressed': String(i === state.room) }, r[0])),
+      el('td', {}, `${nf(r[1])} °C`), el('td', {}, `${nf(r[2])} °C`),
+      el('td', {}, el('div', { class: 'valve' }, el('span', { class: 'bar' }, fill), `${r[3]} %`)),
+      el('td', {}, r[4]), el('td', {}, el('span', { class: `chip ${r[6]}` }, r[5])));
+    tr.onclick = () => { state.room = i; climate(); };
+    return tr;
+  }));
+  const [name, ist, soll] = ROOMS[state.room];
+  $('k-title').textContent = `Verlauf ${name}`;
+  const wave = (i) => Math.sin(i * 1.7 + state.room) * .18;
+  let labels, a, b, out, bands, now;
+  if (state.range === 'day') {
+    labels = hh.map((t) => `${t}:00`);
+    const target = H24.map((h) => h < 6 || h >= 22 ? soll - 2 : soll);
+    a = H24.map((h) => h > NOW ? null : h === NOW ? ist : h < 6 ? soll - 1.2 - h * .12 + wave(h) / 2 : Math.min(ist, soll - 1.9 + (h - 5) * .5) + wave(h));
+    b = target; out = H24.map((h) => OUT[h] ?? null); now = NOW;
+    bands = [[5, 9], [11, 14]].map(([from, to]) => ({ from, to, color: 'var(--c-heat)', opacity: .13, label: 'heizt' }));
+    $('k-sub').textContent = 'heute';
+  } else {
+    labels = state.range === 'year' ? BARS.year.labels : BARS[state.range].labels;
+    const n = state.range === 'year' ? 3 : labels.length;
+    a = labels.map((_, i) => i < n ? (i === n - 1 ? ist : soll - .4 + wave(i)) : null);
+    b = labels.map((_, i) => i < n ? soll : null);
+    out = labels.map((_, i) => i >= n ? null : state.range === 'year' ? [0.8, 3.1, 4.9][i] : 4 + Math.sin(i * .9) * 2.4);
+    bands = [{ from: 0, to: n - 1, color: 'var(--c-heat)', opacity: .1, label: 'Heizperiode' }];
+    $('k-sub').textContent = `${RANGES[state.range].name} · ${state.range === 'year' ? 'Monats' : 'Tages'}mittel`;
+  }
+  chart($('k-chart'), { label: `Ist, Soll und Außentemperatur ${name}`, labels, every: state.range === 'day' ? 2 : 1, bands, now, left: { min: 0, max: 28, unit: '°C' }, series: [
+    { name: 'Ist', color: 'var(--c-heat)', data: a, width: 3 },
+    { name: 'Soll', color: 'var(--text)', data: b, dash: '7 4', width: 1.8 },
+    { name: 'Außen', color: 'var(--c-sky)', data: out, dash: '2 3' },
+  ], extra: [{ band: true, name: 'Heizphase', color: 'var(--c-heat)', opacity: .3 }] });
+}
+
+/* ---------- Wetter ---------- */
+function weather() {
+  $('w-kpis').replaceChildren(
+    kpi('Feuchte', '68', '%', 'heute 61 – 94 %'),
+    kpi('Taupunkt', '2,3', '°C', 'Abstand zur Temperatur 5,5 K'),
+    kpi('Luftdruck', '1018,4', 'hPa', '↘ fallend, −1,6 hPa in 3 h'),
+    kpi('Solarstrahlung / UV', '512', 'W/m²', 'UV-Index 3 (mäßig)', 'var(--c-pv)'),
+  );
+
+  const [g] = svg($('compass'), 210, 'Wind aus Westsüdwest (248 Grad), 14 km/h, Böen 31 km/h', 220);
+  s(g, 'circle', { cx: 110, cy: 105, r: 88, fill: 'var(--surf2)', stroke: 'var(--line2)', 'stroke-width': 2 });
+  for (let d = 0; d < 360; d += 30) s(g, 'line', { x1: 110, x2: 110, y1: 19, y2: 27, stroke: 'var(--mute)', transform: `rotate(${d} 110 105)` });
+  [['N', 110, 40], ['O', 177, 110], ['S', 110, 179], ['W', 43, 110]].forEach(([t, x, y]) => s(g, 'text', { x, y, class: 't', 'text-anchor': 'middle' }, t));
+  s(g, 'path', { d: 'M110 20 L121 46 L99 46 Z', fill: 'var(--c-house)', transform: 'rotate(248 110 105)' });
+  s(g, 'text', { x: 110, y: 103, class: 'big', 'text-anchor': 'middle' }, '14 km/h');
+  s(g, 'text', { x: 110, y: 123, 'text-anchor': 'middle' }, 'WSW 248°');
+  s(g, 'text', { x: 110, y: 141, 'text-anchor': 'middle' }, 'Böe 31 km/h');
+
+  // 24 h: gestern 15 Uhr bis heute 14 Uhr
+  const lab = H24.map((i) => `${String((i + 15) % 24).padStart(2, '0')}:00`);
+  chart($('w-chart'), { label: 'Temperatur, Feuchte und Regen der letzten 24 Stunden', labels: lab, every: 3, left: { min: 0, max: 12, unit: '°C / mm' }, right: { min: 0, max: 100, unit: '%' }, series: [
+    { name: 'Regen mm', color: 'var(--c-house)', bar: true, data: H24.map((i) => ({ 4: .2, 5: .8, 6: 1.1, 7: .4, 8: .2 })[i] ?? 0) },
+    { name: 'Temperatur', color: 'var(--c-heat)', width: 3, data: [7.4, 6.8, 6.1, 5.2, 4.7, 4.3, 4.0, 3.7, 3.3, 2.9, 2.5, 2.2, 1.9, 1.7, 1.4, 1.2, 1.6, 2.6, 3.8, 5.0, 6.2, 7.0, 7.5, 7.8] },
+    { name: 'Feuchte (rechts)', color: 'var(--c-bat)', right: true, dash: '6 4', data: [64, 66, 70, 76, 85, 92, 94, 94, 93, 92, 92, 93, 93, 94, 94, 94, 92, 88, 83, 78, 74, 71, 69, 68] },
+  ] });
+
+  $('rain-sums').replaceChildren(...[['Heute', '0,0'], ['7 Tage', '12,4'], ['Monat', '23,6'], ['Jahr', '128,4']].map(([l, v]) =>
+    el('div', { class: 'kpi' }, el('div', { class: 'l' }, l), el('div', { class: 'v' }, v, el('small', {}, 'mm')))));
+  const month = [3.2, 0, 5.6, 2.4, 0, 0, 1.8, 7.9, 0, 0, 2.7, 0];
+  let lbl = H24.slice(0, 12).map((i) => `${i + 1}.`), data = month, max = 10, sub = 'je Tag, März';
+  if (state.range === 'day' || state.range === 'week') { lbl = BARS.week.labels; data = month.slice(5); sub = 'je Tag, letzte 7 Tage'; }
+  if (state.range === 'year') { lbl = BARS.year.labels; data = BARS.year.labels.map((_, i) => [62.1, 42.7, 23.6][i] ?? null); max = 80; sub = 'je Monat'; }
+  $('rain-sub').textContent = sub;
+  chart($('rain-chart'), { label: `Regen ${sub}`, h: 170, labels: lbl, left: { min: 0, max, unit: 'mm' }, series: [{ name: 'Regenmenge', color: 'var(--c-house)', bar: true, data }] });
+
+  const n = [...Array(48).keys()];
+  chart($('fc-chart'), { label: 'Vorhersage Temperatur und Niederschlag für 48 Stunden', every: 6,
+    labels: n.map((i) => `${String((i + 15) % 24).padStart(2, '0')}:00`), left: { min: -4, max: 12, unit: '°C / mm' }, series: [
+      { name: 'Niederschlag mm', color: 'var(--c-house)', bar: true, data: n.map((i) => i > 25 && i < 36 ? +Math.sin((i - 25) / 11 * Math.PI).toFixed(1) : 0) },
+      { name: 'Temperatur', color: 'var(--c-heat)', width: 3, data: n.map((i) => 4.6 + 3.8 * Math.cos(i / 24 * 2 * Math.PI) - i * .02) },
+    ] });
+  $('days').replaceChildren(...OUTLOOK.map((o) => dayCard(o, '',
+    [o.far ? 'Temperaturspanne' : 'Max / Min', tempLines(o)],
+    ['Regen', o.far ? `${o.prob} % wahrscheinlich` : `${nf(o.mm)} mm · ${o.prob} %`],
+    ['Wind', o.far ? `um ${rng(o.wind * (1 - o.u), o.wind * (1 + o.u))} km/h` : `${o.wind} km/h`])));
+}
+
+/* ---------- Manager ---------- */
+// Prognose ab 14:00 heute bis 23:00 morgen (Index 0 = 14 Uhr); morgen = Fr 13. aus OUTLOOK (PV 17, Verbrauch 39 kWh)
+const PLAN = (() => {
+  const pv = [...PV.slice(14), 0, 0, 0, 0, 0, 0, 0, .3, .8, 1.5, 2.1, 2.4, 2.6, 2.4, 2.0, 1.4, .9, .5, .1, 0, 0, 0, 0, 0];
+  const house = [3.4, 4.4, 3.0, 3.6, 4.2, 3.6, 3.0, 2.2, 1.4, 1.0,
+    1.0, .9, 1.3, 1.4, 1.4, 1.6, 2.4, 2.1, 1.9, 1.5, 1.5, 1.5, 2.4, 2.4, 2.2, 1.6, 1.5, 1.8, 2.1, 2.0, 1.6, 1.2, .9, .8];
+  let kwh = 12; // 60 % von 20 kWh, wie im Energie-Tab
+  const soc = pv.map((v, i) => {
+    if (i) kwh += v > house[i] ? Math.min(v - house[i], 1.8, 20 - kwh) : -Math.min(house[i] - v, 3, kwh - 2);
+    return kwh * 5;
+  });
+  const need = sum([2, 3, 4, 5, 6, 7].map((i) => Math.max(house[i] - pv[i], 0))); // 16–22 Uhr
+  const have = soc[2] / 5 - 2; // nutzbar um 16 Uhr (wie im Diagramm) über 10 % Reserve
+  return { pv, house, soc, need, have };
+})();
+const TODAY = (h) => h - 14, TOMORROW = (h) => h + 10;
+const RUNS = [
+  ['Warmwasser (WP)', 'var(--c-heat)', [[TODAY(14.5), TODAY(16)], [TOMORROW(12), TOMORROW(14)]]],
+  ['Wallbox', 'var(--c-house)', [[TOMORROW(2), TOMORROW(6)]]],
+  ['Waschmaschine', 'var(--c-house)', [[TODAY(14.5), TODAY(16)]]],
+  ['Trockner', 'var(--c-house)', [[TOMORROW(12), TOMORROW(14)]]],
+  ['Whirlpool', 'var(--c-sky)', [[TOMORROW(14), TOMORROW(16)]]],
+  ['Wärmeband', 'var(--c-heat)', [[TOMORROW(2), TOMORROW(6)]]],
+];
+const curve = (...pts) => H24.map((h) => pts.reduce((v, [from, to, kw]) => h >= from && h < to ? v + kw : v, 0.03));
+const LEARNED = [ // Name, Profil, kWh/Tag, Abhängigkeit, Güte, Tage
+  ['Wärmepumpe', curve([0, 24, .7], [5, 9, .7], [17, 22, .5]), 23, 'Außentemperatur', 'gut', 142],
+  ['Wallbox', curve([2, 5, 1.4], [14, 16, 1.4]), 6, 'Wochentag (Mo, Do)', 'mittel', 96],
+  ['Waschmaschine', curve([10, 12, .55]), 1.1, 'Wochentag (Sa mehr)', 'mittel', 142],
+  ['Trockner', curve([13, 15, .8]), 1.6, 'Wetter und Waschtag', 'unsicher', 38],
+  ['Wärmeband', curve([0, 9, .18], [22, 24, .18]), 1.9, 'Außentemperatur', 'gut', 142],
+  ['Whirlpool', curve([6, 8, .5], [18, 22, .6]), 3.3, 'Außentemperatur, Nutzung', 'mittel', 71],
+  ['Grundlast', curve([0, 24, .22], [18, 23, .1]), 6, 'kaum schwankend', 'gut', 142],
+];
+function spark(data) {
+  const g = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  g.setAttribute('viewBox', '0 0 230 44');
+  g.setAttribute('preserveAspectRatio', 'none');
+  g.setAttribute('aria-hidden', 'true');
+  const max = Math.max(...data);
+  const d = data.map((v, h) => `${h ? 'L' : 'M'}${h * 10} ${42 - v / max * 38}`).join('');
+  s(g, 'path', { d: `${d}V44H0Z`, fill: 'var(--c-house)', opacity: .15 });
+  s(g, 'path', { d, fill: 'none', stroke: 'var(--c-house)', 'stroke-width': 2, 'vector-effect': 'non-scaling-stroke' });
+  return g;
+}
+const input = (attrs) => el('input', attrs);
+const field = (label, type, value) => el('label', {}, label, input({ type, value }));
+const check = (label, on) => { const i = input({ type: 'checkbox' }); i.checked = on; return el('label', {}, i, label); };
+
+// Formulare nur einmal bauen, sonst gingen Eingaben beim Neuzeichnen verloren
+function buildManager() {
+  $('learned').replaceChildren(...LEARNED.map(([name, data, kwh, dep, q, days]) => el('div', {},
+    el('div', { class: 't' }, name, el('span', { class: `chip ${{ gut: 'ok', mittel: 'info', unsicher: 'warn' }[q]}` }, q)),
+    spark(data),
+    el('div', {}, `Ø ${nf(kwh)} kWh/Tag · ${dep}`),
+    el('div', { class: 'hint' }, `lernt seit ${days} Tagen`),
+    check('lernen', true))));
+
+  const common = () => [field('Zeitfenster von', 'time', '08:00'), field('bis', 'time', '20:00')];
+  const surplus = (v) => field('Überschuss ab kW', 'number', v);
+  const maxCt = (v) => field('Preis höchstens ct', 'number', v);
+  const CONS = [ // Name, Automatik möglich?, Grund, Bedingungen
+    ['Wärmepumpe (Warmwasser)', false, 'wird heute nur gelesen', [surplus('1.5'), maxCt('24'), ...common(), field('Mindestlaufzeit min', 'number', '60')]],
+    ['Wallbox', false, 'wird heute nur gelesen', [surplus('1.4'), maxCt('24'), field('muss fertig bis', 'time', '07:00'), field('Mindestlaufzeit min', 'number', '30')]],
+    ['Whirlpool', true, '', [surplus('0.8'), maxCt('24'), ...common(), field('Mindestlaufzeit min', 'number', '45')]],
+    ['Wärmeband', true, '', [field('nur unter °C', 'number', '3'), maxCt('31'), field('Mindestlaufzeit min', 'number', '30')]],
+    ['Waschmaschine', false, 'kann nicht sinnvoll fern gestartet werden', [surplus('1.0'), maxCt('24'), ...common(), field('muss fertig bis', 'time', '18:00')]],
+    ['Trockner', false, 'kann nicht sinnvoll fern gestartet werden', [surplus('1.8'), maxCt('24'), ...common(), field('muss fertig bis', 'time', '21:00')]],
+  ];
+  $('cons').replaceChildren(...CONS.map(([name, auto, why, conds]) => {
+    const mode = el('select', { 'aria-label': `Modus ${name}` }, el('option', {}, 'Aus'), el('option', {}, 'Nur melden'));
+    if (auto) mode.append(el('option', {}, 'Automatisch (Probelauf)'));
+    const up = el('button', { type: 'button', class: 'up', 'aria-label': `${name} höher` }, '↑');
+    const down = el('button', { type: 'button', class: 'down', 'aria-label': `${name} tiefer` }, '↓');
+    const li = el('li', {}, el('span', { class: 'ord' }, up, down),
+      el('div', { class: 't' }, el('span', {}, name, auto ? '' : el('span', { class: 'why' }, ` · nur melden: ${why}`))), mode,
+      el('details', {}, el('summary', {}, 'Bedingungen'), el('div', { class: 'conds' }, ...conds, check('Handschaltung hat Vorrang', true))));
+    up.onclick = () => { if (li.previousElementSibling) { li.previousElementSibling.before(li); up.focus(); } };
+    down.onclick = () => { if (li.nextElementSibling) { li.nextElementSibling.after(li); down.focus(); } };
+    return li;
+  }));
+
+  const people = ['Anna', 'Ben'];
+  const box = (label) => el('td', {}, input({ type: 'checkbox', 'aria-label': label }));
+  $('msg-table').replaceChildren(
+    el('thead', {}, el('tr', {}, el('th', {}, 'Ereignis'), ...people.map((p) => el('th', {}, p)), el('th', {}, 'Kanal'))),
+    el('tbody', {}, ...['Batterie reicht nicht', 'Günstiges Fenster beginnt', 'Solarüberschuss', 'Gerät fertig', 'Verbraucher automatisch geschaltet', 'Ungewöhnlicher Verbrauch']
+      .map((e) => el('tr', {}, el('td', {}, e), ...people.map((p) => box(`${e}: ${p}`)), el('td', {}, 'Push'))),
+    el('tr', {}, el('td', {}, 'Ruhezeit'), ...people.map((p) => el('td', {}, input({ type: 'time', value: '22:00', 'aria-label': `Ruhezeit ${p} von` }), ' ', input({ type: 'time', value: '07:00', 'aria-label': `Ruhezeit ${p} bis` }))), el('td', {}, ''))));
+}
+
+function manager() {
+  const n = PLAN.pv.length, L = 128;
+  const bands = [[0, 2, 23.9], [2, 4, 30.9], [4, 8, 36], [8, 12, 30.9], [12, 16, 23.9], [16, 22, 30.9], [22, 26, 23.9], [26, 28, 30.9], [28, 32, 36], [32, 33, 30.9]]
+    .map(([from, to, p]) => ({ from, to, opacity: OP[p], label: `${nf(p)} ct` }));
+  chart($('p-chart'), { label: 'Erwartete PV, Verbrauch und Batterie-Ladestand bis morgen Abend mit Preiszonen', h: 260, pad: L, bands, every: 2,
+    labels: PLAN.pv.map((_, i) => `${String((i + 14) % 24).padStart(2, '0')}`), left: { min: 0, max: 8, unit: 'kW' }, right: { min: 0, max: 100, unit: 'SoC %' },
+    series: [
+      { name: 'PV erwartet', color: 'var(--c-pv)', data: PLAN.pv, width: 3 },
+      { name: 'Verbrauch erwartet', color: 'var(--c-house)', data: PLAN.house },
+      { name: 'Ladestand erwartet (rechts)', color: 'var(--c-soc)', data: PLAN.soc, right: true, dash: '8 4' },
+    ] });
+
+  const [g, W] = svg($('p-gantt'), RUNS.length * 24 + 20, `Vorgeschlagene Laufzeiten: ${RUNS.map((r) => r[0]).join(', ')}`);
+  const x = (i) => L + i * (W - L - 44) / (n - 1);
+  for (const [i, t] of [[0, 'heute'], [10, 'morgen']]) {
+    s(g, 'line', { x1: x(i), x2: x(i), y1: 2, y2: RUNS.length * 24 + 18, stroke: 'var(--line2)' });
+    s(g, 'text', { x: x(i) + 4, y: 12 }, t);
+  }
+  RUNS.forEach(([name, color, runs], row) => {
+    const y = 20 + row * 24;
+    s(g, 'text', { x: 0, y: y + 13 }, name);
+    s(g, 'line', { x1: L, x2: x(n - 1), y1: y + 9, y2: y + 9, stroke: 'var(--line)' });
+    for (const [a, b] of runs) {
+      const r = s(g, 'rect', { x: x(a), y, width: x(b) - x(a), height: 18, rx: 6, fill: color, opacity: .8 });
+      const hour = (i) => { const t = (i + 14) % 24; return `${String(Math.floor(t)).padStart(2, '0')}:${t % 1 ? '30' : '00'}`; };
+      s(r, 'title', {}, `${name}: ${hour(a)}–${hour(b)}`);
+    }
+  });
+
+  const miss = Math.max(PLAN.need - PLAN.have, 0);
+  const cell = (label, value, sub, cls) => el('div', cls ? { class: cls } : {}, label, el('b', {}, value), sub);
+  $('calc').replaceChildren(
+    cell('Bedarf 16–22 Uhr', `${nf(PLAN.need)} kWh`, 'Verbrauch abzüglich Sonne'),
+    cell('In der Batterie um 16 Uhr', `${nf(PLAN.have)} kWh`, `nutzbar bei ${nf(PLAN.soc[2], 0)} % (jetzt 60 %, Reserve 10 %)`),
+    cell('Es fehlen', `${nf(miss)} kWh`, 'sonst Netzbezug zu 30,9–36 ct', 'miss'),
+    cell('Günstigstes Fenster', '12–16 Uhr', '23,9 ct · noch bis 16:00', 'cheap'),
+  );
+  $('calc-hint').textContent = `Jetzt nachladen würde etwa ${eur(miss * (0.36 - 0.239))} sparen (vor Ladeverlusten). Der Controller kann das nur melden.`;
+}
+buildManager();
+
+/* ---------- Aufzeichnung, Tabs ---------- */
+const REC = { // Wert, schon aktiv, Modus, Aufbewahrung, MB im Dauerbetrieb
+  energie: ['Energie', [['PV-Leistung', 'ja', 'alle 60 s', 'lang', 2.2], ['Hausverbrauch', 'ja', 'alle 60 s', 'lang', 2.2], ['Netzleistung', 'ja', 'alle 60 s', 'lang', 2.2], ['Batterieleistung', 'ja', 'alle 60 s', 'lang', 2.2], ['Batterie-Ladestand', 'nein', 'alle 300 s', 'lang', 1.3], ['Wärmepumpe', 'nein', 'alle 60 s', 'lang', 2.2], ['Wärmeband', 'nein', 'alle 60 s', 'lang', 2.2], ['Wallbox', 'nein', 'alle 60 s', 'lang', 2.2]]],
+  klima: ['Klima', [['Außentemperatur', 'ja', 'bei Änderung', 'lang', 1.3], ['Ist-Temperatur (6 Räume)', 'nein', 'bei Änderung', 'lang', 7.8], ['Sollwert (6 Räume)', 'nein', 'bei Änderung', 'Standard', 1.2], ['Ventilstellung (6 Räume)', 'nein', 'bei Änderung', 'Standard', 1.2], ['Fensterkontakte', 'nein', 'bei Änderung', 'Standard', 0.8], ['Heizbedarf gesamt', 'nein', 'bei Änderung', 'lang', 1.3]]],
+  wetter: ['Wetter', [['Temperatur, Feuchte, Taupunkt', 'nein', 'bei Änderung', 'lang', 3.9], ['Luftdruck', 'nein', 'alle 300 s', 'lang', 1.3], ['Wind, Böe', 'nein', 'alle 60 s', 'lang', 4.4], ['Windrichtung', 'nein', 'alle 60 s', 'Standard', 0.4], ['Regen (Rate, Zähler)', 'nein', 'alle 60 / 300 s', 'lang', 3.5], ['Solarstrahlung, UV', 'nein', 'alle 60 s', 'lang', 4.4]]],
+};
+const state = { tab: 'energie', range: 'day', room: 5, empty: false, flow: 'surplus', view: 'fluss', unit: 'kwh' };
+function render() {
+  const views = { energie: energy, klima: climate, wetter: weather, manager };
+  const mgr = state.tab === 'manager';
+  if (mgr) state.empty = false;
+  $('ranges').hidden = $('recbar').hidden = mgr;
+  $('content').hidden = state.empty;
+  $('empty').hidden = !state.empty;
+  for (const t of Object.keys(views)) $(t).hidden = t !== state.tab;
+  for (const b of $('tabs').children) b.setAttribute('aria-selected', String(b.dataset.tab === state.tab));
+  for (const b of $('ranges').children) b.setAttribute('aria-pressed', String(b.dataset.range === state.range));
+  document.querySelectorAll('.tn').forEach((n) => { n.textContent = REC[state.tab]?.[0] || ''; });
+  $('recdot').style.background = state.empty ? 'var(--mute)' : 'var(--ok)';
+  $('rectext').textContent = state.empty ? 'Aufzeichnung: aus'
+    : 'Aufzeichnung: aktiv, Aufbewahrung Rohwerte 30 Tage · Stunden 2 Jahre · Tage unbegrenzt';
+  $('change').hidden = state.empty;
+  $('toggle-empty').textContent = state.empty ? 'Zurück zum Dashboard' : 'Leerzustand ansehen';
+  if (!state.empty) views[state.tab]();
+}
+function openDialog() {
+  const rows = REC[state.tab][1];
+  $('dlg-rows').replaceChildren(...rows.map((r) => el('tr', {}, ...r.map((v) => el('td', {}, typeof v === 'number' ? nf(v) : v)))));
+  $('dlg-sum').textContent = `„lang“: Rohwerte 30 Tage, Stunden 2 Jahre, Tage unbegrenzt. „Standard“: 7 Tage, 90 Tage, unbegrenzt. Geschätzt zusammen etwa ${nf(sum(rows.map((r) => r[4])), 0)} MB im Dauerbetrieb (Grenze 512 MB).`;
+  $('dlg').returnValue = '';
+  $('dlg').showModal();
+}
+for (const b of $('tabs').children) b.onclick = () => { state.tab = b.dataset.tab; render(); };
+for (const b of $('ranges').children) b.onclick = () => { state.range = b.dataset.range; render(); };
+for (const b of $('flow-unit').children) b.onclick = () => { state.unit = b.dataset.unit; render(); };
+for (const b of $('flow-view').children) b.onclick = () => { state.view = b.dataset.view; render(); };
+for (const b of $('flow-state').children) b.onclick = () => { state.flow = b.dataset.flow; render(); };
+$('theme').onclick = () => {
+  const dark = document.documentElement.dataset.theme ? document.documentElement.dataset.theme === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches;
+  document.documentElement.dataset.theme = dark ? 'light' : 'dark';
+};
+$('toggle-empty').onclick = () => { state.empty = !state.empty; render(); };
+$('enable').onclick = $('change').onclick = openDialog;
+$('dlg').onclose = () => { if ($('dlg').returnValue === 'yes') { state.empty = false; render(); } };
+let timer;
+addEventListener('resize', () => { clearTimeout(timer); timer = setTimeout(render, 120); });
+// #klima / #wetter öffnet direkt den Tab
+if (REC[location.hash.slice(1)] || location.hash === '#manager') state.tab = location.hash.slice(1);
+render();
+// der Tab-Anker soll die Seite nicht nach unten springen lassen
+addEventListener('load', () => setTimeout(() => scrollTo(0, 0)));
+</script>
+</body>
+</html>
