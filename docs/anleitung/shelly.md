@@ -135,7 +135,7 @@ DS18B20 am Sensor Add-on eines Schalters oder Eingangsgeräts Gen2+: je Fühler 
 
 1-Phasen-Stromzähler (EM, Pro EM-50), reine Messgeräte (PM1), Dimmer, RGB/RGBW, Batteriegeräte (H&T, Rauch, Wasser, Tür/Fenster, Bewegung), BLU/Bluetooth und Heizkörperthermostat, Eingänge und Webhooks bei Gen1, Eingänge von Rollladen-Geräten.
 
-Läuft Shelly unter **Integrationen** als Modul, gibt es keine Rückmeldung, keine Taster, Eingänge und Fühler; Geräte der Art „Nur Eingänge“ werden dann nicht abgefragt.
+Läuft Shelly unter **Integrationen** als Modul, geht alles genauso, auch Rückmeldung, Taster, Eingänge und Fühler. Eine Ausnahme: Wenn du im Modulbetrieb ein Gerät löschst, bleiben seine `advctl-…`-Webhooks am Shelly stehen. Sie bewirken nichts mehr; entferne die Rückmeldung am besten vorher mit „Rückmeldung entfernen“ oder lösche sie in der Shelly-App.
 
 ## Im Alltag
 

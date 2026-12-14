@@ -7,7 +7,8 @@ Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was fe
 ### Neu
 - Shelly-Rollläden: eine laufende Fahrt lässt sich anhalten (Taste „Stopp“ auf der Rollladen-Kachel in der App und unter `/devices`). Nur für Shelly, nicht für Rollläden der Zentrale, und nur per Hand (nicht in Regeln, Klima oder KI). Wie jeder Handbefehl übernimmt Stopp die manuelle Pause. Nicht an echten Geräten geprüft.
 - `/shelly`: Tabelle „Unterstützte Shelly-Geräte“ mit dem Teststand je Gerätegruppe (auch in der Anleitung).
-- Shelly-Temperaturfühler am Sensor Add-on und Eingänge (Gen2+ Schalter und neue Art „Nur Eingänge“, z. B. Plus i4): „Rückmeldung und Taster einrichten“ findet sie. Wandschalter erscheinen als Ja/Nein, Wandtaster lösen Tastendruck-Regeln aus (kurz, lang). Taster gibt es nur mit Gerätepasswort; ein Tastendruck eines Shelly entriegelt nie eine Tür, auch nicht über Variablen. Nicht an echten Geräten geprüft, nicht im Modulbetrieb. Anleitung: ausführlicher Abschnitt „Was wird unterstützt“.
+- Shelly-Temperaturfühler am Sensor Add-on und Eingänge (Gen2+ Schalter und neue Art „Nur Eingänge“, z. B. Plus i4): „Rückmeldung und Taster einrichten“ findet sie. Wandschalter erscheinen als Ja/Nein, Wandtaster lösen Tastendruck-Regeln aus (kurz, lang). Taster gibt es nur mit Gerätepasswort; ein Tastendruck eines Shelly entriegelt nie eine Tür, auch nicht über Variablen. Nicht an echten Geräten geprüft. Anleitung: ausführlicher Abschnitt „Was wird unterstützt“.
+- Läuft Shelly als Modul, gibt es jetzt auch dort Rückmeldung, Taster, Eingänge, Temperaturfühler und die Art „Nur Eingänge“. Die Sandbox darf am Shelly nur genau die vom Controller berechneten eigenen Webhooks anlegen, ändern und löschen, und nur während des Klicks; fremde Webhooks sieht sie nicht. Löscht man im Modulbetrieb ein Gerät, bleiben seine Webhooks am Shelly. Nicht an echten Geräten und nicht an einer echten HCU geprüft.
 
 ## [0.2.63] - 2026-12-13
 

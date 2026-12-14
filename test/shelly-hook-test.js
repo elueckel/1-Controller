@@ -2,7 +2,7 @@
 // Shelly feedback webhooks (opt-in poll hints), loopback fakes only. Deny cases first-class.
 const assert = require('node:assert');
 const { openDb, getSetting } = require('../lib/core/db');
-const { ShellyConnector } = require('../lib/connectors/shelly/ShellyConnector');
+const { ShellyConnector, cleanProbe } = require('../lib/connectors/shelly/ShellyConnector');
 const ShellyClient = require('../lib/connectors/shelly/ShellyClient');
 const { createShellyRoutes } = require('../lib/connectors/shelly/routes');
 const { fakeShellyDevice } = require('./fixtures/fake-devices');
@@ -43,7 +43,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.deepStrictEqual(writes().map((c) => c.method), Array(4).fill('Webhook.Update'));
   assert.deepStrictEqual(f.hooks[0], foreign);
 
-  // ---- deny: no room, wrong kind, module mode ----
+  // ---- deny: no room, wrong kind ----
   const own = f.hooks.slice(1);
   f.hooks = Array.from({ length: 19 }, (_, i) => ({ ...foreign, id: i + 1, name: `f${i}` }));
   f.hookCalls.length = 0;
@@ -53,11 +53,52 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   shelly.save({ id: 'g1', name: 'Old', host, kind: 'switchgen1', password: PW });
   let n = f.seen.length;
   await assert.rejects(shelly.hookSetup('g1', HUB), { code: 'shelly.hookKind' });
-  shelly.remote = { running: () => true, health: () => undefined, reconfigure() {} };
-  await assert.rejects(shelly.hookSetup('d1', HUB), { code: 'shelly.hookModule' });
-  await assert.rejects(shelly.hookRemove('d1'), { code: 'shelly.hookModule' });
-  shelly.remote = null;
   assert.strictEqual(f.seen.length, n, 'no request to the device');
+
+  // ---- module mode: the parent computes, the module does the I/O inside a webhook window; the parent never talks to the device ----
+  {
+    const calls = [];
+    let answer = async () => ({ ok: true });
+    shelly.save({ id: 'd2', name: 'Mod', host, kind: 'switch', channels: 2, password: PW });
+    shelly.remote = {
+      running: () => true, health: () => undefined, reconfigure() { calls.push({ name: 'reconfigure' }); },
+      action: async (name, args, opts) => {
+        calls.push({ name, args, win: opts && opts.hookWindow && { ...opts.hookWindow } });
+        if (name === 'hookProbe') { opts.hookWindow.authEn = true; return { auth: false, inputs: [{ id: 0, type: 'button', mode: 'follow' }, { id: 1, type: 'switch' }], temps: [100] }; }
+        return answer(args);
+      },
+    };
+    await shelly.hookSetup('d2', HUB);
+    assert.deepStrictEqual(calls.map((c) => c.name), ['hookProbe', 'hooks', 'reconfigure']);
+    assert.deepStrictEqual(calls[0].win, { deviceId: 'd2', want: null }, 'the probe window is read-only');
+    const url = `http://${HUB}/hook/shelly/${token('d2')}`;
+    const w = (cid, event, name, to = url) => ({ cid, enable: true, event, urls: [to], name });
+    const want = [w(0, 'switch.on', 'advctl-0-on'), w(0, 'switch.off', 'advctl-0-off'), w(1, 'switch.on', 'advctl-1-on'), w(1, 'switch.off', 'advctl-1-off'),
+      w(0, 'input.button_push', 'advctl-i0-push', `${url}/b/0/push`), w(0, 'input.button_longpush', 'advctl-i0-long', `${url}/b/0/long`), w(1, 'input.toggle_on', 'advctl-i1-on'), w(1, 'input.toggle_off', 'advctl-i1-off')];
+    assert.deepStrictEqual([calls[1].args, calls[1].win], [{ deviceId: 'd2', want }, { deviceId: 'd2', want }]);
+    assert.deepStrictEqual([shelly.get('d2').hook.auth, shelly.get('d2').hook.on], [true, true], 'auth from the window, not from the module');
+    assert.deepStrictEqual(shelly.moduleSettings().devices.find((d) => d.id === 'd2').hook, { auth: true, inputs: getSetting(db, 'shelly.hooks').d2.inputs, temps: [100] });
+    assert.ok(!JSON.stringify(shelly.moduleSettings()).includes(token('d2')), 'no token in the module settings');
+    answer = async () => ({ full: true });
+    await assert.rejects(shelly.hookSetup('d2', HUB), { code: 'shelly.hookFull' });
+    answer = async () => ({});
+    await assert.rejects(shelly.hookSetup('d2', HUB), { code: 'shelly.hookFailed' });
+    answer = async () => { throw new Error(`echo ${token('d2')}`); };
+    await assert.rejects(shelly.hookSetup('d2', HUB), { code: 'shelly.hookFailed' });
+    await assert.rejects(shelly.hookRemove('d2'), { code: 'shelly.hookFailed' });
+    assert.strictEqual(getSetting(db, 'shelly.hooks').d2.error, 'echo ***', 'stored scrubbed');
+    answer = async () => ({ ok: true });
+    calls.length = 0;
+    await shelly.hookRemove('d2');
+    assert.deepStrictEqual([calls[0].name, calls[0].args, calls[0].win], ['hooks', { deviceId: 'd2', want: [] }, { deviceId: 'd2', want: [] }]);
+    assert.strictEqual(getSetting(db, 'shelly.hooks').d2, undefined);
+    assert.strictEqual(f.seen.length, n, 'no request from the parent to the device');
+    shelly.delete('d2');
+    shelly.remote = null;
+  }
+  assert.deepStrictEqual(cleanProbe({ auth: true, inputs: [{ id: 0, type: 'button', mode: 'x y' }, { id: 0, type: 'switch' }, { id: 4, type: 'button' }, { id: '1' }, null, { id: 1, type: 'evil', mode: 'follow', url: 'x' }], temps: [101, 100, 100, 99, 200, '102', 1.5] }),
+    { inputs: [{ id: 0, type: 'button', mode: null }, { id: 1, type: 'other', mode: 'follow' }], temps: [100, 101] });
+  assert.deepStrictEqual(cleanProbe(null), { inputs: [], temps: [] });
 
   // ---- the client refuses everything else before any request ----
   const client = new ShellyClient({ password: PW, log: () => {} });
@@ -101,7 +142,11 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.strictEqual(shelly.route({ method: 'GET' }, {}, '/ecowitt'), false);
   hit('0'.repeat(32)); hit('nope'); hit(`${token('d1')}/x`); hit(token('d1'), { peer: '192.168.1.99' });
   assert.strictEqual(hit(token('d1'), { method: 'POST' }).Connection, 'close');
-  shelly.remote = { running: () => true, health: () => undefined }; hit(token('d1')); shelly.remote = null;
+  const acts = [];
+  shelly.remote = { running: () => true, health: () => undefined, action: async (...a) => { acts.push(a); } };
+  hit(token('d1'));
+  shelly.remote = null;
+  assert.deepStrictEqual(acts, [['poll', { deviceId: 'd1' }]], 'module mode: the module reads, the parent does not poll');
   await sleep(100);
   assert.strictEqual(polls, 0);
   assert.strictEqual(shelly.get('d1').hook.refused, 1);
@@ -208,14 +253,17 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   await send(`${tok()}/b/0/long`);
   assert.deepStrictEqual(pressed, [{ deviceId: 'i1', channelIndex: 0, eventType: 'KEY_PRESS_SHORT' }, { deviceId: 'i1', channelIndex: 0, eventType: 'KEY_PRESS_LONG_START' }]);
   assert.ok(view().lastHitAt);
-  // deny: switch input, unknown input, unknown event, wrong address, disabled, module mode
+  // module mode: a press is decided in the parent just the same
+  pressed.length = 0; clock.t += 1000;
+  s2.remote = { running: () => true, health: () => undefined }; await send(`${tok()}/b/0/push`); s2.remote = null;
+  assert.deepStrictEqual(pressed, [{ deviceId: 'i1', channelIndex: 0, eventType: 'KEY_PRESS_SHORT' }]);
+  // deny: switch input, unknown input, unknown event, wrong address, disabled
   pressed.length = 0; clock.t += 61000;
   for (const bad of ['b/1/push', 'b/2/push', 'b/3/push', 'b/4/push', 'b/0/double', 'b/0', 'b/0/push/x']) await send(`${tok()}/${bad}`);
   await send(`${tok()}/b/0/push`, '192.168.1.99');
   db2.prepare("UPDATE shelly_devices SET enabled = 0 WHERE id = 'i1'").run();
   await send(`${tok()}/b/0/push`);
   db2.prepare("UPDATE shelly_devices SET enabled = 1 WHERE id = 'i1'").run();
-  s2.remote = { running: () => true, health: () => undefined }; await send(`${tok()}/b/0/push`); s2.remote = null;
   assert.deepStrictEqual(pressed, []);
   assert.strictEqual(view().refused, 1);
   // the same press within 300 ms is dropped; at most 30 a minute

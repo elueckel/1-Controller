@@ -4,13 +4,18 @@
   "apiVersion": 1,
   "name": { "de": "Shelly Geräte", "en": "Shelly devices" },
   "description": {
-    "de": "Liest Shelly Schalter, Rollläden und Energiezähler (Gen1 und Gen2+) im Heimnetz. Schreibt nur auf Befehl der Zentrale: Relais ein/aus, Rollladen-Position und -Stopp, nie Einstellungen, nie Schlösser.",
-    "en": "Reads Shelly switches, shutters and energy meters (Gen1 and Gen2+) on the home network. Writes only on a command from the controller: relay on/off, shutter position and stop, never settings, never locks."
+    "de": "Liest Shelly Schalter, Rollläden, Energiezähler, Eingänge und Fühler (Gen1 und Gen2+) im Heimnetz. Schreibt nur auf Befehl der Zentrale: Relais ein/aus, Rollladen-Position und -Stopp, eigene Webhooks auf Klick; nie Einstellungen, nie Schlösser.",
+    "en": "Reads Shelly switches, shutters, energy meters, inputs and sensors (Gen1 and Gen2+) on the home network. Writes only on a command from the controller: relay on/off, shutter position and stop, own webhooks on a click; never settings, never locks."
   },
   "icon": "devices",
-  "reads": ["switch", "power", "energy", "shutter"],
+  "reads": ["switch", "power", "energy", "shutter", "temperature", "button", "signal"],
   "writes": ["switch", "shutter"],
   "net": [{ "proto": "http", "host": "devices[].host", "port": "devices[].port", "guard": "shelly-rpc" }],
   "settings": { "fields": [] },
-  "actions": [{ "id": "test", "label": { "de": "Gerät testen", "en": "Test a device" } }]
+  "actions": [
+    { "id": "test", "label": { "de": "Gerät testen", "en": "Test a device" } },
+    { "id": "hookProbe", "label": { "de": "Eingänge und Fühler suchen", "en": "Find inputs and sensors" } },
+    { "id": "hooks", "label": { "de": "Eigene Webhooks einrichten", "en": "Set up own webhooks" } },
+    { "id": "poll", "label": { "de": "Gerät abfragen", "en": "Read a device" } }
+  ]
 }
