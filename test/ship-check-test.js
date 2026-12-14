@@ -25,7 +25,8 @@ const { RulesRuntime } = require('../lib/rules/runtime');
 const { validateRule } = require('../lib/rules/schema');
 const { Users } = require('../lib/core/users');
 const { Panels } = require('../lib/panels/store');
-const { unlocksExternal } = require('../lib/panels/model');
+const { unlocksExternal, varUnlocksExternal } = require('../lib/panels/model');
+const { authorize, execute } = require('../lib/ai/intents');
 const { createUserServer, createExternalListener, createHub } = require('../lib/web/user');
 const { createExtLogin } = require('../lib/web/extLogin');
 const { ExtGuard, load: loadExternal, MAX_ROWS } = require('../lib/core/extGuard');
@@ -93,8 +94,15 @@ const freePort = async () => {
 
   const ext = (over = {}) => setSetting(db, 'external', { enabled: true, maxFails: 20, ...over });
   let adminOn = true;
+  let chatAct = null; // stub chat: invisible (404) until section 2 sets an action; the real authorize/execute decide
+  const chat = {
+    enabled: () => chatAct !== null,
+    settings: () => ({ intents: ['tile', 'variable', 'skip'], variables: [{ id: 'open', values: [true] }, { id: 'other', values: [true] }], skipRules: [setOpen.id, setOther.id], skipCategories: [] }),
+    drafts: { config: () => ({ minimise: 'names' }) },
+    confirm: async ({ auth, deps: d, ops }) => { const v = authorize(chatAct, d, auth, Date.now()); return v.ok ? execute(v.action, ops) : { ok: false, why: v.why }; },
+  };
   const guard = new ExtGuard({ db });
-  const deps = { users, panels, registry, variables, ruleStore, arbiter, runtime, bus, notify, log: () => {}, adminPort: 0, version: 'test', pingMs: 60 };
+  const deps = { users, panels, registry, variables, ruleStore, arbiter, runtime, bus, notify, chat, log: () => {}, adminPort: 0, version: 'test', pingMs: 60 };
   const port = await freePort();
   ext({ port });
   const pairOf = () => ({ cert: fs.readFileSync(path.join(tmp, 'user-cert.pem')), key: fs.readFileSync(path.join(tmp, 'user-key.pem')) });
@@ -241,6 +249,7 @@ const freePort = async () => {
     assert.strictEqual(unlocksExternal(ruleStore.get(chain.id), ruleStore.cachedList()), false, 'not yet connected');
     rule('Mid to open', [{ type: 'variable', varId: 'open', value: 'true' }], [{ kind: 'variable', varId: 'mid', op: '=', value: 'true' }]);
     assert.strictEqual(unlocksExternal(ruleStore.get(chain.id), ruleStore.cachedList()), true, 'two hops');
+    assert.deepStrictEqual(['open', 'other', 'mid'].map((v) => varUnlocksExternal(v, ruleStore.cachedList())), [true, false, true]);
 
     const s = await pwLogin('T');
     const press = (label, body = {}) => req('POST', `${A}/tiles/${tid(label)}/press`, { headers: s.S, body });
@@ -269,6 +278,20 @@ const freePort = async () => {
     assert.strictEqual((await press('Auto lamp', { value: false })).status, 200);
     await sleep(50);
     assert.ok(!sent.slice(sent0).some((x) => x.deviceId === 'LOCK1'), 'no lock command');
+    // chat from outside: confirm re-authorizes with the external flag
+    const tileAct = (label, op) => { const x = panels.tile(tid(label)).tile; return { type: 'tile', tileId: x.id, linkSig: JSON.stringify(x.link), op }; };
+    const skipAct = (ruleId, type = 'skip') => ({ type, ruleId, from: Date.now(), until: Date.now() + 3600000 });
+    const varAct = (varId) => ({ type: 'variable', varId, value: true });
+    const confirm = async (a) => { chatAct = a; return req('POST', `${A}/chat/confirm`, { headers: s.S, body: { id: 'c' } }); };
+    for (const a of [varAct('open'), tileAct('Scene set open', 'run'), tileAct('Auto set open', 'on'), skipAct(setOpen.id), skipAct(setOpen.id, 'unskip')]) {
+      const r = await confirm(a);
+      assert.strictEqual(r.status, 200, r.text);
+      assert.strictEqual(r.body.ok, false, `chat from outside: ${JSON.stringify(a)}`);
+    }
+    assert.deepStrictEqual(variables.get('open').value, before, 'chat did not write the variable');
+    assert.strictEqual(runtime.skips().length, 0);
+    for (const a of [varAct('other'), skipAct(setOther.id), skipAct(setOther.id, 'unskip')]) assert.strictEqual((await confirm(a)).body.ok, true, `chat from outside: ${JSON.stringify(a)}`);
+    variables.setValue('other', false);
     // the same tile on the internal port is unchanged
     const lanSrv = createUserServer({ ...deps });
     await new Promise((r) => lanSrv.listen(0, '127.0.0.1', r));
@@ -281,6 +304,12 @@ const freePort = async () => {
     assert.strictEqual((await lan('POST', `${A}/tiles/${tid('Scene set open')}/press`, {})).status, 200, 'internal press still works');
     assert.strictEqual(variables.get('open').value, true);
     variables.setValue('open', false);
+    chatAct = varAct('open');
+    const lc = await lan('POST', `${A}/chat/confirm`, { id: 'c' });
+    assert.strictEqual(JSON.parse(lc.body).ok, true, `chat on the LAN unchanged: ${lc.body}`);
+    assert.strictEqual(variables.get('open').value, true);
+    variables.setValue('open', false);
+    chatAct = null;
     await new Promise((r) => { lanSrv.closeAllConnections(); lanSrv.close(r); });
   }
 

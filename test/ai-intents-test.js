@@ -229,5 +229,21 @@ assert.throws(() => resolveWhen({ date: '2026-02-30' }, 'until', { now: NOW, tz 
   assert.strictEqual((await run({ type: 'tile' }, pressRes(403))).detail, 'Not allowed any more');
   assert.deepStrictEqual(await run({ type: 'variable', varId: 'a', value: 1 }, { setVariable: () => { throw new Error('secret internal 10.0.0.1'); } }), { ok: false, detail: 'Failed' });
   assert.strictEqual((await run({ type: 'skip' }, { skip: () => { throw new Error('too many exceptions'); } })).detail, 'Too many exceptions are active');
+  // ---- external port: nothing that feeds an unlocking rule (deny), the same deps on the LAN are unchanged
+  variables.save({ id: 'gate', name: 'Gate', type: 'boolean', value: 'false' });
+  rule('Unlock on gate', null, { branches: [{ conditions: [{ kind: 'variable', varId: 'gate', op: '=', value: 'true' }], actions: [{ type: 'lock', entityId: ids.lock, targetLockState: 'UNLOCKED', label: 'Door' }] }] });
+  const setGate = rule('Set gate', [{ type: 'variable', varId: 'gate', value: 'true' }], { category: 'Gate' });
+  const gScene = publish({ type: 'scene', ruleId: setGate.id });
+  const gAuto = publish({ type: 'automation', ruleId: setGate.id }, { visibleTo: 'household' });
+  const gAct = (t, op) => ({ type: 'tile', tileId: t.id, linkSig: JSON.stringify(t.link), op });
+  const gs = { ...settings, variables: [...settings.variables, { id: 'gate', values: [true] }], skipCategories: ['Comfort', 'Gate'] };
+  const gDeps = (external) => deps({ external, settings: gs, skippable: (id) => id === setGate.id || id === timed.id });
+  const gCat = { type: 'skip', category: 'Gate', from: NOW, until: NOW + 3600000 };
+  const gDenied = [v(true, 'gate'), gAct(gScene, 'run'), gAct(gAuto, 'on'), sk(setGate.id), { type: 'unskip', ruleId: setGate.id }, gCat, { ...gCat, type: 'unskip' }];
+  for (const a of gDenied) {
+    denied(a, gDeps(true), undefined, `from outside: ${JSON.stringify(a)}`);
+    assert.ok(auth1(a, gDeps(false)).ok, `LAN unchanged: ${JSON.stringify(a)}`);
+  }
+  for (const a of [gAct(gAuto, 'off'), v(true), sk(timed.id)]) assert.ok(auth1(a, gDeps(true)).ok, `still allowed from outside: ${JSON.stringify(a)}`);
   console.log('ai-intents: ok');
 })().catch((err) => { console.error(err); process.exit(1); });

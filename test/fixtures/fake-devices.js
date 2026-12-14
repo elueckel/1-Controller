@@ -82,6 +82,7 @@ function fakeHttp() {
 // Fake Shelly, Gen1 (Basic auth on GET) and Gen2 (SHA-256 digest on POST /rpc) in one server (f.gen2 picks what /shelly says).
 // Every request is recorded in f.seen; f.writes holds only the write requests (relay/roller GET with a query, Switch.Set/Cover.Open/Close/GoToPosition/Stop/Calibrate).
 // Writes change the state like a device would (f.ignoreWrites = N: the next N writes answer OK and are recorded but change nothing); f.moveReads = N makes the next N status reads report "moving" (follow-up poll).
+// f.autoOff: every relay reports an auto-off timer (Gen1 /settings, Gen2 Switch.GetConfig); f.cfgFail: Switch.GetConfig answers an error.
 function fakeShellyDevice(password = '') {
   const sha = (x) => crypto.createHash('sha256').update(x, 'utf8').digest('hex');
   const HA2 = sha('dummy_method:dummy_uri');
@@ -93,7 +94,7 @@ function fakeShellyDevice(password = '') {
     cover: [{ state: 'stopped', current_pos: 25, pos_control: true, apower: 4, aenergy: { total: 2000 } }],
     emeters: [{ power: 100, total: 60000, total_returned: 120000 }, { power: 200, total: 60000, total_returned: 0 }, { power: 300, total: 60000, total_returned: 0 }],
     em: { total_act_power: 450 }, emData: { total_act: 5000, total_act_ret: 2000 },
-    inputs: [], temps: {}, authEn: Boolean(password), inMode: 'follow', // inputs: [{type, state}] by id; temps: {100: {tC}}
+    inputs: [], temps: {}, authEn: Boolean(password), inMode: 'follow', autoOff: false, cfgFail: false, // inputs: [{type, state}] by id; temps: {100: {tC}}
   };
   const realm = 'shellyplus-test';
   const startMove = () => { f.moving = f.moveReads; };
@@ -126,7 +127,7 @@ function fakeShellyDevice(password = '') {
           }
           return out(200, { ok: true });
         }
-        if (req.url === '/settings') return out(200, { mode: f.mode, relays: [{}, {}], wifi_sta: { ssid: 'HomeNet-SSID' }, login: { username: 'bob-login' } });
+        if (req.url === '/settings') return out(200, { mode: f.mode, relays: [0, 1].map(() => ({ auto_on: 0, auto_off: f.autoOff ? 1 : 0, has_timer: false })), wifi_sta: { ssid: 'HomeNet-SSID' }, login: { username: 'bob-login' } });
         if (req.url === '/status') {
           if (f.bad === '500') return out(500, { x: 1 });
           if (f.bad === 'json') return out(200, '{not json');
@@ -183,7 +184,10 @@ function fakeShellyDevice(password = '') {
       if (p.method === 'Shelly.GetDeviceInfo') return ans({ id: 'shelly-test', gen: 2, auth_en: f.authEn });
       if (p.method === 'Input.GetConfig') return ans({ id: p.params.id, type: f.inputs[p.params.id].type });
       if (p.method === 'Input.GetStatus') { const i = f.inputs[p.params.id]; return ans({ id: p.params.id, state: i.type === 'button' ? null : i.state }); }
-      if (p.method === 'Switch.GetConfig') return ans({ id: p.params.id, in_mode: f.inMode });
+      if (p.method === 'Switch.GetConfig') {
+        if (f.cfgFail) return out(200, { id: p.id, error: { code: -1, message: 'fail' } });
+        return ans({ id: p.params.id, in_mode: f.inMode, auto_on: false, auto_off: f.autoOff, auto_off_delay: 1 });
+      }
       if (p.method === 'Temperature.GetStatus') { const t = f.temps[p.params.id]; return ans({ id: p.params.id, ...(t.tC === null ? { tC: null, errors: ['read'] } : t) }); }
       if (p.method === 'EM.GetStatus') return ans(f.em);
       if (p.method === 'EMData.GetStatus') return ans(f.emData);

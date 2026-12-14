@@ -235,6 +235,18 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
   assert.strictEqual(r.status, 'failed');
   assert.match(arbiter.history({ entityId: sw1.id })[0].reason, /after 2 writes/);
   assert.strictEqual(g2.writes.length - nw, 2);
+  // auto-off relay, and a failed config read: one pulse only, not failed, the config read passes the guard
+  for (const flag of ['autoOff', 'cfgFail']) {
+    nw = g2.writes.length;
+    g2[flag] = true;
+    g2.ignoreWrites = 1;
+    const cfg0 = g2.seen.filter((x) => x.rpc === 'Switch.GetConfig').length;
+    r = await cmd(sw1, { value: !st(sw1).value });
+    assert.notStrictEqual(r.status, 'failed', flag);
+    assert.strictEqual(g2.writes.length - nw, 1, flag);
+    assert.ok(g2.seen.filter((x) => x.rpc === 'Switch.GetConfig').length > cfg0, flag);
+    g2[flag] = false;
+  }
   assert.strictEqual(inst.violations, 0);
   assert.strictEqual(inst.writing.size, 0);
   await sleep(1500); // the host's message bucket (50/s, burst 100) refills: this test commands far faster than any real use

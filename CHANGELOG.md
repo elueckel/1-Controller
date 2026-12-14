@@ -2,7 +2,13 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
-## [Unreleased]
+## [0.2.65] - 2026-12-14
+
+### Behoben
+- Shelly-Schaltausgänge mit „Auto-Off“ oder „Auto-On“ (Impuls für Tor oder Garage) werden nicht mehr ein zweites Mal geschaltet und nicht mehr als fehlgeschlagen gemeldet. Gen1 nutzt das ohnehin gelesene `/settings`; Gen2+ liest die Schalterkonfiguration nur, wenn die Rückmeldung abweicht; ist sie unklar, wird nicht wiederholt. Gilt in beiden Betriebsarten. Nicht an echten Geräten geprüft.
+- Von außen (Port 9821 oder Tunnel) kann der Assistent keinen Wert mehr setzen, den eine türöffnende Regel liest. Regeln, die so einen Wert schreiben, kann er von außen nicht ausführen, einschalten, überspringen oder wieder aufheben. Zeitpläne der App, die von solchen Regeln benutzt werden, werden außen nicht gezeigt und lassen sich dort nicht ändern. Im Heimnetz ändert sich nichts.
+
+## [0.2.64] - 2026-12-14
 
 ### Neu
 - Shelly-Rollläden: eine laufende Fahrt lässt sich anhalten (Taste „Stopp“ auf der Rollladen-Kachel in der App und unter `/devices`). Nur für Shelly, nicht für Rollläden der Zentrale, und nur per Hand (nicht in Regeln, Klima oder KI). Wie jeder Handbefehl übernimmt Stopp die manuelle Pause. Nicht an echten Geräten geprüft.

@@ -192,6 +192,28 @@ const prof = (c, id, extra = {}) => c.calendar.saveTimeProfile({ id, name: `Plan
   assert.ok(!c.sa.eligibility('once').ok, 'once rows are not eligible');
   assert.ok(!c.sa.eligibility('nope').ok);
 
+  // --- external port: a schedule of a rule that leads to an unlock through a variable is hidden there ---
+  {
+    const x = setup(at(5, 59, 50));
+    x.variables.save({ id: 'gate', name: 'Gate', type: 'boolean', value: 'false' });
+    prof(x, 'g');
+    x.mk({ name: 'Set gate', triggers: [{ type: 'time', profileId: 'g' }], branches: [{ conditions: [], actions: [{ type: 'variable', varId: 'gate', value: 'true' }] }] });
+    x.mk({ name: 'Unlock on gate', triggers: [{ type: 'manual' }], branches: [{ conditions: [{ kind: 'variable', varId: 'gate', op: '=', value: 'true' }], actions: [{ type: 'lock', entityId: x.lockEnt.id, targetLockState: 'UNLOCKED' }] }] });
+    x.calendar.setAppFlag('g', 'household');
+    const sid = x.sa.handleOf('g');
+    const body = { mode: 'skip', until: x.sa.today() };
+    assert.deepStrictEqual(x.sa.appList('user', true).items, [], 'hidden from outside');
+    assert.strictEqual(x.sa.appList('user').items.length, 1, 'LAN unchanged');
+    const gone = (fn) => assert.throws(fn, (e) => e instanceof ScheduleError && e.status === 404);
+    gone(() => x.sa.setOverride('user', sid, body, 'A', true));
+    assert.deepStrictEqual(x.calendar.overrides(), {});
+    x.sa.setOverride('user', sid, body, 'A');
+    gone(() => x.sa.clearOverride('user', sid, 'A', true));
+    assert.ok(x.calendar.overrides().g);
+    x.sa.clearOverride('user', sid, 'A');
+    assert.deepStrictEqual(x.calendar.overrides(), {});
+  }
+
   // --- validation: 400 and nothing written -----------------------------------------------------
   const pOk = c.calendar.getTimeProfile('ok');
   const T = c.sa.today();

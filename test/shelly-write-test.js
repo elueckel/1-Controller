@@ -74,6 +74,16 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   assert.strictEqual(g1.writes.length, 2);
   assert.strictEqual(g1.writes[0], g1.writes[1]);
   assert.strictEqual(reads(g1, /^\/settings$/) - settings0, 2);
+  // auto-off relay (impulse): no second pulse, not failed, no extra read
+  g1.writes.length = 0;
+  settings0 = reads(g1, /^\/settings$/);
+  g1.autoOff = true;
+  g1.ignoreWrites = 1;
+  r = await cmd(out1, { value: !st(out1).value });
+  assert.notStrictEqual(r.status, 'failed');
+  assert.strictEqual(g1.writes.length, 1);
+  assert.strictEqual(reads(g1, /^\/settings$/) - settings0, 1);
+  g1.autoOff = false;
   // the read-back fails: unknown, so exactly one write and not failed
   g1.writes.length = 0;
   g1.bad = '500';
@@ -199,6 +209,24 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   assert.match(arbiter.history({ entityId: sw1.id })[0].reason, /after 2 writes/);
   assert.strictEqual(g2.writes.length, 2);
   g2.writes.length = 0;
+  // auto-off relay, and a failed config read: one pulse only, not failed. An echoed command reads no config
+  const cfgReads = () => g2.seen.filter((x) => x.rpc === 'Switch.GetConfig').length;
+  let cfg0 = cfgReads();
+  r = await cmd(sw1, { value: !st(sw1).value });
+  assert.strictEqual(r.status, 'echoed');
+  assert.strictEqual(cfgReads() - cfg0, 0);
+  for (const flag of ['autoOff', 'cfgFail']) {
+    g2.writes.length = 0;
+    g2[flag] = true;
+    g2.ignoreWrites = 1;
+    cfg0 = cfgReads();
+    r = await cmd(sw1, { value: !st(sw1).value });
+    assert.notStrictEqual(r.status, 'failed', flag);
+    assert.strictEqual(g2.writes.length, 1, flag);
+    assert.ok(cfgReads() > cfg0, flag);
+    g2[flag] = false;
+  }
+  g2.writes.length = 0;
   shelly.delete('sw');
   shelly.save({ id: 'cv', name: 'Cover', host: h2, kind: 'cover', password: PW });
   await shelly.pollDevice('cv');
@@ -238,7 +266,7 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   // only the allowed write calls ever reached any fake: no Calibrate
   const allowed = new Set(['Switch.Set', 'Cover.Open', 'Cover.Close', 'Cover.GoToPosition', 'Cover.Stop']);
   for (const w of g2.seen.filter((s) => s.rpc)) assert.ok(!/Calibrate/.test(w.rpc), w.rpc);
-  assert.ok(g2.seen.every((s) => !s.rpc || allowed.has(s.rpc) || /GetStatus|GetDeviceInfo/.test(s.rpc)));
+  assert.ok(g2.seen.every((s) => !s.rpc || allowed.has(s.rpc) || /GetStatus|GetDeviceInfo|^Switch\.GetConfig$/.test(s.rpc)));
   assert.ok(g1.writes.every((w) => /^\/(relay\/[01]\?turn=(on|off)|roller\/0\?go=(open|close|stop|to_pos&roller_pos=\d+))$/.test(w)));
   // the password is never in an API-visible output
   assert.ok(!JSON.stringify([shelly.list(), shelly.status(), arbiter.history({ limit: 50 })]).includes(PW));
