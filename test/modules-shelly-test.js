@@ -500,6 +500,10 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
   shelly.delete('hk');
   await delegate.reconfigure();
   await hk.close();
+  // the restarted child prunes only once every device has answered: without this the prune can land inside section 9's crash and look like a wipe.
+  // A first poll can fail there: the host still counts the killed child's requests against the 4-in-flight limit, and pollMs is an hour here.
+  for (const d of shelly.list()) await delegate.action('poll', { deviceId: d.id });
+  await waitFor(() => ents('hk').every((e) => !e.present), 'hk pruned by the module');
 
   // ---- 7c. who gets a webhook window (no child needed) ----
   {
