@@ -246,7 +246,7 @@ const zid = () => registry.idFor('climate', 'zone:z1', 0, 'state');
     pub();
     const sent2 = [];
     const arb2 = new Arbiter({ db: db2, bus: bus2, registry: reg2, now: () => t.t, getTimeZone: () => TZ,
-      send: async (e, tg) => { sent2.push(tg.value); state[e.deviceId] = [tg.value, true]; pub(); return { path: '/p' }; } });
+      send: async (e, tg) => { sent2.push(`${e.deviceId}:${tg.value}`); state[e.deviceId] = [tg.value, true]; pub(); return { path: '/p' }; } });
     const c3 = new Climate({ db: db2, bus: bus2, registry: reg2, calendar: cal2, variables: vars2, ruleStore: new RuleStore({ db: db2, bus: bus2, now: () => t.t }), arbiter: arb2, publish: (i, o) => reg2.sync('climate', i, o), now: () => t.t });
     const ea = reg2.idFor('hm', 'A', 0, 'setPointTemperature');
     const eb = reg2.idFor('hm', 'B', 0, 'setPointTemperature');
@@ -254,14 +254,34 @@ const zid = () => registry.idFor('climate', 'zone:z1', 0, 'state');
     c3.saveSettings({ enabled: true });
     c3.ready(); await c3.settle();
     assert.ok(sent2.length >= 1, 'the available thermostat was commanded');
+    assert.deepStrictEqual(sent2, ['A:21']);
     assert.strictEqual(c3.zrow('z9').last_target, null, 'partial send does not persist last_target');
     assert.strictEqual(c3.zrow('z9').last_sent_at, null);
     assert.ok(/partly set/.test(c3.zonesView().find((z) => z.id === 'z9').status));
     assert.strictEqual(c3.zonesView().find((z) => z.id === 'z9').statusWhy.key, 'partly');
     assert.ok(!/Changed at the thermostat/.test(c3.zonesView().find((z) => z.id === 'z9').status));
+    const step = async () => { t.t += 61000; c3.tick(); await c3.settle(); };
+    for (let i = 0; i < 60; i += 1) await step();
+    assert.deepStrictEqual(sent2, ['A:21'], 'a reachable thermostat gets a target once');
+    assert.strictEqual(c3.zonesView().find((z) => z.id === 'z9').statusWhy.key, 'partly');
+    state.A = [19, true]; pub();
+    await step();
+    assert.deepStrictEqual(sent2, ['A:21'], 'a change at the thermostat is not overwritten');
     state.B = [20, true]; pub();
-    t.t += 61000; c3.tick(); await c3.settle();
+    await step();
+    assert.deepStrictEqual(sent2, ['A:21', 'B:21']);
     assert.strictEqual(c3.zrow('z9').last_target, 21, 'full send persists');
+    // new target while partial reaches the live one; back to the last full target it is sent again
+    state.B = [21, false]; pub();
+    c3.saveSettings({ mode: 'eco' }); await c3.settle(); await step();
+    assert.deepStrictEqual(sent2.slice(2), ['A:18']);
+    c3.saveSettings({ mode: 'comfort' }); await c3.settle(); await step();
+    assert.deepStrictEqual(sent2.slice(2), ['A:18', 'A:21']);
+    // the unreachable thermostat leaves the zone: the zone completes without another command
+    c3.zoneApi().save({ ...c3.validateZone({ name: 'Two', setpointEntityIds: [ea], switchPoints: [{ at: '06:00', level: 'comfort' }, { at: '22:00', level: 'eco' }] }), id: 'z9' });
+    await c3.settle(); await step();
+    assert.strictEqual(sent2.length, 4);
+    assert.strictEqual(c3.zonesView().find((z) => z.id === 'z9').statusWhy.key, 'set');
   }
 
   // no false 'zone unavailable' alert before the first HCU snapshot; a real outage after ready() still alerts

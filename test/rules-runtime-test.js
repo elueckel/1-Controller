@@ -478,6 +478,60 @@ const daily = (c, extra = {}, actions) => c.mk({
   c.registry.sync('ecowitt', eco(26)); await c.eval_();
   assert.strictEqual(c.fetched.length, 2, 'control: release then a real crossing pushes again');
 
+  // 31: an edit, switch-off or delete during a wait stops the sequence; a scene run of an untouched switched-off rule goes on
+  {
+    const gate = () => { let open; const p = new Promise((r) => { open = r; }); return { p, open }; };
+    for (const [name, touch] of [
+      ['off', (k, r) => k.store.setEnabled(r.id, false)],
+      ['delete', (k, r) => k.store.delete(r.id)],
+      ['save', (k, r) => k.store.save({ ...k.store.get(r.id), note: 'x' })],
+      ['control', () => {}],
+    ]) {
+      const k = setup(at(6, 29, 50));
+      const g = gate();
+      k.rt.sleep = () => g.p;
+      const r = daily(k, {}, [{ type: 'switch', entityId: k.id('LAMP', 'on'), on: true }, { type: 'wait', delayS: 60 }, { type: 'lock', entityId: k.id('LOCK', 'lockState'), targetLockState: 'UNLOCKED' }]);
+      await k.rt.ready();
+      k.clock.t = at(6, 30, 10);
+      const run = k.rt.evaluateAll();
+      await tick();
+      assert.deepStrictEqual(k.calls.map((x) => x.deviceId), ['LAMP'], name);
+      touch(k, r);
+      g.open();
+      await run;
+      assert.deepStrictEqual(k.calls.map((x) => x.deviceId), name === 'control' ? ['LAMP', 'LOCK'] : ['LAMP'], name);
+      assert.strictEqual(k.log().some((l) => l.message === 'Ablauf abgebrochen: Regel geändert, ausgeschaltet oder gelöscht'), name !== 'control', name);
+      assert.deepStrictEqual(getSetting(k.db, 'rules.running', {}), {}, name);
+    }
+    let k = setup(at(12, 0));
+    let g = gate();
+    k.rt.sleep = () => g.p;
+    const sw = (on) => ({ type: 'switch', entityId: k.id('LAMP', 'on'), on });
+    const scene = k.mk({ name: 'Szene', enabled: false, triggers: [{ type: 'manual' }], branches: [{ conditions: [], actions: [sw(true), { type: 'wait', delayS: 60 }, sw(false)] }] });
+    await k.rt.ready();
+    const { done } = k.rt.runNow(scene.id, { source: 'scene' });
+    await tick();
+    g.open();
+    await done;
+    assert.deepStrictEqual(k.calls.map((x) => x.target.value), [true, false], 'scene run of a switched-off rule');
+
+    // toggle after a wait reads the current state
+    k = setup(at(12, 0));
+    g = gate();
+    k.rt.sleep = () => g.p;
+    const item = (value) => [{ deviceId: 'T', channelIndex: 0, field: 'on', capability: 'switch', name: 'T', value }];
+    k.registry.sync('x', item(false));
+    const toggle = { type: 'switch', entityId: k.id('T', 'on'), on: 'toggle' };
+    const blink = k.mk({ name: 'Blink', triggers: [{ type: 'manual' }], branches: [{ conditions: [], actions: [toggle, { type: 'wait', delayS: 5 }, toggle] }] });
+    await k.rt.ready();
+    const run = k.rt.runNow(blink.id, {});
+    await tick();
+    k.registry.sync('x', item(true));
+    g.open();
+    await run.done;
+    assert.deepStrictEqual(k.calls.map((x) => x.target.value), [true, false], 'toggle');
+  }
+
   // fillPlaceholders: {{trigger.*}} reads the firing entity, '?' when unresolvable, other unknown keys stay literal
   const fp = { triggerEntityId: 'e1', values: { e1: 'finished', 'e1.durationMin': 42, x: 7 } };
   assert.strictEqual(fillPlaceholders('{{trigger.value}} {{ trigger.durationMin }} {{x}}', fp), 'finished 42 7');

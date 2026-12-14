@@ -558,8 +558,7 @@ const tempRule = (c, extra = {}, trigExtra = {}) => mkRule(c, { type: 'event', e
     assert.ok(c.rows('fired', rule.id).some((x) => x.message.includes('2 von 3')));
   }
   {
-    // no condition re-check after a delay; disabling mid-sequence does not stop it
-    // owner decision O1: pinned as current behaviour (not an endorsement)
+    // no condition re-check after a delay (pinned as current behaviour, not an endorsement); disabling mid-sequence stops it
     for (const how of ['condition changes', 'rule disabled']) {
       const g = gated();
       const c = setup(at(6, 29, 50), undefined, { sleep: g.sleep });
@@ -574,7 +573,7 @@ const tempRule = (c, extra = {}, trigExtra = {}) => mkRule(c, { type: 'event', e
       else c.store.setEnabled(rule.id, false);
       await g.release();
       await p;
-      assert.deepStrictEqual(c.calls.map((x) => x.target.value), [true, false], `${how}: the remaining action is still sent`);
+      assert.deepStrictEqual(c.calls.map((x) => x.target.value), how === 'rule disabled' ? [true] : [true, false], how);
     }
   }
   {

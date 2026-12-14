@@ -2,6 +2,13 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
+## [0.2.66] - 2026-12-14
+
+### Behoben
+- Regeln: Wird eine Regel während einer Wartezeit ausgeschaltet, geändert oder gelöscht, laufen ihre restlichen Schritte nicht mehr weiter (vorher bis zu 24 Stunden später, auch ein Entsperren). Szenen-Tasten, die eine ausgeschaltete Regel starten, laufen weiter. „Umschalten“ nach einer Wartezeit richtet sich nach dem aktuellen Zustand.
+- Heizung: Ist in einer Zone ein Thermostat nicht erreichbar, bekommen die anderen den Sollwert nur noch einmal statt bei jedem Durchlauf; der fehlende bekommt ihn, sobald er wieder erreichbar ist. Eine Änderung am Thermostat wird dabei nicht mehr überschrieben.
+- Shelly: Zwei schnell hintereinander gesendete Befehle an ein Gerät laufen in der richtigen Reihenfolge (im Modulbetrieb waren sie vertauscht), und die Nachkontrolle des ersten Befehls schaltet den zweiten nicht mehr zurück (beide Betriebsarten). Nicht an echten Geräten geprüft.
+
 ## [0.2.65] - 2026-12-14
 
 ### Behoben

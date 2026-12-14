@@ -118,7 +118,7 @@ Mit **Weiteren Fall hinzufügen (WENN / SONST)** baust du Unterfälle. Der erste
 | Schloss | siehe Schritt 8, bitte zuerst lesen |
 | Nachricht, Push-Nachricht, E-Mail | siehe Schritt 7 |
 
-Jeder Schritt kann eine **Verzögerung vor diesem Schritt (Sekunden)** haben, höchstens einen Tag. Startet das Plugin mitten in einem solchen Ablauf neu, wird der Rest nicht nachgeholt. Das „wieder ausschalten“ dagegen bleibt erhalten.
+Jeder Schritt kann eine **Verzögerung vor diesem Schritt (Sekunden)** haben, höchstens einen Tag. Startet das Plugin mitten in einem solchen Ablauf neu, wird der Rest nicht nachgeholt. Das „wieder ausschalten“ dagegen bleibt erhalten. Schaltest du die Regel währenddessen aus, änderst oder löschst du sie, laufen die restlichen Schritte nicht mehr.
 
 ## 6. Szenen, Schnellautomatisierung und Vorlagen
 

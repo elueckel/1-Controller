@@ -628,6 +628,34 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
       assert.strictEqual(peak, 4, `peak ${peak}`);
       assert.ok(urls.indexOf('d11/settings') < 12, `the command overtook waiting polls (FIFO would be 12): ${urls.indexOf('d11/settings')}`);
     }
+
+    // ---- 12. two commands queued behind a poll keep their order, the older one is never resent over the newer ----
+    {
+      let out = false;
+      let open;
+      const held = new Promise((r) => { open = r; });
+      const writes = [];
+      let statusReads = 0;
+      const one = {};
+      start({
+        ...api, log() {}, publish() {}, status() {}, onCommand: (f) => { one.command = f; },
+        settings: () => ({ devices: [{ id: 'o', name: 'O', host: 'o', port: 80, kind: 'switch', channels: 1, enabled: true, room: '', password: '' }], pollMs: 3600000 }),
+        http: async (req) => {
+          const { method, params } = JSON.parse(req.body);
+          let result = { auto_on: false, auto_off: false };
+          if (method === 'Switch.Set') { writes.push(params.on); out = params.on; result = {}; }
+          if (method === 'Switch.GetStatus') { if (!statusReads++) await held; result = { output: out }; }
+          return { status: 200, headers: {}, body: JSON.stringify({ result }) };
+        },
+      });
+      await waitFor(() => statusReads === 1, 'start poll on the wire');
+      const cmd = (value) => one.command({ capability: 'switch', deviceId: 'o', channelIndex: 0, target: { value } });
+      const both = Promise.all([cmd(true), cmd(false)]);
+      open();
+      await both;
+      assert.deepStrictEqual(writes, [true, false]);
+      assert.strictEqual(out, false);
+    }
     modules.stopAll();
     await Promise.all(fakes.map((f) => f.close()));
     console.log('modules-shelly: ok');

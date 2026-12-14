@@ -227,6 +227,14 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
     g2[flag] = false;
   }
   g2.writes.length = 0;
+  // two quick commands (bypassing the Arbiter): the older one's read-back must not resend over the newer
+  g2.delayMs = 30;
+  await Promise.all([shelly.send(sw1, { value: true }), shelly.send(sw1, { value: false })]);
+  g2.delayMs = 0;
+  assert.deepStrictEqual(g2.writes.map((w) => w.params.on), [true, false]);
+  await shelly.pollDevice('sw');
+  assert.strictEqual(st(sw1).value, false);
+  g2.writes.length = 0;
   shelly.delete('sw');
   shelly.save({ id: 'cv', name: 'Cover', host: h2, kind: 'cover', password: PW });
   await shelly.pollDevice('cv');
