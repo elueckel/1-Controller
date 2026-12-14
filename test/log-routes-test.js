@@ -62,7 +62,7 @@ const i18n = require('../lib/core/i18n');
     d2.prepare("INSERT INTO command_log (id, entity_id, source, priority, target, status, reason, created_at) VALUES ('x', 'e', 'manual', 1, '{}', 'manual', 'changed at the device', ?)").run(Date.now());
     const row = require('../lib/web/logQuery').queryLog(d2, {}).rows.find((r) => r.src === 'command');
     assert.strictEqual(row.code, 'reason.device');
-    for (const k of ['device', 'admin', 'chat']) assert.notStrictEqual(i18n.t('de', `log.code.reason.${k}`), i18n.t('en', `log.code.reason.${k}`));
+    for (const k of ['device', 'admin', 'chat', 'app']) assert.notStrictEqual(i18n.t('de', `log.code.reason.${k}`), i18n.t('en', `log.code.reason.${k}`));
     assert.strictEqual(i18n.t('en', 'log.code.reason.device'), 'Changed at the device');
   }
   // query and filter

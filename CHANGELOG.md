@@ -6,6 +6,7 @@ Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was fe
 
 ### Geändert
 - Börsenpreis-Abruf: Der Controller meldet sich beim Preisdienst jetzt als `1-Controller`.
+- Protokoll: Befehlszeilen stehen jetzt in Klartext da, mit Gerätename, was passiert ist und von wem (Regelname, Person, Verwaltung, Gerät). Schaltungen durch Regeln und Szenen heißen nicht mehr „In der Verwaltung geschaltet“. Bedingungen ohne Bezeichnung zeigen in neuen Regel-Einträgen den Gerätenamen statt der internen Kennung.
 
 ## [0.2.67] - 2026-12-14
 

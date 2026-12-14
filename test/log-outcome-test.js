@@ -5,7 +5,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const i18n = require('../lib/core/i18n');
 (async () => {
-  const { outcomeOf, outcomeTitle, GLYPH } = await import('../lib/web/admin-static/log-outcome.mjs');
+  const { commandLine, outcomeOf, outcomeTitle, GLYPH } = await import('../lib/web/admin-static/log-outcome.mjs');
   const row = (n, m, detail, verdict = 'fired') => ({ verdict, title: `Ausgeführt, ${n} von ${m} Aktionen`, detail });
   const t = (k) => ({ 'log.outcome.partial': 'Teilweise', 'log.outcome.failed': 'Fehlgeschlagen' })[k];
   assert.strictEqual(outcomeOf(row(2, 2, 'Auslöser: Zeit 06:00 · Licht → ein [A: acked; B: echoed] · Meldung: hi · Bedingungen: x')), 'ok');
@@ -27,5 +27,29 @@ const i18n = require('../lib/core/i18n');
   const cat = { de: i18n.readModuleJson('i18n-de.mjs'), en: i18n.readModuleJson('i18n-en.mjs') };
   for (const k of ['ok', 'partial', 'failed']) { assert.ok(cat.de[`log.outcome.${k}`] && cat.en[`log.outcome.${k}`]); assert.notStrictEqual(cat.de[`log.outcome.${k}`], cat.en[`log.outcome.${k}`]); }
   assert.ok(fs.readFileSync(path.join(__dirname, '../lib/web/admin-static/admin.css'), 'utf8').includes('.outcome.partial'));
+  // command rows: plain text with device and source
+  const KNOWN = new Set(['log.cmd.echoed', 'log.cmd.skipped', 'log.by', 'log.by.rule', 'log.by.device', 'log.by.chat', 'log.by.app', 'log.by.admin', 'source.rule', 'source.lighting', 'source.manual', 'cmd.hint.scene']);
+  const ct = (k, p) => (KNOWN.has(k) ? k + JSON.stringify(p || {}) : k);
+  const cmd = (o) => commandLine({ src: 'command', verdict: 'echoed', entityId: 'u1', entityName: 'Flurlicht', ...o }, ct);
+  const who = (w) => `log.by${JSON.stringify({ who: w })}`;
+  const ruled = cmd({ source: 'rule', actor: 'r-uuid', ruleName: 'Abend', code: 'reason.admin', title: 'set in admin' });
+  assert.strictEqual(ruled.main, 'log.cmd.echoed{"device":"Flurlicht"}');
+  assert.deepStrictEqual(ruled.sub, [who('log.by.rule{"name":"Abend"}')]);
+  assert.deepStrictEqual(cmd({ source: 'rule', actor: 'r-uuid', title: '' }).sub, [who('source.rule{}')]);
+  assert.deepStrictEqual(cmd({ source: 'manual', actor: 'device', code: 'reason.device', title: 'changed at the device', hint: { kind: 'scene', name: 'S' } }).sub,
+    [who('log.by.device{"name":"device"}'), 'cmd.hint.scene{"name":"S"}']);
+  for (const [actor, code, k] of [['Anna (chat)', 'reason.chat', 'chat'], ['Anna', 'reason.app', 'app'], ['Anna', 'reason.admin', 'admin']]) {
+    assert.deepStrictEqual(cmd({ source: 'manual', actor, code, title: 'x' }).sub, [who(`log.by.${k}{"name":"Anna"}`)]);
+  }
+  assert.deepStrictEqual(cmd({ source: 'lighting', actor: 'lighting:a1', title: 'dark' }).sub, [who('source.lighting{}'), 'dark']);
+  assert.deepStrictEqual(cmd({ source: 'manual', actor: 'Anna', verdict: 'skipped', title: 'skipped: why' }).sub, [who('source.manual{} (Anna)'), 'skipped: why']);
+  assert.strictEqual(cmd({ entityName: undefined }).main, 'log.cmd.echoed{"device":"u1"}');
+  assert.strictEqual(cmd({ verdict: 'odd' }).main, 'Flurlicht: odd');
+  assert.ok(src.includes('commandLine(r, t)'));
+  const statuses = ['pending', 'acked', 'echoed', 'failed', 'manual', 'skipped', 'superseded', 'unconfirmed'].map((s) => `log.cmd.${s}`);
+  for (const k of [...statuses, 'log.by', 'log.by.rule', 'log.by.app', 'log.by.chat', 'log.by.admin', 'log.by.device', 'log.code.reason.app']) {
+    assert.ok(cat.de[k] && cat.en[k] && cat.de[k] !== cat.en[k], k);
+    if (statuses.includes(k)) assert.ok(cat.de[k].includes('{device}') && cat.en[k].includes('{device}'), k);
+  }
   console.log('log-outcome-test: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

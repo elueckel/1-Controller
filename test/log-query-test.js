@@ -150,4 +150,22 @@ assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM command_log').get().n, bef
 assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM ai_audit').get().n, before.a);
 assert.strictEqual(db.prepare('SELECT COUNT(*) n FROM rule_log').get().n + db.prepare('SELECT COUNT(*) n FROM events').get().n, 0);
 
+// command rows carry device and rule names, never the target
+{
+  const d2 = openDb(':memory:');
+  const en = d2.prepare("INSERT INTO entities (id, connector, device_id, channel_index, field, capability, name, alias, created_at, updated_at) VALUES (?,'hm',?,1,'on','switch',?,?,0,0)");
+  en.run('u1', 'd1', 'HmIP-DLD', 'Haustür'); en.run('u2', 'd2', 'Flurlicht', null);
+  d2.prepare("INSERT INTO rules (id, name, schema_version, json, created_at, updated_at) VALUES ('r9','Abendlicht',1,'{}',0,0)").run();
+  const c = d2.prepare('INSERT INTO command_log (id, entity_id, source, actor, priority, target, status, reason, created_at) VALUES (?,?,?,?,50,?,?,?,?)');
+  c.run('a', 'u2', 'rule', 'r9', '{"value":true}', 'echoed', '', 3);
+  c.run('b', 'u1', 'manual', 'Anna', '{"value":"UNLOCKED","pin":"fakepin-777"}', 'acked', 'set in app', 2);
+  c.run('c', 'u2', 'rule', 'gone', '{"value":true}', 'acked', 'x', 1);
+  const rows = queryLog(d2, {}, { tz, now: 0 }).rows;
+  assert.deepStrictEqual(rows.map((x) => [x.entityName, x.ruleName]), [['Flurlicht', 'Abendlicht'], ['Haustür', undefined], ['Flurlicht', undefined]]);
+  assert.deepStrictEqual([rows[0].title, rows[0].verdict, rows[1].code], ['', 'echoed', 'reason.app']);
+  assert.strictEqual(queryLog(d2, { q: 'haustür' }, { tz, now: 0 }).total, 1);
+  assert.ok(toCsv(rows).split('\r\n')[0].includes(';entityName;'));
+  assert.ok(!JSON.stringify(rows).includes('fakepin') && !toCsv(rows).includes('fakepin'), 'no command target');
+}
+
 console.log('log-query-test: ok');

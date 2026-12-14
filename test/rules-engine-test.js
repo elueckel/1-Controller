@@ -1088,6 +1088,10 @@ assert.strictEqual(hv(26), true, 'feuert erneut');
   assert.ok(cut.length <= 160 && /; \+\d+$/.test(cut), cut);
   const big = conditionSummary([{ verdict: 'DENIED', brief: 'x'.repeat(300) }], false);
   assert.ok(big.length <= 160 && big.endsWith('…'));
+  // unlabelled device condition: name instead of the entity id, `.attr` kept, unknown id falls back to the key
+  const named = evalConditionList([{ kind: 'device', entityId: 'u-1', attr: 'level', op: '<', value: 10 }, { kind: 'device', entityId: 'u-2', op: '<', value: 10 }],
+    { ...bc, values: { 'u-1.level': 3, 'u-2': 3 }, nameOf: (id) => (id === 'u-1' ? 'Flurlicht' : null) }, '');
+  assert.deepStrictEqual(named.trace.map((t) => t.brief.split(':')[0]), ['Flurlicht.level', 'u-2']);
 }
 
 console.log('rules-engine-test: alle Pruefungen bestanden');

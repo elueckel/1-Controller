@@ -142,7 +142,7 @@ Boundaries (numbered for reference in `flows.md`):
 ## System log (`/log`)
 
 - The `events` table (`lib/core/events.js`) holds system rows: structured `code` + non-secret `params` (translated in the browser from `log.code.<code>`, English `text` as fallback) written by `log(text, level, {code, params})` in `index.js` (hcu.connected, hcu.lost, backup.failed, smb.failed, restore.applied, climate.status, log.cleared) plus every warn/err log line. Identical rows within 60 s are stored once. Callers must never pass secrets.
-- `lib/web/logQuery.js` merges `rule_log`, `command_log`, `events` and `ai_audit` read-only into one ordered, paged list; `lib/web/logRoutes.js` serves the page, query, export and clear (admin port only). Clear touches `rule_log` and `events`; `command_log` and `ai_audit` are the lock/AI audit trail and stay. Retention is `rules.logRetentionDays`, applied to `rule_log`, `events` and `command_log` (Arbiter `logKeepDays`).
+- `lib/web/logQuery.js` merges `rule_log`, `command_log`, `events` and `ai_audit` read-only into one ordered, paged list (command rows carry the device and rule names, never the command target); `lib/web/logRoutes.js` serves the page, query, export and clear (admin port only). Clear touches `rule_log` and `events`; `command_log` and `ai_audit` are the lock/AI audit trail and stay. Retention is `rules.logRetentionDays`, applied to `rule_log`, `events` and `command_log` (Arbiter `logKeepDays`).
 
 ## Alerts centre (Home)
 
