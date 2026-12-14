@@ -96,7 +96,7 @@ assert.ok(!/<script|href=|\bon\w+=/i.test(LOGO_SVG), 'svg is inert');
   const docker = read('Dockerfile');
   assert.ok(/ENTRYPOINT .*de\.lueckel\.advanced-controller/.test(docker) && docker.includes('"pluginId":"de.lueckel.advanced-controller"'));
   const build = read('build.sh');
-  assert.ok(build.includes('PLUGIN_ID="de.lueckel.advanced-controller"') && build.includes('IMAGE="advanced-controller"') && build.includes('OUTPUT="AdvancedController_${VERSION}.tar.gz"'));
+  assert.ok(build.includes('PLUGIN_ID="de.lueckel.advanced-controller"') && build.includes('IMAGE="advanced-controller"') && build.includes('OUTPUT="1-Controller_${VERSION}.tar.gz"'));
   assert.ok(read('lib/core/backup.js').includes("'advanced-controller-backup'"));
   delete process.env.PLUGIN_ID;
   const { metadata } = require('../generate-metadata');

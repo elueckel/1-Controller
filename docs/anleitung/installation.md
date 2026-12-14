@@ -7,17 +7,16 @@ Du lädst das Plugin als Paketdatei auf deine HCU. Danach öffnest du die Verwal
 > **Bitte beachten:** Die Installation ist noch nicht auf echter Hardware vollständig geprüft. Sichere vorher die Konfiguration deiner HCU. Wenn etwas seltsam aussieht, brich ab und entferne das Plugin wieder.
 
 **Dauer:** TODO (prüfen)
-**Du brauchst:** eine HCU, einen Computer im selben Heimnetz und die Paketdatei `AdvancedController_<Version>.tar.gz`
+**Du brauchst:** eine HCU, einen Computer im selben Heimnetz und die Paketdatei `1-Controller_<Version>.tar.gz`
 
 ---
 
 ## 1. Paketdatei besorgen
 
-Die Paketdatei bekommst du von der Person, die das Plugin pflegt.
+Die Paketdatei findest du auf GitHub unter [Releases](https://github.com/elueckel/1-Controller/releases). Solange das Projekt privat ist, bekommst du sie von der Person, die das Plugin pflegt.
 
 Wer selbst baut: Das Skript `build.sh` erzeugt die Datei. Dafür braucht es Node, Docker und einen GitHub-Zugang zu einem privaten Baustein.
 
-> TODO (prüfen): Wo du eine fertige Paketdatei herunterladen kannst.
 
 ## 2. Alte Plugins prüfen
 

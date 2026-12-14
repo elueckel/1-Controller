@@ -1,6 +1,6 @@
 # 1 Controller: technical overview
 
-Formerly "Advanced Controller". Plugin id, image, tarball and database file names stay unchanged (`advanced-controller`).
+The name is "1 Controller"; the package file is `1-Controller_<version>.tar.gz`. The technical ids (plugin id, image, database and backup file names) stay `advanced-controller`, so an update keeps its data.
 
 Homematic IP is a trademark of eQ-3 AG; this project is not affiliated with eQ-3.
 
@@ -222,7 +222,7 @@ Starts a fake HCU and the plugin with a temp data folder, runs the checks, then 
 
 ## Build and packaging
 
-- `./build.sh`: runs `npm test`, generates the plugin metadata (`generate-metadata.js`: version from `package.json`, `hcuMinVersion` 1.4.7, **scope `LOCAL`**), writes `LICENSE` from homematic-tools, builds a `linux/arm64` image with `docker buildx --provenance=false`, saves `AdvancedController_<version>.tar.gz`. Needs `docker buildx` and `gh` (a GitHub token is passed to the build as a BuildKit secret because `homematic-tools` is a private git dependency).
+- `./build.sh`: runs `npm test`, generates the plugin metadata (`generate-metadata.js`: version from `package.json`, `hcuMinVersion` 1.4.7, **scope `LOCAL`**), writes `LICENSE` from homematic-tools, builds a `linux/arm64` image with `docker buildx --provenance=false`, saves `1-Controller_<version>.tar.gz`. Needs `docker buildx` and `gh` (a GitHub token is passed to the build as a BuildKit secret because `homematic-tools` is a private git dependency).
 - `Dockerfile`: base image `ghcr.io/homematicip/alpine-node-simple:0.0.1` (Node 22.15; a plain `node:*` image was rejected by the HCU in an earlier project), `apk add git samba-client` (`smbclient` for the optional SMB backup copy), `npm install --omit=dev`, exposes 8820, 8821 and 9821, `ENTRYPOINT node index.js de.lueckel.advanced-controller host.containers.internal /TOKEN`.
 - `./build.sh --check`: after the build, runs the image without `/TOKEN` and asserts that `/health` answers on both ports, the container stays up for 5 s, and prints the HTTP status of `/` on both ports. **It has never been run**, and neither has the build itself in this project.
 - Upload the tar.gz in HCUweb under Plugins.

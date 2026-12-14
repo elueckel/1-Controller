@@ -1,4 +1,4 @@
-# CLAUDE.md - Advanced Controller (Homematic IP HCU plugin)
+# CLAUDE.md - 1 Controller (Homematic IP HCU plugin)
 
 Agent operating instructions. Derived from `docs/`; if code and these files disagree, the code wins and the doc gets fixed. Read `docs/architecture.md` first, then the doc for the area you touch. Existing context: `README.md`, `INSTALL-CHECKLIST.md`, `UNIFIED_MODULE_DESIGN.md`. Not a git repo: there is no history to fall back on, so make small, reversible edits and keep copies of anything you replace wholesale.
 

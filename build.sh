@@ -13,7 +13,7 @@ PLUGIN_ID="de.lueckel.advanced-controller"
 IMAGE="advanced-controller"
 ADMIN_PORT=8820
 USER_PORT=8821
-OUTPUT="AdvancedController_${VERSION}.tar.gz"
+OUTPUT="1-Controller_${VERSION}.tar.gz"
 BUILD_DATE="$(date -u +%Y-%m-%d)"
 
 echo "==> Tests"
