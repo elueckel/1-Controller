@@ -54,6 +54,7 @@ Beide Wege sind noch nicht auf echter Hardware vollständig geprüft.
 **Gut zu wissen:**
 - Gäste kommen von außen nicht hinein.
 - Türen lassen sich von außen nur mit Face ID öffnen.
+- Führt eine Regel über einen gespeicherten Wert dazu, dass eine Tür aufgeht, kann der Assistent von außen diesen Wert nicht setzen und die Regeln, die ihn schreiben, nicht ausführen, einschalten oder überspringen. Zeitpläne, die diese Regeln benutzen, siehst du außen nicht. Zu Hause ändert sich nichts.
 
 ## 4. Siri von unterwegs (freiwillig)
 

@@ -2,6 +2,11 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
+## [0.2.67] - 2026-12-14
+
+### Behoben
+- Module: Stürzt ein Modul ab oder wird es neu gestartet, werden seine noch laufenden Anfragen an Geräte sofort abgebrochen. Vorher belegten sie bis zu 15 Sekunden lang die vier Anfrageplätze des Moduls, sodass die ersten Abfragen nach dem Neustart abgelehnt und Shelly-Geräte kurz als nicht erreichbar gemeldet wurden. Weiterhin höchstens vier Anfragen je Modul; nichts wird doppelt gesendet. Nicht an echten Geräten geprüft.
+
 ## [0.2.66] - 2026-12-14
 
 ### Behoben

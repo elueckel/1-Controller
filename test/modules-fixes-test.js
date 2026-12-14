@@ -264,6 +264,42 @@ const withChild = (inst) => { const c = fakeChild(); inst.child = c; return c; }
       assert.match(reply(1).error, /deadline|closed/);
       for (const r of held) r.destroy();
 
+      // a dead or stopped child takes its requests with it: the next child gets all four slots
+      const dinst = addInst(mkHost(), mk('dying'), { host: '127.0.0.1', port: 1, httpPort: port });
+      const d1 = withChild(dinst);
+      const n0 = held.length;
+      const hold = (rid) => dinst._httpReq({ type: 'http', rid, req: { method: 'GET', host: '127.0.0.1', port, path: '/hold', timeoutMs: 10000 } });
+      for (let i = 1; i <= 4; i++) hold(i);
+      await waitFor(() => held.length === n0 + 4, 'four requests on the wire', 2000);
+      assert.strictEqual(dinst.httpActive, 4);
+      dinst._exited(d1, null, 'SIGKILL');
+      const d2 = withChild(dinst);
+      await waitFor(() => dinst.httpActive === 0, 'slots freed with the dead child', 500);
+      for (let i = 11; i <= 14; i++) hold(i);
+      await waitFor(() => held.length === n0 + 8, 'four requests of the new child on the wire', 2000);
+      assert.ok(!d2.posted.some((m) => m.code === 'ELIMIT'), 'the new child gets all four slots');
+      assert.ok(!d2.posted.some((m) => m.type === 'res' && m.rid <= 4), 'the new child hears nothing of the old requests');
+      await hold(20);
+      assert.strictEqual(d2.posted.find((m) => m.rid === 20).code, 'ELIMIT', 'still four per module');
+      dinst._detach();
+      await waitFor(() => dinst.httpActive === 0, 'a stop frees the slots too', 500);
+
+      // a stop while the name is still resolving sends nothing
+      let release;
+      const s = addInst(mkHost({ lookup: () => new Promise((r) => { release = () => r({ address: '127.0.0.1' }); }) }), mk('resolving'), { host: '127.0.0.1', port: 1, httpPort: port });
+      const s1 = withChild(s);
+      const n1 = held.length;
+      s._httpReq({ type: 'http', rid: 1, req: { method: 'GET', host: '127.0.0.1', port, path: '/hold' } });
+      await sleep(20);
+      s._detach();
+      const s2 = withChild(s);
+      release();
+      await sleep(30);
+      assert.strictEqual(held.length, n1, 'nothing is sent for a child that is gone');
+      assert.strictEqual(s.httpActive, 0);
+      assert.strictEqual(s.violations, 0);
+      assert.deepStrictEqual([s1.posted.length, s2.posted.length], [0, 0]);
+
       // byte budget: the answers count
       const b = mkHost({ timings: { httpBytesPerMin: 1500 } });
       const binst = addInst(b, mk('budget'), { host: '127.0.0.1', port: 1, httpPort: port });

@@ -82,6 +82,12 @@ Zum Stoppen den Haken entfernen und wieder speichern.
 
 ## Häufige Fragen
 
+<details><summary><b>Die Zone zeigt „teilweise“ oder nur einen Teil der Thermostate</b></summary>
+
+Ein Thermostat der Zone ist nicht erreichbar (zum Beispiel leere Batterie). Die anderen bekommen den Sollwert einmal, der fehlende bekommt ihn, sobald er wieder erreichbar ist.
+
+</details>
+
 <details><summary><b>Die Zone zeigt „Würde … einstellen“, aber nichts passiert</b></summary>
 
 Die Heizung ist noch im Testmodus. Siehe Schritt 4.

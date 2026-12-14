@@ -120,7 +120,7 @@ DS18B20 am Sensor Add-on eines Schalters oder Eingangsgeräts Gen2+: je Fühler 
 ### Rückmeldung: wie schnell ist der Controller?
 
 - **Abfrage:** alle 10 Sekunden jedes eingebundene Gerät. Antwortet es dreimal nicht, wird seltener gefragt (1 Minute, dann länger, höchstens 10 Minuten).
-- **Nach einem Befehl:** Der Controller liest sofort nach. Zeigt ein Ausgang noch den alten Zustand, sendet er **einmal** erneut; bleibt er unverändert, gilt der Befehl als fehlgeschlagen. Rollläden werden nie wiederholt; während der Fahrt wird alle 2 Sekunden gelesen (höchstens 90 Sekunden).
+- **Nach einem Befehl:** Der Controller liest sofort nach. Zeigt ein Ausgang noch den alten Zustand, sendet er **einmal** erneut; bleibt er unverändert, gilt der Befehl als fehlgeschlagen. Ist am Ausgang in der Shelly-App **Auto Off** oder **Auto On** eingestellt (Impuls für Tor oder Garage), sendet er nie erneut und meldet keinen Fehler; der Befehl kann dann als unbestätigt erscheinen. Rollläden werden nie wiederholt; während der Fahrt wird alle 2 Sekunden gelesen (höchstens 90 Sekunden).
 - **Webhooks** (nur nach dem Einrichten): Schalten am Ausgang oder an einem Schalter-Eingang löst sofort ein Auslesen aus, der Zustand selbst kommt nie aus der Meldung. Nur der Tastendruck wird direkt geglaubt. Der Controller legt nur Webhooks mit dem Namen `advctl-…` an (2 je Ausgang, 2 je Eingang, am Gerät passen 20) und fasst fremde nicht an. Er ändert keine anderen Einstellungen am Shelly.
 
 ### Wo nutzbar
