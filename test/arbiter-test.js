@@ -314,5 +314,50 @@ const status = (a, id) => a.history({ entityId: id })[0].status;
   r = await c.arbiter.command({ entityId: lamp, value: true, source: 'manager' });
   assert.deepStrictEqual([r.status, c.calls.length], ['skipped', before]);
 
+  // effect/gradient: only Hue colour lamps, only from rule/scene, only the known shape
+  c = setup();
+  c.registry.sync('hue', [{ deviceId: 'L-FX', channelIndex: 0, field: 'light', capability: 'colour', name: 'FX', value: 0.5, attrs: { colorSupported: true }, available: true }]);
+  const fx = c.id('L-FX');
+  const effect = { name: 'sparkle', xy: [0.4, 0.4], mirek: 300, speed: 0.5 };
+  const gradient = { points: [[0.1, 0.2], [0.3, 0.4]], mode: 'interpolated_palette' };
+  const hmColour = c.registry.list().find((e) => e.connector === 'hm' && e.capability === 'colour') || c.registry.list().find((e) => e.connector === 'hm' && e.capability === 'dimmer');
+  const sentBefore = c.calls.length;
+  for (const bad of [
+    { entityId: hmColour.id, effect }, { source: 'manual', effect }, { source: 'ai', effect },
+    { effect: { name: 'Sparkle!' } }, { effect: { ...effect, extra: 1 } }, { effect: { name: 'sparkle', xy: [2, 0] } },
+    { gradient: { points: [[0.1, 0.1]] } }, { gradient: { points: Array(6).fill([0.1, 0.1]) } }, { gradient: { ...gradient, mode: 'Bad Mode' } },
+  ]) await assert.rejects(c.arbiter.command({ entityId: fx, value: 1, source: 'rule', ...bad }), (e) => e instanceof ArbiterError && e.httpStatus === 400, JSON.stringify(bad));
+  assert.strictEqual(c.calls.length, sentBefore);
+  await c.arbiter.command({ entityId: fx, value: 1, source: 'rule', effect, gradient });
+  assert.deepStrictEqual([c.calls.at(-1).target.effect, c.calls.at(-1).target.gradient], [effect, gradient]);
+
+  // stop (Shelly shutters only): supersedes the running move, ends 'acked' and is never unconfirmed
+  c = setup();
+  c.registry.sync('shelly', [{ deviceId: 'RO', channelIndex: 0, field: 'shutterLevel', capability: 'shutter', name: 'Blind', value: 0, attrs: {}, available: true },
+    { deviceId: 'SW', channelIndex: 0, field: 'output', capability: 'switch', name: 'Plug', value: false }]);
+  const ro = c.id('RO');
+  const move = await c.arbiter.command({ entityId: ro, value: 1, source: 'rule' });
+  c.ctl.fail = true;
+  r = await c.arbiter.command({ entityId: ro, stop: true });
+  assert.strictEqual(r.status, 'failed');
+  assert.strictEqual(c.arbiter.history({ entityId: ro }).find((x) => x.correlationId === move.correlationId).status, 'acked', 'a failed stop supersedes nothing');
+  assert.strictEqual(c.arbiter.getLease(ro), null);
+  c.ctl.fail = false;
+  r = await c.arbiter.command({ entityId: ro, stop: true });
+  assert.strictEqual(r.status, 'acked');
+  assert.deepStrictEqual(c.calls.at(-1).target, { stop: true });
+  assert.strictEqual(c.arbiter.getLease(ro).source, 'manual', 'a human stop takes the hold');
+  c.registry.sync('shelly', [{ deviceId: 'RO', channelIndex: 0, field: 'shutterLevel', capability: 'shutter', name: 'Blind', value: 0.4, attrs: {}, available: true }]);
+  c.clock.t += 200000;
+  c.arbiter.sweep();
+  const of = (cid) => c.arbiter.history({ entityId: ro }).find((x) => x.correlationId === cid).status;
+  assert.deepStrictEqual([of(move.correlationId), of(r.correlationId)], ['superseded', 'acked']);
+  assert.strictEqual(c.arbiter.pending.get(ro), undefined);
+  const sentStop = c.calls.length;
+  for (const bad of [{ entityId: c.id('SHUTTER'), stop: true }, { entityId: c.id('SW'), stop: true }, { entityId: ro, stop: 'yes' }, { entityId: ro, stop: false }, { entityId: ro, stop: true, value: 0.5 }, { entityId: ro, stop: true, tilt: 0.5 }]) {
+    await assert.rejects(c.arbiter.command(bad), ArbiterError, JSON.stringify(bad));
+  }
+  assert.strictEqual(c.calls.length, sentStop);
+
   console.log('arbiter-test: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

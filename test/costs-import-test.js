@@ -296,6 +296,49 @@ const iso = (s) => Date.parse(s) / 1000;
   r = await call('POST', I, { ...base, target: 'flow:home' });
   assert.strictEqual((await call('DELETE', `${I}/${r.o.id}`)).status, 200, 'discard an open import');
   await call('DELETE', `${I}/${id4}`, { confirm: true });
+  assert.strictEqual(energyDay('flow:pv', 20260601), null, 'undo drops the day rows of a series without a source');
+
+  // ---- flow:car: only the car sub-series and derived flows are refused; an import-only car shows up in costs.car
+  for (const t of ['flow:carPv', 'flow:carBat', 'flow:heatpump', 'flow:gridToHome']) assert.strictEqual((await call('POST', I, { ...base, target: t })).status, 400, `${t} is no import target`);
+  assert.strictEqual(costs.car('2026-06-01', '2026-06-01'), null, 'no wallbox, no import: no car');
+  r = await call('POST', I, { ...base, target: 'flow:car', interval: 'day', unit: 'kwh' });
+  const idc = r.o.id;
+  await call('POST', `${I}/${idc}/chunk`, { seq: 0, text: '01.06.2026;20' });
+  await call('POST', `${I}/${idc}/finish`);
+  await costs.run();
+  const carDay = energyDay('flow:car', 20260601);
+  assert.ok(carDay && Math.abs(carDay.wh - 20000) < 1e-6 && (carDay.q & 32) && (carDay.q & 2));
+  const carRow = costs.car('2026-06-01', '2026-06-01');
+  assert.ok(carRow.configured === false && carRow.recorded === false && carRow.kWh === 20 && carRow.eur === 6 && carRow.pooled === false && carRow.pvPct === null && carRow.partial === true && carRow.since === '2026-06-01', 'import-only car');
+  assert.strictEqual(energyDay('flow:home', 20260601), null, 'the car is never added to the home');
+  assert.ok(!costs.report('2026-06-01', '2026-06-01').flows.some((f) => f.key === 'flow:car'), 'no car in the report flows');
+  assert.strictEqual((await call('DELETE', `${I}/${idc}`, { confirm: true })).status, 200);
+  await costs.run();
+  assert.strictEqual(energyDay('flow:car', 20260601), null);
+  assert.strictEqual(costs.car('2026-06-01', '2026-06-01'), null, 'undo: no car again');
+
+  // ---- cap rule: a day value in fill mode only tops up a partly measured day up to its total
+  const capDay = async (kwh, extra = {}) => {
+    const c = (await call('POST', I, { ...base, target: `c:${plugP}`, interval: 'day', unit: 'kwh', ...extra })).o.id;
+    await call('POST', `${I}/${c}/chunk`, { seq: 0, text: `02.12.2026;${kwh}` });
+    await call('POST', `${I}/${c}/finish`);
+    await costs.run();
+    return c;
+  };
+  const m = energyDay(`c:${plugP}`, 20261202).wh;
+  assert.ok(m > 0 && m < 12000, 'a partly measured day');
+  let cid = await capDay(10);
+  const capped = energyDay(`c:${plugP}`, 20261202);
+  assert.ok(Math.abs(capped.wh - 10000) < 1, 'topped up to the day total');
+  assert.ok((capped.q & 32) && (capped.q & 2));
+  await call('DELETE', `${I}/${cid}`, { confirm: true });
+  cid = await capDay(m / 1000 - 1);
+  assert.strictEqual(energyDay(`c:${plugP}`, 20261202).wh, m, 'a total below the measurement adds nothing');
+  await call('DELETE', `${I}/${cid}`, { confirm: true });
+  cid = await capDay(10, { mode: 'prefer' });
+  assert.ok(Math.abs(energyDay(`c:${plugP}`, 20261202).wh - 10000) < 1, 'prefer: the day value as it is');
+  await call('DELETE', `${I}/${cid}`, { confirm: true });
+  await costs.run();
 
   // ---- prices: chunks, exchange tariff, estimated flag, undo
   costs.saveTariffs({ buy: [{ id: 's', name: 'Börse', from: '2026-01-01', to: null, kind: 'spot', spot: { adderNetCt: 2, vatPct: 19, fallbackCt: 33 } }], feed: [] });

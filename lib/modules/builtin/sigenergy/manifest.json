@@ -4,13 +4,13 @@
   "apiVersion": 1,
   "name": { "de": "Sigenergy Wechselrichter", "en": "Sigenergy inverter" },
   "description": {
-    "de": "Liest Netz, Photovoltaik, Batterie und Wallbox über Modbus TCP. Nur lesen: es werden nie Werte geschrieben.",
-    "en": "Reads grid, solar, battery and wallbox over Modbus TCP. Read only: no value is ever written."
+    "de": "Liest Netz, Photovoltaik, Batterie und Wallbox über Modbus TCP. Schreibt nur Start/Stopp der Wallbox, auf einen Steuerbefehl hin und nur wenn es unter /sigenergy erlaubt ist.",
+    "en": "Reads grid, solar, battery and wallbox over Modbus TCP. Writes only wallbox start/stop, on a controller command and only when allowed on /sigenergy."
   },
   "icon": "energy",
-  "reads": ["power", "mode", "alarm", "soc", "current"],
-  "writes": [],
-  "net": [{ "proto": "tcp", "host": "host", "port": "port", "guard": "modbus-read" }],
+  "reads": ["power", "mode", "alarm", "soc", "current", "switch"],
+  "writes": ["switch"],
+  "net": [{ "proto": "tcp", "host": "host", "port": "port", "guard": "sigenergy-wallbox" }],
   "settings": {
     "fields": [
       { "key": "host", "type": "host", "required": true, "label": { "de": "Adresse", "en": "Address" } },

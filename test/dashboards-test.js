@@ -93,6 +93,33 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != 
   const none = rangeData(report, { has: { pv: true, grid: false, home: false }, hasBuy: true });
   assert.deepStrictEqual([none.totals.imp, none.totals.exp, none.selfPct, none.autarkyPct, none.cost, none.saved], [null, null, null, null, null, null]);
 
+  // regression: grid charge that is not discharged yet drove the old tile negative; the sun figure ignores it
+  {
+    const mk = (rows, extra = {}) => ({ flows: ['import', 'export', 'home', 'pv', 'charge', 'discharge', 'pvToHome', 'batToHome', 'gridToBat', 'gridToHome'].map((k) => ({ key: `flow:${k}`, kWh: 0, eur: null, ...(rows[k] || {}) })), consumers: [], ...extra });
+    const has = { pv: true, grid: true, home: true };
+    const rows = { import: { kWh: 11, eur: 3.3 }, pv: { kWh: 2, eur: null }, charge: { kWh: 10 }, pvToHome: { kWh: 2, eur: 0.6 }, gridToBat: { kWh: 10, eur: 3 }, gridToHome: { kWh: 1, eur: 0.3 } };
+    let x = rangeData(mk(rows), { has, hasBuy: true });
+    assert.ok(x.saved < 0); close(x.sun, 0.6, 'sun'); assert.strictEqual(x.smart, null);
+    const dis = { ...rows, batToHome: { kWh: 5, eur: 2, batSunEur: 0.4, batGridEur: 1.6, poolGridEur: 1 } };
+    x = rangeData(mk(dis), { has, hasBuy: true, variable: true });
+    close(x.sun, 1, 'sun with the solar part of the discharge'); close(x.smart, 0.6, 'smart = batGridEur - poolGridEur');
+    // fixed price, nothing from the grid in the discharge: no smart tile; a real loss is still shown
+    assert.strictEqual(rangeData(mk({ ...rows, batToHome: { kWh: 5, eur: 2, batSunEur: 2, batGridEur: 0, poolGridEur: 0 } }), { has, hasBuy: true }).smart, null);
+    close(rangeData(mk({ ...rows, batToHome: { kWh: 5, eur: 2, batSunEur: 0, batGridEur: 2, poolGridEur: 2.2 } }), { has, hasBuy: true }).smart, -0.2, 'fixed price loss');
+    // time shift of the direct grid use adds to the battery part, and stands alone without one
+    const sh = (base, shiftEur, more = {}) => ({ ...base, gridToHome: { ...base.gridToHome, shiftEur }, ...more });
+    const opt = { has, hasBuy: true, variable: true };
+    close(rangeData(mk(sh(rows, 0.12)), opt).smart, 0.12, 'shift only');
+    close(rangeData(mk(sh(dis, 0.12)), opt).smart, 0.72, 'discharge plus shift');
+    close(rangeData(mk(sh(rows, -0.5)), opt).smart, -0.5, 'dear hours are a loss');
+    x = rangeData(mk(sh(rows, 0.05, { pvToHome: { kWh: 0, eur: null } })), opt);
+    assert.strictEqual(x.sun, null); close(x.smart, 0.05, 'no PV to home');
+    assert.strictEqual(rangeData(mk(sh(rows, 1e-15)), { has, hasBuy: true }).smart, null);
+    assert.strictEqual(rangeData(mk(sh(rows, 0.12)), { has, hasBuy: false }).smart, null);
+    const off = forUser({ configured: true, live: {}, consumers: [], rest: null, sankey: null, sun: 1, smart: 0.6 }, { money: false });
+    assert.deepStrictEqual([off.sun, off.smart], [null, null]);
+  }
+
   // chart series: curves today, bars per day / month, no ids
   const keys = (c) => [c.series.map((s) => s.key), c.strips.map((g) => g.map((s) => s.key))];
   assert.deepStrictEqual(keys(view.chart('today')), [['pv', 'home'], [['grid'], ['battery']]], 'the charge state is not recorded by choosing the sources');
@@ -113,6 +140,89 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-6, `${msg}: ${a} != 
   const bars = view.chart('7d');
   assert.deepStrictEqual(bars.series.map((s) => [s.key, s.style]), [['pv', 'bar'], ['home', 'bar'], ['import', 'bar']]);
   assert.ok(view.chart('year').series[0].points.length <= 12);
+
+  // ---- price card: today per hour, other ranges in euro
+  {
+    const sum = (points) => points.reduce((a, p) => a + p.av, 0);
+    const dayRows = f.costs.report('2026-12-04', '2026-12-04').flows;
+    const dayKWh = (key) => dayRows.find((r) => r.key === `flow:${key}`).kWh;
+    const m = view.moneyChart('today');
+    assert.deepStrictEqual([m.price.map((s) => s.key), m.energy.map((s) => s.key), m.tomorrow, m.cheapest], [['avg', 'buy', 'feed'], ['gridHome', 'gridBat', 'export'], null, null]);
+    for (const [key, flow] of [['gridHome', 'gridToHome'], ['gridBat', 'gridToBat'], ['export', 'export']]) {
+      const s = m.energy.find((x) => x.key === key);
+      assert.strictEqual(s.points.length, 12, 'one bar per hour until now');
+      assert.ok(Math.abs(sum(s.points) - dayKWh(flow)) < 0.002, `hourly ${key} adds up to the day: ${sum(s.points)} != ${dayKWh(flow)}`);
+    }
+    close(m.avgCt, 30, 'day average');
+    close(m.paidCt, 30, 'paid so far');
+    const w = view.moneyChart('7d');
+    for (const [key, flow] of [['paid', 'import'], ['earned', 'export']]) {
+      const days = f.costs.chartData(`flow:${flow}`, '2026-11-28', '2026-12-04').points;
+      assert.deepStrictEqual(w.money.find((x) => x.key === key).points.map((p) => p.av), days.map((x) => (x.kWh * x.ct) / 100), `euro per day: ${key}`);
+    }
+    close(w.avg[0].points[0].av, 30, 'average paid ct/kWh');
+    assert.ok(view.moneyChart('year').money[0].points.length <= 12);
+    assert.deepStrictEqual(createEnergyView({ ...fixture(), now: () => NOW }).moneyChart('today'), { hasTariff: false });
+    // tomorrow only from real exchange prices, never from the fallback
+    const s = await filled(fixture());
+    s.costs.saveTariffs({ buy: [{ id: 's', name: 'Spot', from: '2026-01-01', to: null, kind: 'spot', spot: { vatPct: 19, fallbackCt: 30 } }], feed: TARIFFS.feed });
+    const spotView = createEnergyView({ ...s, now: () => NOW });
+    assert.strictEqual(spotView.moneyChart('today').tomorrow, null, 'fallback prices are not tomorrow\'s prices');
+    const t0 = s.costs.slotPrices('2026-12-05').t0;
+    const add = s.db.prepare('INSERT INTO price_slot (t, ct, imp) VALUES (?, ?, NULL)');
+    for (let k = 0; k < 96; k += 1) add.run(t0 + k * 900, k < 48 ? 5 : 10);
+    assert.strictEqual(spotView.moneyChart('today').tomorrow.series[0].points.length, 96);
+    // days with 23 and 25 hours
+    for (const [at, hours] of [[Date.UTC(2026, 2, 29, 21, 59), 23], [Date.UTC(2026, 9, 25, 22, 59), 25]]) {
+      const day = createEnergyView({ ...f, now: () => at, costs: { ...f.costs, chartData: () => ({ points: [{ t: at / 1000 - 3600, kWh: 1, ct: 30 }] }) } }).moneyChart('today');
+      assert.strictEqual(day.energy[0].points.length, hours);
+    }
+    let html;
+    await createDashboardRoutes({ ...f, now: () => NOW })({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: '/dashboards/energy', rawBody: '', json() {} });
+    const card = html.split('id="d-money"')[1].split('</section>')[0];
+    assert.ok(/^[^>]* hidden>/.test(card) && card.includes('ct/kWh') && card.includes('aria-live') && !card.includes(i18n.t(i18n.household(), 'dboard.money.tomorrow')) && !/NaN|undefined|dboard\./.test(card));
+  }
+
+  // ---- price card of a picked day
+  {
+    const page = async (query) => { let html; await createDashboardRoutes({ ...f, now: () => NOW })({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: '/dashboards/energy', params: new URLSearchParams(query), rawBody: '', json() {} }); return html; };
+    const cardOf = (html) => html.split('id="d-money"')[1].split('</section>')[0];
+    const lang = i18n.household();
+    // bad, future and too old values are today, hidden as without a day, and never echoed
+    for (const bad of ['2026-02-30', '2026-12-05', '2025-10-29', 'x"><b>zz', '2026-12-3', '']) {
+      assert.deepStrictEqual([view.moneyChart('today', bad).day, view.moneyChart('today', bad).date], [null, '2026-12-04'], bad);
+      const html = await page({ range: 'today', day: bad });
+      assert.ok(/^[^>]* hidden>/.test(cardOf(html)) && (!bad || !html.includes(bad)), `ignored: ${bad}`);
+    }
+    assert.strictEqual(view.moneyChart('today', '2025-10-30').day, '2025-10-30', '400 days back is the limit');
+    assert.strictEqual(view.moneyChart('today', '2025-10-30').prev, null);
+    // today by name: open, still "now"
+    const own = view.moneyChart('today', '2026-12-04');
+    assert.deepStrictEqual([own.day, own.past, own.next], ['2026-12-04', false, null]);
+    // a past day has its own prices and slots
+    const p = await filled(fixture());
+    p.costs.saveTariffs({ buy: [{ id: 'o', name: 'Alt', from: '2026-01-01', to: '2026-12-03', kind: 'fixed', ct: 20 }, { id: 'n', name: 'Neu', from: '2026-12-03', to: null, kind: 'fixed', ct: 40 }], feed: TARIFFS.feed });
+    const pv = createEnergyView({ ...p, now: () => NOW });
+    const old = pv.moneyChart('today', '2026-12-02');
+    assert.deepStrictEqual([old.date, old.past, old.prev, old.next, old.tomorrow, old.avgCt, old.paidCt, pv.moneyChart('today').avgCt], ['2026-12-02', true, '2026-12-01', '2026-12-03', null, 20, 20, 40]);
+    assert.strictEqual(old.fromSec, p.costs.slotPrices('2026-12-02').t0);
+    const dayKWh = p.costs.report('2026-12-02', '2026-12-02').flows.find((r) => r.key === 'flow:gridToHome').kWh;
+    const bars = old.energy.find((s) => s.key === 'gridHome').points;
+    assert.ok(bars.length === 24 && dayKWh > 0 && Math.abs(bars.reduce((a, x) => a + x.av, 0) - dayKWh) < 0.002, 'the whole past day');
+    // the split relies on this: a missing stored slot does not shift a series
+    p.db.prepare("DELETE FROM energy_slot WHERE t = ? AND series_id = (SELECT id FROM energy_series WHERE key = 'flow:pv')").run(old.fromSec + 900);
+    assert.deepStrictEqual(p.costs.chartData('flow:pv', '2026-12-02', '2026-12-02').points.map((x) => x.t), p.costs.chartData('flow:import', '2026-12-02', '2026-12-02').points.map((x) => x.t));
+
+    const html = await page({ range: 'today', day: '2026-12-02' });
+    const card = cardOf(html);
+    assert.ok(!/^[^>]* hidden>/.test(card) && card.includes('02.12.2026') && card.includes('<svg') && !card.includes('class="mark"'), 'open, dated, no now mark');
+    assert.ok(card.includes('day=2026-12-01#d-money') && card.includes('day=2026-12-03#d-money') && card.includes('href="?range=today#d-money"'));
+    assert.ok(!card.includes(i18n.t(lang, 'dboard.money.today')) && !card.includes(i18n.t(lang, 'dboard.money.paid', { ct: '30' })) && !/NaN|undefined|dboard\./.test(card));
+    // 7 days and month lead to a day, the year does not
+    assert.ok(cardOf(await page({ range: '7d' })).includes('data-href="?range=today&amp;day=2026-12-02#d-money"'));
+    assert.ok(!cardOf(await page({ range: 'year', day: '2026-12-02' })).includes('data-href'));
+    assert.ok(/^[^>]* hidden>/.test(cardOf(await page({ range: 'month', day: '2026-12-02' }))), 'day counts only on today');
+  }
 
   // user redaction (the routes of the user port are in dashboards-user-test)
   const u = forUser(view.data('today'), { money: false, guest: false });

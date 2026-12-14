@@ -167,8 +167,8 @@ async function call(route, method, url, body) {
   // 6: never a write frame
   assert.strictEqual(fake.writes, 0);
 
-  // 7: no commands
-  assert.throws(() => createRouter([sig])({ connector: 'sigenergy' }, {}, {}), /accepts no commands/);
+  // 7: no commands except the wallbox switch (test/sigenergy-wallbox-test.js)
+  assert.throws(() => createRouter([sig])({ connector: 'sigenergy', capability: 'soc' }, {}, {}), /does not accept soc/);
   const arbiter = new Arbiter({ db, bus: new EventEmitter(), registry, send: createRouter([sig]) });
   await assert.rejects(arbiter.command({ entityId: ent('inverter', 'batterySoc').id, value: 50, source: 'rule' }), (e) => e instanceof ArbiterError && e.httpStatus === 400 && /not controllable/.test(e.message));
   assert.strictEqual(fake.writes, 0);

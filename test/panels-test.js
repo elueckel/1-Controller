@@ -145,6 +145,8 @@ assert.strictEqual(appModel([], 'user', { chat: true }).chat, true);
   walk(panel([tile('T', { type: 'fixed', entityId: lamp, tilt: 2 })]));
   walk(panel([tile('T', { type: 'scene' }), tile('U', { type: 'variable' })]));
   walk(panel([], [tile('V', A)]));
+  walk(panel([tile('T', A, { size: 'huge' })]));
+  walk(panel([], [tile('V', { type: 'entity', entityId: lamp, action: 'none' }, { size: 'full' })]));
   walk(panel([tile('T', { type: 'entity', entityId: 'nope', action: 'none' })]));
   walk(panel([tile('T', { type: 'entity', entityId: lamp, action: 'level' })]));
   walk(panel([tile('T', { type: 'fixed', entityId: dimmer, value: 3 })]));
@@ -156,7 +158,7 @@ assert.strictEqual(appModel([], 'user', { chat: true }).chat, true);
   walk({ name: ' ', rooms: [1], tiles: [] });
   walk({ name: 'P', tiles: Array.from({ length: 61 }, (_, i) => tile(`T${i}`, A)) });
   const codes = ['panelObject', 'mustList', 'tileObject', 'dupTileId', 'tileLabel', 'tileIcon', 'tileVisibleTo', 'linkType', 'entityId', 'linkAction', 'linkValue', 'linkTilt', 'ruleId', 'varId',
-    'valueReadOnly', 'unknownEntity', 'actionFit', 'valueFit', 'tiltShutter', 'lockVisibility', 'sceneRule', 'sceneUnlockVisibility', 'unknownRule', 'automationVisibility', 'unknownVar', 'panelName', 'roomsText', 'maxTiles'];
+    'valueReadOnly', 'unknownEntity', 'actionFit', 'valueFit', 'tiltShutter', 'lockVisibility', 'sceneRule', 'sceneUnlockVisibility', 'unknownRule', 'automationVisibility', 'unknownVar', 'panelName', 'roomsText', 'maxTiles', 'tileSize', 'gridOnly'];
   assert.deepStrictEqual([...seen.keys()].sort(), [...codes].sort(), 'provoked codes = known codes');
   for (const c of codes) for (const l of ['de', 'en']) assert.notStrictEqual(i18n.t(l, `panels.err.${c}`), `panels.err.${c}`, `${l} panels.err.${c} missing`);
   assert.strictEqual(seen.get('lockVisibility').message, 'a lock may not be visible to everyone', 'pinned English message unchanged');
@@ -264,6 +266,21 @@ assert.strictEqual(appModel([], 'user', { chat: true }).chat, true);
   assert.throws(() => pressTarget(shTile, shEnt, registry.getState(shutter), { preset: '0' }), PressError);
   const lampTile = { ...tile('L', { type: 'entity', entityId: lamp, action: 'toggle' }), id: 'y', shutter: sh.shutter };
   assert.throws(() => pressTarget(lampTile, registry.get(lamp), registry.getState(lamp), { preset: 0 }), PressError, 'preset on a non-shutter');
+
+  // stop: only an entity-link tile of a Shelly shutter; the flag is public, nothing else changes
+  assert.ok(!('stop' in sv.shutter), 'no stop for an HCU shutter');
+  assert.throws(() => pressTarget(shTile, shEnt, registry.getState(shutter), { stop: true }), (e) => e instanceof PressError && e.status === 400 && e.message === 'cannot stop');
+  {
+    registry.sync('shelly', [{ deviceId: 'RO', channelIndex: 0, field: 'shutterLevel', capability: 'shutter', name: 'RO', room: 'Bad', value: 0.5, attrs: {}, available: true }]);
+    const roId = id('RO', 'shutterLevel');
+    const ro = registry.get(roId);
+    const roTile = { ...tile('R', { type: 'entity', entityId: roId, action: 'level' }), id: 'r' };
+    assert.strictEqual(tileView(roTile, deps).shutter.stop, true);
+    assert.deepStrictEqual(pressTarget(roTile, ro, registry.getState(roId), { stop: true }), { stop: true });
+    for (const [tl, body] of [[roTile, { stop: 'yes' }], [roTile, { stop: false }], [{ ...roTile, link: { type: 'fixed', entityId: roId, value: 0.5 } }, { stop: true }], [{ ...roTile, link: { ...roTile.link, action: 'none' } }, { stop: true }]]) {
+      assert.throws(() => pressTarget(tl, ro, registry.getState(roId), body), (e) => e instanceof PressError && e.status === 400, JSON.stringify(body));
+    }
+  }
 
   // moveTile
   const mp = new Panels({ db: openDb(':memory:'), bus: new EventEmitter(), registry, ruleStore, variables });
@@ -453,5 +470,47 @@ assert.strictEqual(appModel([], 'user', { chat: true }).chat, true);
   assert.ok(!('glyph' in tileView(vt('value'), undefined)), 'no deps: no glyph');
   assert.ok(!('glyph' in tileView({ ...vt('value'), link: { type: 'variable', varId: 'v' } }, deps)), 'variable: no glyph');
   assert.ok(!('glyph' in tileView({ id: 'l', label: 'L', icon: 'light', visibleTo: 'everyone', link: { type: 'entity', entityId: lamp, action: 'toggle' } }, deps)), 'grid tile: no glyph');
+}
+// tile size (half/full) and the spacer tile: layout only, never addressable
+{
+  const A = { type: 'entity', entityId: lamp, action: 'toggle' };
+  const sp = (extra = {}, link = { type: 'spacer' }) => tile('Leerraum', link, { icon: 'value', visibleTo: 'household', ...extra });
+  const codes = (p, strict = true) => errs(p, strict).map((e) => e.code);
+  for (const size of ['half', 'full']) assert.strictEqual(validatePanel(panel([tile('L', A, { size })]), deps, { strict: true }).panel.tiles[0].size, size);
+  assert.ok(!('size' in validatePanel(panel([tile('L', A)]), deps, { strict: true }).panel.tiles[0]), 'no size stays absent');
+  for (const size of ['huge', null, '', 1]) assert.deepStrictEqual(codes(panel([tile('L', A, { size })])), ['tileSize'], `size ${String(size)}`);
+  assert.deepStrictEqual(codes(panel([], [tile('V', { type: 'entity', entityId: lamp, action: 'none' }, { size: 'half' })])), ['gridOnly'], 'size on a value');
+  assert.deepStrictEqual(codes(panel([], [sp()])), ['gridOnly'], 'spacer in values');
+  // spacer: link rebuilt, no ids ride along, drafts and strict publish both pass
+  const v = validatePanel(panel([sp({}, { type: 'spacer', entityId: lamp, ruleId: 'r', varId: 'v' })]), deps, { strict: true });
+  assert.ok(v.ok, JSON.stringify(v.errors));
+  assert.deepStrictEqual(v.panel.tiles[0].link, { type: 'spacer' });
+  assert.deepStrictEqual(errs(panel([sp({ size: 'full' })]), false), []);
+  for (const [extra, c] of [[{ shutter: { updown: true, presets: [] } }, 'shutterFit'], [{ show: { extra: [] } }, 'showFit'], [{ latch: true }, 'latchFit'], [{ confirm: true }, 'confirmFit']]) assert.ok(codes(panel([sp(extra)])).includes(c), `spacer ${c}`);
+  assert.strictEqual(validatePanel({ name: 'P', tiles: [...Array.from({ length: 60 }, (_, i) => tile(`T${i}`, A)), sp()] }, deps).errors.map((e) => e.code).join(), 'maxTiles');
+  // store: tilesFor never finds it, Panels.tile() refuses it, the app model sends kind+size only
+  const pn = new Panels({ db, bus, registry, ruleStore, variables });
+  const saved = pn.save(panel([tile('L1', A), sp({ size: 'full' }, { type: 'spacer', entityId: lamp }), tile('L2', A)]));
+  assert.ok(pn.publish(saved.id).ok);
+  const spId = saved.draft.tiles[1].id;
+  assert.strictEqual(pn.tile(spId), null);
+  assert.ok(pn.tile(saved.draft.tiles[0].id));
+  assert.ok(pn.tilesFor(lamp).every((x) => x.tile.link.type !== 'spacer'), 'tilesFor excludes spacers');
+  const mdeps = { registry, variables, ruleStore };
+  const am = (role, ps = pn.published()) => appModel(ps, role, mdeps);
+  const mid = am('user').panels[0].tiles;
+  assert.deepStrictEqual(Object.keys(mid[1]), ['kind', 'size']);
+  assert.deepStrictEqual(mid[1], { kind: 'spacer', size: 'full' });
+  assert.ok(!JSON.stringify(am('user')).includes(spId) && !JSON.stringify(am('user')).includes('Leerraum'));
+  assert.deepStrictEqual(am('guest').panels[0].tiles.map((x) => x.kind), ['toggle', 'toggle'], 'a household spacer is hidden from a guest');
+  const fake = (tiles) => [{ id: 'p', name: 'P', rooms: [], values: [], tiles }];
+  const mk = (label, link, extra) => ({ id: label, label, sub: '', icon: 'light', visibleTo: 'everyone', link, ...extra });
+  const SP = { type: 'spacer' };
+  assert.deepStrictEqual(am('user', fake([mk('a', A), mk('s', SP), mk('t', SP, { size: 'half' })])).panels[0].tiles.map((x) => x.kind), ['toggle'], 'trailing spacers dropped');
+  assert.deepStrictEqual(am('user', fake([mk('s', SP), mk('a', A)])).panels[0].tiles.map((x) => x.kind), ['spacer', 'toggle'], 'leading spacer stays');
+  assert.deepStrictEqual(am('user', fake([mk('s', SP), mk('t', SP)])).panels, [], 'a page of only spacers is absent');
+  assert.strictEqual(am('guest', fake([mk('a', A), mk('s', SP, { visibleTo: 'household' }), mk('b', A)])).panels[0].tiles.length, 2, 'spacers follow visibleTo');
+  assert.strictEqual(tileView(mk('a', A, { size: 'full' }), mdeps).size, 'full');
+  assert.ok(!('size' in tileView(mk('a', A), mdeps)));
 }
 console.log('panels-test: ok');

@@ -17,6 +17,10 @@ const { ExtGuard, load: loadExternal } = require('../lib/core/extGuard');
 const { createUserServer } = require('../lib/web/user');
 const { createEnergyView } = require('../lib/dashboards/energy');
 const i18n = require('../lib/core/i18n');
+const vm = require('node:vm');
+const { designSystem } = require('homematic-tools');
+const chart = require('../lib/history/chart');
+const { dashboardPage } = require('../lib/dashboards/routes');
 const { NOW, fixture, filled } = require('./fixtures/dashboards');
 
 (async () => {
@@ -47,7 +51,7 @@ const { NOW, fixture, filled } = require('./fixtures/dashboards');
   });
   const lan = await listen(createUserServer(deps));
   const get = (p, headers) => request(lan, 'GET', p, { headers });
-  const ASSETS = ['/dashboard/dashboards.mjs', '/dashboard/dashboards-model.mjs', '/dashboard/ui.mjs', '/dashboard/compass.mjs', '/dashboard/style.css', '/app/icons.mjs', '/app/i18n.mjs', '/app/i18n-de.mjs'];
+  const ASSETS = ['/dashboard/dashboards.mjs', '/dashboard/dashboards-model.mjs', '/dashboard/ui.mjs', '/dashboard/compass.mjs', '/dashboard/style.css', '/app/icons.mjs', '/app/i18n.mjs', '/app/i18n-de.mjs', '/dashboard/theme.js'];
   const noIds = (text, what) => { for (const id of Object.values(f.ids)) assert.ok(!text.includes(id) && !text.includes(JSON.stringify(id).slice(1, -1)), `${what}: entity id ${id}`); };
 
   // without a session
@@ -55,14 +59,33 @@ const { NOW, fixture, filled } = require('./fixtures/dashboards');
   let r = await get('/dashboard');
   assert.strictEqual(r.status, 401);
   assert.ok(r.text.includes('href="/"') && !r.text.includes('kWh'));
+  assert.ok(r.text.includes('class="login"') && r.text.includes('href="/dashboard/style.css"'));
 
   // a household member: page, chart, data with euro, no ids, no admin controls
   r = await get('/dashboard?range=month', annaCookie);
   assert.strictEqual(r.status, 200);
   assert.ok(r.text.includes('data-readonly="1"') && r.text.includes('id="d-kpis"') && r.text.includes('id="d-costs"') && r.text.includes('<svg class="chart"'));
   assert.ok(!/ style="|<style|<script(?![^>]*\bsrc=)/.test(r.text), 'nothing the CSP of the user port would block');
-  assert.ok(!/d-recopen|d-dlg|href="\/(recording|energy-costs|climate|dashboards)/.test(r.text), 'no write control, no admin link');
+  assert.ok(!/d-recopen|d-dlg|href="\/(recording|energy-costs|tariffs|climate|dashboards)/.test(r.text), 'no write control, no admin link');
   noIds(r.text, 'page');
+  assert.ok(r.text.includes('id="d-money"') && r.text.includes('ct/kWh'), 'a member with money gets the price card');
+  // the app's look: defaults, theme script, back link per tab
+  assert.ok(['data-theme="dark"', 'data-glass="on"', 'viewport-fit=cover', '<script src="/dashboard/theme.js"></script>', 'class="dash"', 'id="d-back" href="/#/energy"'].every((s) => r.text.includes(s)));
+  const css = (await get('/dashboard/style.css')).text;
+  for (const s of ['--fill', '.dash::before', '[data-glass=off]', 'prefers-reduced-transparency', '.ac-main .dgrid']) assert.ok(css.includes(s), s);
+  for (const n of ['s1', 's2', 's3', 's4', 's5', 's6']) assert.ok(css.includes(`[stroke="${chart.colorVar(n)}"]`) && css.includes(`[fill="${chart.colorVar(n)}"]`), n);
+  assert.ok(!css.includes(designSystem.DESIGN_SYSTEM_CSS.slice(0, 80)), 'no admin design system');
+  const themeJs = (await get('/dashboard/theme.js')).text;
+  const runTheme = (localStorage) => {
+    const root = { dataset: {} }; const meta = {};
+    vm.runInNewContext(themeJs, { localStorage, document: { documentElement: root, querySelector: () => ({ setAttribute: (k, v) => { meta[k] = v; } }) } });
+    return [root.dataset.theme, root.dataset.glass, meta.content];
+  };
+  assert.deepStrictEqual(runTheme({ getItem: (k) => ({ 'ac-theme': 'light', 'ac-glass': 'off' })[k] }), ['light', 'off', '#E8F2F1']);
+  assert.deepStrictEqual(runTheme({ getItem: () => null }), ['dark', 'on', '#0A121A']);
+  assert.deepStrictEqual(runTheme({ getItem: () => { throw new Error('blocked'); } }), [undefined, undefined, undefined]);
+  const adminHtml = dashboardPage({ view: dashboards, climateView: { energyOutlook: () => null } }, 'energy', 'today', 'de');
+  assert.ok(!adminHtml.includes('class="dash"') && !adminHtml.includes('/dashboard/style.css'), 'admin page unchanged');
   r = await get('/api/v1/app/dash/energy?range=month', annaCookie);
   assert.strictEqual(r.status, 200);
   assert.ok(r.body.money && r.body.saved > 0 && r.body.cost.base > 0 && r.body.sankey.eur && r.body.consumers.length === 1);
@@ -81,16 +104,28 @@ const { NOW, fixture, filled } = require('./fixtures/dashboards');
   assert.deepStrictEqual([r.body.range, r.body.money, r.body.saved, r.body.without, r.body.paid, r.body.cost, r.body.compare, r.body.potCt, r.body.sankey.eur, r.body.rest], ['today', false, null, null, null, null, null, null, null, null]);
   assert.deepStrictEqual(r.body.consumers, []);
   assert.deepStrictEqual(r.body.live.loads, []);
+  assert.deepStrictEqual([r.body.sun, r.body.smart], [null, null], 'a guest gets no saving');
   assert.ok(!/"(eur|solarValue)":\s*[^n]/.test(r.text) && !r.text.includes('Dryer'), 'no euro and no consumer in the payload of a guest');
   noIds(r.text, 'guest data');
   r = await get('/dashboard?range=month', gastCookie);
   assert.ok(r.status === 200 && !r.text.includes('id="d-costs"') && !r.text.includes('id="d-chart"') && !r.text.includes('id="d-rank"') && !r.text.includes('range=month'));
+  assert.ok(!r.text.includes('d-money') && !r.text.includes('ct/kWh'), 'no price card and no price for a guest');
+  r = await get('/dashboard?range=today&day=2026-12-02', gastCookie);
+  assert.ok(r.status === 200 && !r.text.includes('d-money') && !r.text.includes('ct/kWh') && !r.text.includes('02.12.2026'), 'DENY: a guest gets no day');
+  r = await get('/dashboard?range=today&day=2026-12-02', annaCookie);
+  assert.ok(r.status === 200 && r.text.includes('02.12.2026') && r.text.includes('day=2026-12-01#d-money'), 'a member with money gets the day');
 
   // a member who may not see costs gets none
   costs.saveSettings({ visibleTo: 'admins' });
   r = await get('/api/v1/app/dash/energy', annaCookie);
   assert.deepStrictEqual([r.body.money, r.body.cost, r.body.saved, r.body.sankey.eur, r.body.consumers[0].eur], [false, null, null, null, null]);
   assert.ok(!(await get('/dashboard', annaCookie)).text.includes('id="d-costs"'));
+  for (const range of ['today', 'month']) {
+    const page = (await get(`/dashboard?range=${range}`, annaCookie)).text;
+    assert.ok(!page.includes('d-money') && !page.includes('ct/kWh'), `${range}: no price card and no price without money`);
+  }
+  r = await get('/dashboard?range=today&day=2026-12-02', annaCookie);
+  assert.ok(!r.text.includes('d-money') && !r.text.includes('02.12.2026'), 'DENY: no day without money');
   costs.saveSettings({ visibleTo: 'household' });
 
   // no write route exists on this port
@@ -119,7 +154,7 @@ const { NOW, fixture, filled } = require('./fixtures/dashboards');
     for (const [name, port, lib] of [['tunnel', tunnel, http], ['external', direct, https]]) {
       const Host = { Host: 'home.example.org' };
       assert.strictEqual((await request(port, 'GET', '/api/v1/app/me', { lib, headers: { ...Host, ...extCookie } })).status, 200, `${name}: the session itself is valid`);
-      for (const p of ['/dashboard', '/api/v1/app/dash/energy', '/api/v1/app/dash/page', '/dashboard/dashboards.mjs', '/dashboard/dashboards-model.mjs', '/dashboard/style.css', '/app/icons.mjs']) {
+      for (const p of ['/dashboard', '/api/v1/app/dash/energy', '/api/v1/app/dash/page', '/dashboard/dashboards.mjs', '/dashboard/dashboards-model.mjs', '/dashboard/style.css', '/app/icons.mjs', '/dashboard/theme.js']) {
         for (const headers of [Host, { ...Host, ...extCookie }]) assert.strictEqual((await request(port, 'GET', p, { lib, headers })).status, 404, `${name} ${p}`);
       }
     }

@@ -143,7 +143,7 @@ const close = (a, b, msg) => assert.ok(Math.abs(a - b) < 1e-9, `${msg || ''} ${a
   assert.ok(!/<script(?![^>]*\bsrc=)/.test(h), 'no inline script');
   assert.ok((await page('/energy-costs?detail=flow%3Anope&from=2026-12-04&to=2026-12-04')).includes('id="c-detail"'), 'unknown series: a message, no crash');
   assert.ok(!(await page('/energy-costs')).includes('id="c-detail"'));
-  assert.ok((await page('/energy-costs')).includes('id="c-hp"'), 'heat pump switch shown when a heat pump is configured');
+  assert.ok((await page('/tariffs')).includes('id="c-hp"'), 'heat pump switch shown when a heat pump is configured');
 
   // app view-model: solar row, balance note, real cost line (euro format from the catalogue)
   const vm = await import(pathToFileURL(path.join(__dirname, '../lib/web/app/vm.mjs')).href);

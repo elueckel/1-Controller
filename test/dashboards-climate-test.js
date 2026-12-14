@@ -186,7 +186,8 @@ const STATE = {
   noIds(r.text, 'data');
   r = await request('GET', '/dashboard?tab=climate&room=z-secret', A);
   assert.ok(r.status === 200 && r.text.includes('id="d-climate"') && r.text.includes('data-readonly="1"'));
-  assert.ok(!/ style="|<style|<script(?![^>]*\bsrc=)|d-hsave|d-recopen|<select|href="\/(recording|climate|energy-costs|forecast|dashboards)|href="#d-/.test(r.text), 'nothing the CSP blocks, no write control, no admin link');
+  assert.ok(r.text.includes('id="d-back" href="/#/climate"'));
+  assert.ok(!/ style="|<style|<script(?![^>]*\bsrc=)|d-hsave|d-recopen|<select|href="\/(recording|climate|energy-costs|tariffs|forecast|dashboards)|href="#d-/.test(r.text), 'nothing the CSP blocks, no write control, no admin link');
   noIds(r.text, 'page');
   assert.ok(JSON.parse((await request('GET', '/api/v1/app/model', A)).text).dashboard);
   // DENY: guests (also with energy visible to everyone), writes, proxies

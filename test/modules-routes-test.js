@@ -80,7 +80,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.strictEqual(r.json.modules.length, 1);
   const m = r.json.modules[0];
   assert.deepStrictEqual([m.id, m.bundled, m.mode, m.state, m.version], ['sigenergy', true, 'inproc', 'stopped', '1.0.0']);
-  assert.deepStrictEqual(m.permissions.writes, []);
+  assert.deepStrictEqual(m.permissions.writes, ['switch']);
   assert.deepStrictEqual(m.permissions.secrets, []);
   assert.match(m.sha256, /^[0-9a-f]{64}$/);
   assert.ok(!r.body.includes('module.exports') && !/"code"/.test(r.body), 'no module code in the response');

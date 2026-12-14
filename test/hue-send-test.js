@@ -48,6 +48,24 @@ function bodyTests() {
   const xy = lightBody('colour', { value: 1, hue: 0, saturationLevel: 1, transitionMs: 400 }, col);
   assert.ok(xy.color.xy.x > 0.6 && xy.color.xy.y < 0.35, 'red-ish xy');
   assert.strictEqual(xy.dynamics.duration, 400);
+  // effects and gradient: only what the raw lamp declares
+  const raw = { effects: { effect_values: ['no_effect', 'sparkle'] }, effects_v2: { action: { effect_values: ['no_effect', 'sparkle', 'candle'] } }, gradient: { points_capable: 5, mode_values: ['interpolated_palette'] } };
+  const fxT = { value: 1, effect: { name: 'sparkle', xy: [0.4, 0.4], speed: 0.5 } };
+  assert.deepStrictEqual(lightBody('colour', fxT, col, raw), { on: { on: true }, dimming: { brightness: 100 }, effects_v2: { action: { effect: 'sparkle', parameters: { color: { xy: { x: 0.4, y: 0.4 } }, speed: 0.5 } } } });
+  assert.deepStrictEqual(lightBody('colour', fxT, col, { effects: raw.effects }).effects, { effect: 'sparkle' });
+  assert.throws(() => lightBody('colour', { value: 1, effect: { name: 'fire' } }, col, raw), /lamp has no effect/);
+  assert.throws(() => lightBody('colour', fxT, col), /lamp has no effect/);
+  const grad = { points: [[0.1, 0.2], [0.3, 0.4], [0.5, 0.3]], mode: 'random_pixelated' };
+  assert.throws(() => lightBody('colour', { value: 1, gradient: grad }, col, {}), /lamp has no gradient/);
+  assert.throws(() => lightBody('colour', { value: 1, gradient: grad }, col, { gradient: { points_capable: 2 } }), /lamp has no gradient/);
+  const gb = lightBody('colour', { value: 1, hue: 0, gradient: grad }, col, raw);
+  assert.deepStrictEqual(gb.gradient, { points: grad.points.map(([x, y]) => ({ color: { xy: { x, y } } })) }, 'undeclared mode dropped');
+  assert.ok(!gb.color, 'gradient replaces colour');
+  const running = { effects_v2: { ...raw.effects_v2, status: { effect: 'sparkle' } } };
+  assert.deepStrictEqual(lightBody('colour', { value: 1 }, col, running).effects_v2, { action: { effect: 'no_effect' } });
+  assert.deepStrictEqual(lightBody('colour', { value: 0 }, col, running), { on: { on: false } });
+  assert.ok(!lightBody('colour', { value: 1 }, col, raw).effects_v2, 'nothing running');
+  assert.ok(!lightBody('colour', { value: 1 }, col, { effects_v2: { status: { effect: 'sparkle' } } }).effects_v2, 'no_effect undeclared');
   // conflict info: enabled automation touching the light's room is named, a disabled one is not
   const m = new Map([
     ['l', { id: 'l', type: 'light', owner: { rid: 'd' } }], ['r', { id: 'r', type: 'room', children: [{ rid: 'd' }], services: [{ rid: 'g' }] }],

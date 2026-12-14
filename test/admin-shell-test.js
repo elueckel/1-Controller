@@ -38,7 +38,7 @@ for (const f of ['lib/web/admin.js', 'lib/web/auth.js', 'lib/web/rulesPage.js', 
 }
 
 // shared form layout: admin.css defines the classes, pages do not fall back to bare inline <label>Text <input> markup
-for (const c of ['.fgrid', '.field', '.span2', '.span-all', '.field-inline', '.actions', '.card-head', '.hint']) assert.ok(ADMIN_CSS.includes(c), `admin.css defines ${c}`);
+for (const c of ['.c-fold', '.badge.unsaved', '.fgrid', '.field', '.span2', '.span-all', '.field-inline', '.actions', '.card-head', '.hint']) assert.ok(ADMIN_CSS.includes(c), `admin.css defines ${c}`);
 const libDir = path.join(__dirname, '../lib');
 const pageFiles = [
   ...fs.readdirSync(path.join(libDir, 'web')).filter((f) => f.endsWith('.js') && f !== 'rulesPage.js').map((f) => `web/${f}`),

@@ -57,5 +57,40 @@ const t = i18n.t;
 
   const src = fs.readFileSync(path.join(__dirname, '../lib/web/admin-static/devices.mjs'), 'utf8');
   assert.ok(!/innerHTML/.test(src) && src.includes("'holds'") && src.includes('ac-dev-hold'));
+  // merge room names: suggestions, card, route
+  const { suggestRoomAliases } = await import('../lib/web/admin-static/devices.mjs');
+  assert.deepStrictEqual(suggestRoomAliases(['0 Flur', 'flur', '1 Bad', 'Küche']), { flur: '0 Flur' });
+  assert.deepStrictEqual(suggestRoomAliases(['0 Flur', '1 Flur', 'Flur']), {}, 'two numbered twins: ambiguous');
+  assert.deepStrictEqual(suggestRoomAliases(['0 Flur', 'Flur', 'FLUR']), {}, 'two plain twins: ambiguous');
+  assert.ok(!de.includes('id="rooms-card"'), 'one source room: no card');
+  registry.sync('hue', [{ deviceId: 'H', channelIndex: 1, field: 'on', capability: 'switch', name: 'Hue', room: '0 Wohnzimmer', value: false }]);
+  await new Promise((r) => server.listen(0, '127.0.0.1', r));
+  const put = (body) => new Promise((resolve, reject) => {
+    const req = http.request({ host: '127.0.0.1', port: server.address().port, path: '/api/v1/settings/rooms', method: 'PUT', headers: { 'Content-Type': 'application/json' } }, (res) => {
+      let d = '';
+      res.on('data', (c) => { d += c; });
+      res.on('end', () => resolve({ status: res.statusCode, data: JSON.parse(d) }));
+    });
+    req.on('error', reject);
+    req.end(body);
+  });
+  const cardDe = await get('/devices');
+  i18n.setHousehold('en');
+  const cardEn = await get('/devices');
+  i18n.setHousehold('de');
+  for (const [lang, html] of [['de', cardDe], ['en', cardEn]]) {
+    for (const s of ['id="rooms-card"', 'data-from="Wohnzimmer"', 'data-from="0 Wohnzimmer"', 'id="rooms-suggest"', 'id="rooms-save"', t(lang, 'devices.rooms.title'), t(lang, 'devices.rooms.own')]) assert.ok(html.includes(s), s);
+  }
+  for (const k of ['title', 'hint', 'show', 'own', 'suggest', 'noSuggestion', 'save']) assert.notStrictEqual(t('de', `devices.rooms.${k}`), t('en', `devices.rooms.${k}`), k);
+  const chain = await put(JSON.stringify({ aliases: { Wohnzimmer: '0 Wohnzimmer', '0 Wohnzimmer': 'X' } }));
+  assert.strictEqual(chain.status, 400);
+  assert.strictEqual((await put('null')).status, 400);
+  assert.deepStrictEqual(registry.roomAliases(), {});
+  assert.deepStrictEqual(registry.rooms(), ['0 Wohnzimmer', 'Wohnzimmer']);
+  const ok = await put(JSON.stringify({ aliases: { Wohnzimmer: '0 Wohnzimmer' } }));
+  assert.deepStrictEqual(ok, { status: 200, data: { aliases: { Wohnzimmer: '0 Wohnzimmer' } } });
+  assert.deepStrictEqual(registry.rooms(), ['0 Wohnzimmer']);
+  assert.ok((await get('/devices')).includes('<option value="0 Wohnzimmer" selected>'));
+  server.close();
   console.log('devices-page-test: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

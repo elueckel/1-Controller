@@ -14,6 +14,8 @@ WORKDIR /app
 
 # openssl: the HTTPS assistant on /tls creates the user-port certificate (owner-approved new image dependency, 2026-11-25)
 RUN apk add --no-cache git samba-client openssl
+# name, version and licence of every installed package, shown on the /about page
+RUN mkdir -p /app/third_party && apk list -I > /app/third_party/apk-installed.txt
 
 COPY package.json ./
 # homematic-tools is a private repo, pulled by npm as a git+https dependency.
@@ -46,6 +48,9 @@ COPY third_party/cloudflared-LICENSE /usr/share/licenses/cloudflared/LICENSE
 
 COPY index.js ./
 COPY lib/ ./lib/
+# release notes, project licence and third-party licence texts (/about); LICENSE is written by build.sh before the build
+COPY CHANGELOG.md LICENSE ./
+COPY third_party/ ./third_party/
 
 RUN mkdir -p /data
 

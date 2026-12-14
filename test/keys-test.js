@@ -306,6 +306,17 @@ const LONG = 'KEY_PRESS_LONG';
   assert.ok(!JSON.stringify(hits).includes('keys.'), 'no redaction hit on keys.*');
   assert.deepStrictEqual([getSetting(rdb, 'keys.seen'), getSetting(rdb, 'keys.notes')], before);
 
+  { // a Shelly button is a known key like any other
+    const e = mkEnv();
+    e.registry.sync('shelly', [{ deviceId: 'SH', channelIndex: 0, field: 'keypress', capability: 'button', name: 'Wand input 1', value: null }]);
+    const sid = e.registry.idFor('shelly', 'SH', 0, 'keypress');
+    const l = new KeyLog({ db: e.db, bus: e.bus, registry: e.registry, now: () => e.clock.t });
+    e.bus.emit('device.event', { connector: 'shelly', deviceId: 'SH', channelIndex: 0, eventType: 'KEY_PRESS_LONG_START', entityId: sid });
+    assert.deepStrictEqual([l.recent()[0].known, l.recent()[0].entityId, l.recent()[0].connector], [true, sid, 'shelly']);
+    assert.ok(l.seen().keys[sid]);
+    l.stop();
+  }
+
   // ---- H: catalogue
   const cats = { de: i18n.readModuleJson('i18n-de.mjs'), en: i18n.readModuleJson('i18n-en.mjs') };
   const keysOf = Object.keys(cats.de).filter((k) => k.startsWith('keys.') || k === 'nav.automation.keys');

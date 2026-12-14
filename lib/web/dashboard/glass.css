@@ -1,0 +1,59 @@
+
+/* /dashboard of the user port: the app's glass look over app.css and the admin dashboard block. Served last in /dashboard/style.css. */
+.dash { --ok:var(--accent); --ok-tint:var(--accent-bg); --info-tint:var(--sel); --warn:var(--accent-line); --warn-tint:var(--ctl);
+  --s1:#00ADD7; --s2:#6B4EFF; --s3:#00495A; --s4:#C2185B; --s5:#E07A00; --s6:#2E7D32; }
+:root:not([data-theme=light]) .dash { --s1:#4FC3F7; --s2:#B39DFF; --s3:#4DD0C4; --s4:#F48FB1; --s5:#FFB74D; --s6:#81C784; }
+.dash [hidden] { display:none !important; }
+
+/* layout; main#main because app.css styles that id */
+.dash main#main { max-width:1400px; margin:0 auto; padding:14px max(12px, env(safe-area-inset-right)) calc(24px + env(safe-area-inset-bottom)) max(12px, env(safe-area-inset-left)); }
+.dash .ac-main > .card { margin:0 0 14px; }
+.dash .dkpi { gap:2px; }
+@media (max-width:760px) { .dash .ac-main .dgrid { gap:10px; } }
+
+/* header */
+.dash .top { position:sticky; top:0; z-index:5; background:var(--fill2); -webkit-backdrop-filter:blur(26px) saturate(2); backdrop-filter:blur(26px) saturate(2); padding:calc(10px + env(safe-area-inset-top)) max(12px, env(safe-area-inset-right)) 10px max(12px, env(safe-area-inset-left)); }
+.dash .top a.chip, .login > a.chip { display:inline-flex; align-items:center; justify-content:center; text-decoration:none; }
+
+/* segments as the app's .seg-btn */
+.dash .ac-main .dseg { background:var(--fill); border:1px solid var(--gline); box-shadow:inset 0 1px 0 var(--hi); }
+.dash .ac-main .dseg :is(a, button) { min-height:44px; color:var(--ink2); }
+.dash .ac-main .dseg :is(a.on, a[aria-current], button[aria-pressed=true]) { background:var(--sel); color:var(--accent); box-shadow:inset 0 0 0 1px var(--accent-line), inset 0 1px 0 var(--hi); }
+
+/* basics the admin design system provided */
+.dash .hint { color:var(--ink2); font-size:13px; }
+.dash .ac-empty { color:var(--ink2); font-size:14px; padding:12px 0; overflow-wrap:anywhere; }
+.dash #msg:empty { display:none; }
+.dash table { border-collapse:collapse; }
+.dash th, .dash td { padding:8px; text-align:left; border-bottom:1px solid var(--ctl-line); }
+.dash .dtable a { color:var(--accent); }
+.dash meter { accent-color:var(--accent); }
+.dash .ac-main .dwarn li { background:var(--warm); color:var(--amber-ink); border:0; }
+.dash .ac-main .dwarn small { color:inherit; }
+
+/* energy flow: the node circles must stay opaque */
+.dash .dsvg { --surf:var(--base); }
+
+/* charts: lib/history/chart.js writes literal colours as attributes (the series ones are pinned by dashboards-user-test) */
+.dash svg.chart text { fill:var(--ink3); }
+.dash svg.chart line { stroke:var(--track); }
+.dash svg.chart line.mark { stroke:var(--ink3); }
+.dash svg.chart [stroke="#00ADD7"] { stroke:var(--s1); } .dash svg.chart [fill="#00ADD7"] { fill:var(--s1); }
+.dash svg.chart [stroke="#6B4EFF"] { stroke:var(--s2); } .dash svg.chart [fill="#6B4EFF"] { fill:var(--s2); }
+.dash svg.chart [stroke="#00495A"] { stroke:var(--s3); } .dash svg.chart [fill="#00495A"] { fill:var(--s3); }
+.dash svg.chart [stroke="#C2185B"] { stroke:var(--s4); } .dash svg.chart [fill="#C2185B"] { fill:var(--s4); }
+.dash svg.chart [stroke="#E07A00"] { stroke:var(--s5); } .dash svg.chart [fill="#E07A00"] { fill:var(--s5); }
+.dash svg.chart [stroke="#2E7D32"] { stroke:var(--s6); } .dash svg.chart [fill="#2E7D32"] { fill:var(--s6); }
+.dash .ac-main .dleg-s1::before { background:var(--s1); }
+.dash .ac-main .dleg-s2::before { background:var(--s2); }
+.dash .ac-main .dleg-s3::before { background:var(--s3); }
+.dash .ac-main .dleg-s4::before { background:var(--s4); }
+.dash .ac-main .dleg-s5::before { background:var(--s5); }
+.dash .ac-main .dleg-s6::before { background:var(--s6); }
+.dash .ac-main .dlegend li.ddash::before { background:none; border-top-color:var(--s5); }
+
+/* phones: weather and heating charts scroll like the day chart */
+@media (max-width:600px) { .dash .ac-main .card:has(> svg.chart) { overflow-x:auto; } .dash .ac-main .card > svg.chart { min-width:560px; } }
+/* long German tile names (Sonneneinstrahlung) must stay inside the tile; section headings need air above the cards */
+.dash .dkpi-l { overflow-wrap:anywhere; hyphens:auto; }
+.dash .ac-main h2.dgroup { margin:20px 4px 10px; }

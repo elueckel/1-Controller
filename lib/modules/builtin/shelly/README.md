@@ -4,7 +4,9 @@ Port of `lib/connectors/shelly/ShellyClient.js` (digest auth for Gen2, Basic for
 `ShellyConnector`, and `mapping.js` (`itemsFor`, `detect`, `commandFor`, `isMoving`) to API v1 (`docs/modules.md`). The mapping is a copy:
 `test/modules-shelly-test.js` checks that it gives the same entities as `lib/connectors/shelly/mapping.js`.
 Settings come from `ShellyConnector.moduleSettings()` (the `shelly_devices` rows with passwords, host and port split, plus the poll interval): the child has no env and no files.
-Writes: only `onCommand` (Arbiter router -> `ShellyConnector.send` -> host `command`): `switch` on/off, `shutter` open/close/position. The host's `shelly-rpc` guard drops every
-other request and allows a write only while such a command is in flight for that device. Never stop, calibration, tilt, settings or lock.
+Writes: only `onCommand` (Arbiter router -> `ShellyConnector.send` -> host `command`): `switch` on/off, `shutter` open/close/position/stop. The host's `shelly-rpc` guard drops every
+other request and allows a write only while such a command is in flight for that device. Never calibration, tilt, settings or lock.
+A `switch` write whose read-back still shows the old state is sent once more, then the command fails; shutters are never resent.
+Which device families are tested on real hardware: the table on `/shelly` (`SUPPORT` in `lib/connectors/shelly/routes.js`) and `docs/anleitung/shelly.md`.
 Connector id stays `shelly`, so entity ids are the same as with the in-process code. The module never publishes from an empty cache
 (a full sync from an empty list marks every entity missing): it syncs fully only when it knows every enabled device, or after it pruned a deleted one itself.

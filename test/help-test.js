@@ -368,7 +368,7 @@ const LATER = []; // async pinned checks, run at the start of the async part
       const { DEFAULTS } = require('../lib/connectors/sigenergy/SigenergyConnector');
       assert.strictEqual(DEFAULTS.port, 502);
       assert.ok(/REQUEST_GAP_MS = 1000/.test(src('lib/connectors/sigenergy/modbusClient.js')));
-      assert.ok(!/\bsend\s*\(/.test(src('lib/connectors/sigenergy/SigenergyConnector.js')), 'read-only: the connector has no send');
+      assert.strictEqual(src('lib/connectors/sigenergy/SigenergyConnector.js').split('writeSingleRegister(').length - 1, 1, 'the connector has exactly one write call (wallbox start/stop)');
     } },
     { id: 'sigenergy.signs', de: ['Bezug', 'Einspeisung', 'Laden', 'nie kleiner als 0'], en: ['import', 'export', 'charging', 'never below 0'], check: () => {
       const { itemsFor } = require('../lib/connectors/sigenergy/SigenergyConnector');

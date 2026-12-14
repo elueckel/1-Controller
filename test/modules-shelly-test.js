@@ -4,7 +4,7 @@
 // Spawns children: after an interrupted run, check `pgrep -fl modules/runner.js` and kill leftovers.
 const assert = require('node:assert');
 const { EventEmitter } = require('node:events');
-const { openDb } = require('../lib/core/db');
+const { openDb, setSetting } = require('../lib/core/db');
 const { Registry } = require('../lib/core/registry');
 const { Arbiter } = require('../lib/core/arbiter');
 const { createRouter } = require('../lib/connectors/contract');
@@ -24,12 +24,13 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   const get = (path) => ({ method: 'GET', path });
   for (const r of [get('/shelly'), get('/status'), get('/settings'), rpc('Shelly.GetStatus', {}), rpc('Shelly.GetDeviceInfo'), rpc('Switch.GetStatus', { id: 1 }), rpc('Cover.GetStatus', { id: 0 }), rpc('EM.GetStatus', { id: 0 }), rpc('EMData.GetStatus', { id: 0 }), rpc('Switch.GetStatus', { id: 0 }, { auth: { realm: 'x' } })]) assert.strictEqual(shellyRpcGuard(r, false), null, JSON.stringify(r));
   const writes = [get('/relay/0?turn=on'), get('/relay/3?turn=off'), get('/roller/0?go=open'), get('/roller/0?go=close'), get('/roller/0?go=to_pos&roller_pos=0'), get('/roller/0?go=to_pos&roller_pos=100'),
-    rpc('Switch.Set', { id: 0, on: true }), rpc('Cover.Open', { id: 0 }), rpc('Cover.Close', { id: 2 }), rpc('Cover.GoToPosition', { id: 0, pos: 50 })];
+    rpc('Switch.Set', { id: 0, on: true }), rpc('Cover.Open', { id: 0 }), rpc('Cover.Close', { id: 2 }), rpc('Cover.GoToPosition', { id: 0, pos: 50 }),
+    get('/roller/0?go=stop'), rpc('Cover.Stop', { id: 0 })];
   for (const r of writes) { assert.match(shellyRpcGuard(r, false), /Arbiter command/, `no window: ${JSON.stringify(r)}`); assert.strictEqual(shellyRpcGuard(r, true), null, `window: ${JSON.stringify(r)}`); }
-  const never = [get('/relay/0?turn=toggle'), get('/relay/4?turn=on'), get('/relay/0?turn=on&timer=5'), get('/roller/0?go=stop'), get('/roller/0?go=to_pos&roller_pos=101'), get('/roller/0?go=to_pos'), get('/roller/1?go=open'), get('/roller/0/calibrate'),
+  const never = [get('/relay/0?turn=toggle'), get('/relay/4?turn=on'), get('/relay/0?turn=on&timer=5'), get('/roller/0?go=stop&x=1'), get('/roller/0?go=to_pos&roller_pos=101'), get('/roller/0?go=to_pos'), get('/roller/1?go=open'), get('/roller/0/calibrate'),
     get('/settings?mode=relay'), get('/settings/relay/0?name=x'), get('/reboot'), get('/ota?update=true'), get('/status?x=1'), get('/rpc'), get('/'),
     { method: 'PUT', path: '/status' }, { method: 'POST', path: '/status', body: '{}' }, { method: 'POST', path: '/rpc', body: null }, { method: 'POST', path: '/rpc', body: 'not json' },
-    rpc('Shelly.Reboot', {}), rpc('Shelly.SetAuth', { user: 'admin' }), rpc('Shelly.Update', {}), rpc('Cover.Stop', { id: 0 }), rpc('Cover.Calibrate', { id: 0 }), rpc('Script.PutCode', { id: 1, code: 'x' }), rpc('Switch.SetConfig', { id: 0 }), rpc('Sys.SetConfig', {}),
+    rpc('Shelly.Reboot', {}), rpc('Shelly.SetAuth', { user: 'admin' }), rpc('Shelly.Update', {}), rpc('Cover.Stop', { id: 0, x: 1 }), rpc('Cover.Stop', {}), rpc('Cover.Calibrate', { id: 0 }), rpc('Script.PutCode', { id: 1, code: 'x' }), rpc('Switch.SetConfig', { id: 0 }), rpc('Sys.SetConfig', {}),
     rpc('Switch.Set', { id: 0 }), rpc('Switch.Set', { id: 0, on: 'yes' }), rpc('Switch.Set', { id: 0, on: true, toggle_after: 5 }), rpc('Switch.Set', { id: 7, on: true }), rpc('Cover.GoToPosition', { id: 0, pos: 101 }), rpc('Cover.GoToPosition', { id: 0, pos: 1.5 }),
     rpc('Cover.Open', { id: 0, duration: 5 }), rpc('Switch.GetStatus', { id: 0, on: true }), rpc('toString', {}), rpc('__proto__', {}), rpc('Cover.Open', 'x'), { method: 'POST', path: '/rpc', body: JSON.stringify({ method: 'Switch.GetStatus', extra: 1 }) }];
   for (const r of never) assert.notStrictEqual(shellyRpcGuard(r, true), null, `denied even with a window: ${JSON.stringify(r)}`);
@@ -61,7 +62,7 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
   const publish = (i, o) => registry.sync('shelly', i, o);
   const log = [];
   const shelly = new ShellyConnector({ db, publish, pollMs: 3600000, backoffMs: 1000, followMs: 10, followMaxMs: 50, log: (m, l) => log.push([m, l]) });
-  const modules = createModuleHost({ registry, allowLoopback: true, testing: { retryMs: 5, followMs: 10, followMaxMs: 50 }, timings: { pingMs: 200, pongTimeoutMs: 5000, maxCrashes: 3, backoffBaseMs: 20, backoffMaxMs: 50 } });
+  const modules = createModuleHost({ registry, allowLoopback: true, testing: { retryMs: 5, followMs: 10, followMaxMs: 50, verifyMs: 1 }, timings: { pingMs: 200, pongTimeoutMs: 5000, maxCrashes: 3, backoffBaseMs: 20, backoffMaxMs: 50 } });
   const route = createRouter([shelly]);
   const arbiter = new Arbiter({ db, bus, registry, send: route });
   const ents = (dev, field) => registry.list().filter((e) => e.connector === 'shelly' && e.deviceId === dev && (!field || e.field === field));
@@ -110,6 +111,17 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
   // module-mode save/delete/list use the module's health, and nothing polls in the parent
   assert.strictEqual(shelly.timer, null);
   assert.strictEqual(shelly.cache.size, 0);
+  { // module mode: a button webhook is ignored and the module publishes no extra entities (stage 2)
+    const pressed = [];
+    shelly.onButton = (e) => pressed.push(e);
+    const d = devs.find((x) => x.kind === 'switch');
+    setSetting(db, 'shelly.hooks', { [d.id]: { token: 'a'.repeat(32), hub: '192.168.0.5:8820', at: 1, error: '', auth: true, inputs: [{ id: 0, type: 'button' }], temps: [100] } });
+    shelly.hookHit(`${'a'.repeat(32)}/b/0/push`, d.host.split(':')[0]);
+    await forcePoll();
+    assert.deepStrictEqual(pressed, []);
+    assert.ok(!registry.list().some((e) => e.connector === 'shelly' && ['button', 'signal', 'temperature'].includes(e.capability)));
+    setSetting(db, 'shelly.hooks', {});
+  }
   assert.ok(g2.auths > 0 && g1.auths > 0, 'digest (Gen2) and Basic (Gen1) were used');
 
   // a device change shows up through the module
@@ -149,6 +161,23 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
   assert.strictEqual(inst.violations, 0, 'the module never needed a write outside a command');
   assert.strictEqual(inst.writing.size, 0, 'the write window closes with the command');
 
+  // confirm, resend once, then fail: in the module too, inside one write window
+  const sw1 = ents('sw', 'output').find((e) => e.channelIndex === 1);
+  let nw = g2.writes.length;
+  g2.ignoreWrites = 1;
+  r = await cmd(sw1, { value: false });
+  assert.strictEqual(r.status, 'echoed');
+  assert.deepStrictEqual(g2.writes.slice(nw), [{ method: 'Switch.Set', params: { id: 1, on: false } }, { method: 'Switch.Set', params: { id: 1, on: false } }]);
+  nw = g2.writes.length;
+  g2.ignoreWrites = 2;
+  r = await cmd(sw1, { value: true });
+  assert.strictEqual(r.status, 'failed');
+  assert.match(arbiter.history({ entityId: sw1.id })[0].reason, /after 2 writes/);
+  assert.strictEqual(g2.writes.length - nw, 2);
+  assert.strictEqual(inst.violations, 0);
+  assert.strictEqual(inst.writing.size, 0);
+  await sleep(1500); // the host's message bucket (50/s, burst 100) refills: this test commands far faster than any real use
+
   // follow-up poll runs in the module and stops
   g1b.moveReads = 3;
   const sBefore = reads(g1b, /^\/status$/);
@@ -156,6 +185,19 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
   await sleep(300);
   assert.strictEqual(reads(g1b, /^\/status$/) - sBefore, 4);
   g1b.moveReads = 0;
+
+  // stop through the module: inside the command window, no guard violation
+  const s1 = g1b.writes.length;
+  const s2 = g2.writes.length;
+  r = await cmd(sh, { stop: true });
+  assert.strictEqual(r.status, 'acked', r.reason);
+  r = await cmd(cs, { stop: true });
+  assert.strictEqual(r.status, 'acked', r.reason);
+  assert.deepStrictEqual(g1b.writes.slice(s1), ['/roller/0?go=stop']);
+  assert.deepStrictEqual(g2.writes.slice(s2), [{ method: 'Cover.Stop', params: { id: 0 } }]);
+  assert.strictEqual(inst.violations, 0);
+  assert.strictEqual(inst.writing.size, 0);
+  await sleep(1500); // the message bucket refills (see above), else the later blocks run into the flood limit
 
   // deny cases through the module: mode mismatch (no write reaches the fake), tilt, value, other capabilities
   const w1 = g1.writes.length;
@@ -216,7 +258,7 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
     instB.writing.set(`127.0.0.1:${other.port}`, 1);
     assert.strictEqual((await probe({ method: 'GET', path: '/relay/0?turn=off' })).ok, true);
     assert.strictEqual(other.writes.length, w0 + 1);
-    assert.strictEqual((await probe({ method: 'GET', path: '/roller/0?go=stop' })).ok, false);
+    assert.strictEqual((await probe({ method: 'GET', path: '/roller/0/calibrate' })).ok, false);
     // the window is per host: another device of the allowlist stays closed
     instB.violations = 0;
     assert.strictEqual(instB.writing.has(`127.0.0.1:${g1b.port}`), false);

@@ -23,7 +23,7 @@ const imp = (p) => import(pathToFileURL(p).href);
   const ent = (cap) => registry.list().find((e) => e.capability === cap);
 
   // 1 kindOf parity
-  const links = [{ type: 'scene' }, { type: 'fixed' }, { type: 'variable' }, { type: 'automation' }, { type: 'entity', action: 'toggle' }, { type: 'entity', action: 'level' }, { type: 'entity', action: 'setpoint' }, { type: 'entity', action: 'none' }, { type: 'entity' }];
+  const links = [{ type: 'scene' }, { type: 'fixed' }, { type: 'variable' }, { type: 'automation' }, { type: 'entity', action: 'toggle' }, { type: 'entity', action: 'level' }, { type: 'entity', action: 'setpoint' }, { type: 'entity', action: 'none' }, { type: 'entity' }, { type: 'spacer' }];
   for (const l of links) assert.strictEqual(M.kindOf(l), model.kindOf(l), JSON.stringify(l));
 
   // 2 canSee parity
@@ -254,13 +254,34 @@ const imp = (p) => import(pathToFileURL(p).href);
     for (const l of ['de', 'en']) { const c = require('../lib/core/i18n').readModuleJson(`i18n-${l}.mjs`); for (const k of ['panels.shutter.kind', 'panels.shutter.kind.auto', 'panels.shutter.kind.rollo', 'panels.shutter.kind.raffstore', 'panels.shutter.kind.markise', 'panels.shutter.kindHint']) assert.ok(c[k], `${l} ${k}`); }
     assert.deepStrictEqual(M.defaultShutter('X'), { updown: true, presets: [{ label: 'X', pct: 80 }] }, 'builder default unchanged');
 
+    // size and spacer: spansFor parity, previewVM, moveAcross, spacerTile
+    {
+      const pairs = [[], [{}], [{}, {}, {}], [{}, { size: 'full' }, {}], [{ size: 'half' }, { size: 'full' }], [{ size: 'half' }, { size: 'half' }, { size: 'half' }], [{}, { kind: 'spacer' }, {}], [{ kind: 'spacer', size: 'half' }, {}, {}, {}]];
+      for (const cols of [2, 3]) for (const l of pairs) assert.deepStrictEqual(M.spansFor(l, cols), vm.spansFor(l, cols), JSON.stringify(l) + cols);
+      const A = { type: 'entity', entityId: ent('switch').id, action: 'toggle' };
+      const mk = (label, extra = {}, link = A) => ({ label, icon: 'light', visibleTo: 'household', link, ...extra });
+      const sp = (extra) => ({ ...M.spacerTile('Leerraum'), ...extra });
+      const pm2 = { entities: new Map([[ent('switch').id, ent('switch')]]), rules: new Map() };
+      const pv2 = M.previewVM({ name: 'P', values: [], tiles: [mk('a'), sp(), mk('b'), sp(), sp({ size: 'full' })] }, pm2, 'user', (k, p) => k + (p ? JSON.stringify(p) : ''));
+      assert.deepStrictEqual(pv2.tiles.map((x) => [x.kind, x.span]), [['toggle', 1], ['spacer', 1], ['toggle', 2]], 'trailing spacers stripped, last tile fills');
+      assert.strictEqual(M.previewVM({ name: 'P', values: [], tiles: [mk('a', { size: 'full' }), mk('b', { size: 'half' })] }, pm2, 'user', (k) => k).tiles.map((x) => x.span).join(), '2,1');
+      assert.strictEqual(M.previewVM({ name: 'P', values: [], tiles: [sp()] }, pm2, 'guest', (k) => k).empty, true, 'only spacers: empty');
+      assert.ok(!JSON.stringify(pv2).includes(ent('switch').id));
+      assert.ok(M.describe(sp({ size: 'full' }), pm2, (k, p) => k + (p ? JSON.stringify(p) : '')).startsWith('panels.d.spacer'));
+      assert.deepStrictEqual(M.moveAcross({ name: 'P', values: [], tiles: [sp()] }, 'tiles', 0, pm2), { error: 'kind' });
+      const mv = M.moveAcross({ name: 'P', values: [], tiles: [mk('a', { size: 'full' }, { type: 'entity', entityId: ent('temperature').id, action: 'toggle' })] }, 'tiles', 0, pm2);
+      assert.ok(mv.draft && !('size' in mv.draft.values[0]), 'size dropped on the way to values');
+      const st = validatePanel({ name: 'P', values: [], tiles: [M.spacerTile('Leerraum')] }, { registry, ruleStore: { get: () => null }, variables: { get: () => null } }, { strict: true });
+      assert.ok(st.ok, JSON.stringify(st.errors));
+    }
+
     // page markup: pinned ids of the builder, in both languages; catalogue keys of the new panels.mjs texts exist in both
     const { esc } = require('../lib/web/adminShell');
     const { panelsPage } = require('../lib/web/panelsPage');
     const i18n = require('../lib/core/i18n');
     for (const lang of ['de', 'en']) {
       const h = panelsPage({ entities: [{ id: 'e1', name: 'Lamp', room: 'Flur', capability: 'switch' }], rules: [], variables: [], actions: ACTIONS_BY_CAP, userPort: 1, lang }, esc);
-      for (const id of ['ptabs', 'pool', 'poolq', 'proom', 'pkind', 'ttool', 'mvto', 'mvgo', 'tedit', 'elabel', 'esub', 'eicon', 'evis', 'eshutter', 'eshow', 'eerr', 'eapply', 'ecancel', 'vlist', 'tlist', 'addtile']) assert.ok(h.includes(`id="${id}"`), `${lang} id ${id}`);
+      for (const id of ['ptabs', 'pool', 'poolq', 'proom', 'pkind', 'ttool', 'mvto', 'mvgo', 'tedit', 'elabel', 'esub', 'eicon', 'evis', 'eshutter', 'eshow', 'eerr', 'eapply', 'ecancel', 'vlist', 'tlist', 'addtile', 'esize', 'addspacer']) assert.ok(h.includes(`id="${id}"`), `${lang} id ${id}`);
       assert.ok(/id="plive"[^>]*aria-live="polite"/.test(h), 'aria-live status region');
       assert.ok(h.includes('data-kind="shutter"') && h.includes('data-kind=""'));
     }

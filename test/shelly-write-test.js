@@ -23,6 +23,7 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   const bus = new EventEmitter();
   const registry = new Registry({ db, bus });
   const shelly = new ShellyConnector({ db, publish: (i, o) => registry.sync('shelly', i, o), pollMs: 3600000, backoffMs: 1000, followMs: 10, followMaxMs: 50, log: () => {} });
+  shelly.verifyMs = 1;
   const route = createRouter([shelly]);
   const arbiter = new Arbiter({ db, bus, registry, send: route });
   const ents = (dev, field) => registry.list().filter((e) => e.connector === 'shelly' && e.deviceId === dev && (!field || e.field === field));
@@ -64,6 +65,22 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   await assert.rejects(shelly.send({ capability: 'switch', deviceId: 'rl', channelIndex: 2 }, { value: true }), /not controllable/);
   await assert.rejects(shelly.send({ capability: 'shutter', deviceId: 'rl', channelIndex: 0 }, { value: 0.5 }), /not controllable/);
   assert.deepStrictEqual(g1.writes, []);
+  // confirm, resend once, then fail (switches only). Gen1: one ignored write is repeated, the mode is read before each
+  g1.writes.length = 0;
+  let settings0 = reads(g1, /^\/settings$/);
+  g1.ignoreWrites = 1;
+  r = await cmd(out1, { value: !st(out1).value });
+  assert.strictEqual(r.status, 'echoed');
+  assert.strictEqual(g1.writes.length, 2);
+  assert.strictEqual(g1.writes[0], g1.writes[1]);
+  assert.strictEqual(reads(g1, /^\/settings$/) - settings0, 2);
+  // the read-back fails: unknown, so exactly one write and not failed
+  g1.writes.length = 0;
+  g1.bad = '500';
+  r = await cmd(out1, { value: !st(out1).value });
+  assert.notStrictEqual(r.status, 'failed');
+  assert.strictEqual(g1.writes.length, 1);
+  g1.bad = '';
   shelly.delete('rl');
 
   // ---- Gen1 roller (2.5 in roller mode) ----
@@ -90,6 +107,22 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   assert.strictEqual(st(sh).value, 0.25);
   assert.strictEqual(arbiter.getLease(sh.id), null, 'our own move is no manual lease');
   assert.strictEqual(g1.writes.length, 4);
+
+  // stop: exactly the Gen1 stop URL, after the mode check; never resent
+  r = await cmd(sh, { stop: true });
+  assert.strictEqual(r.status, 'acked');
+  assert.strictEqual(g1.writes[4], '/roller/0?go=stop');
+  assert.strictEqual(arbiter.history({ entityId: sh.id })[0].path, '/roller');
+  g1.mode = 'relay';
+  r = await cmd(sh, { stop: true });
+  assert.strictEqual(r.status, 'failed', 'relay-mode device');
+  assert.strictEqual(g1.writes.length, 5, 'no write on a relay-mode device');
+  g1.mode = 'roller';
+  await assert.rejects(cmd(sh, { stop: true, value: 0.5 }), /stop takes no value or tilt/);
+  await assert.rejects(cmd(ents('ro', 'power')[0], { stop: true }), /not controllable/);
+  await assert.rejects(shelly.send({ capability: 'switch', deviceId: 'ro', channelIndex: 0 }, { stop: true }), /not controllable/);
+  await assert.rejects(shelly.send({ ...sh, channelIndex: 1 }, { stop: true }), /not controllable/);
+  assert.strictEqual(g1.writes.length, 5);
 
   // bounded follow-up poll: every followMs while moving, stops when the shutter stops
   await sleep(120);
@@ -151,6 +184,20 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   r = await cmd(ents('sw', 'output').find((e) => e.channelIndex === 1), { value: true });
   assert.strictEqual(r.status, 'echoed');
   assert.deepStrictEqual(g2.writes, [{ method: 'Switch.Set', params: { id: 1, on: true } }]);
+  // Gen2: ignored once -> resent and echoed; ignored twice -> failed after exactly 2 writes
+  const sw1 = ents('sw', 'output').find((e) => e.channelIndex === 1);
+  g2.writes.length = 0;
+  g2.ignoreWrites = 1;
+  r = await cmd(sw1, { value: false });
+  assert.strictEqual(r.status, 'echoed');
+  assert.deepStrictEqual(g2.writes, [{ method: 'Switch.Set', params: { id: 1, on: false } }, { method: 'Switch.Set', params: { id: 1, on: false } }]);
+  assert.strictEqual(st(sw1).value, false);
+  g2.writes.length = 0;
+  g2.ignoreWrites = 2;
+  r = await cmd(sw1, { value: true });
+  assert.strictEqual(r.status, 'failed');
+  assert.match(arbiter.history({ entityId: sw1.id })[0].reason, /after 2 writes/);
+  assert.strictEqual(g2.writes.length, 2);
   g2.writes.length = 0;
   shelly.delete('sw');
   shelly.save({ id: 'cv', name: 'Cover', host: h2, kind: 'cover', password: PW });
@@ -169,16 +216,30 @@ const reads = (f, re) => f.seen.filter((s) => re.test(s.url)).length;
   await assert.rejects(shelly.send(cs, { value: 0.5, tilt: 0.1 }), /tilt not supported/);
   await assert.rejects(shelly.send({ ...cs, channelIndex: 1 }, { value: 0.5 }), /not controllable/);
   assert.strictEqual(g2.writes.length, 3);
+  // a shutter is never resent
+  g2.ignoreWrites = 1;
+  r = await cmd(cs, { value: 0.5 });
+  assert.notStrictEqual(r.status, 'failed');
+  assert.strictEqual(g2.writes.length, 4);
+  g2.writes.pop();
   g2.cover = [{ state: 'stopped', current_pos: null, pos_control: false }];
   await shelly.pollDevice('cv');
   await assert.rejects(cmd(cs, { value: 0.5 }), /entity not available/);
   assert.strictEqual(g2.writes.length, 3);
 
-  // only the allowed write calls ever reached any fake: no Stop, no Calibrate
-  const allowed = new Set(['Switch.Set', 'Cover.Open', 'Cover.Close', 'Cover.GoToPosition']);
-  for (const w of g2.seen.filter((s) => s.rpc)) assert.ok(!/Stop|Calibrate/.test(w.rpc), w.rpc);
+  // Gen2 stop
+  g2.cover = [{ state: 'stopped', current_pos: 50, pos_control: true }];
+  await shelly.pollDevice('cv');
+  r = await cmd(cs, { stop: true });
+  assert.strictEqual(r.status, 'acked');
+  assert.deepStrictEqual(g2.writes[3], { method: 'Cover.Stop', params: { id: 0 } });
+  assert.strictEqual(arbiter.history({ entityId: cs.id })[0].path, 'Cover.Stop');
+
+  // only the allowed write calls ever reached any fake: no Calibrate
+  const allowed = new Set(['Switch.Set', 'Cover.Open', 'Cover.Close', 'Cover.GoToPosition', 'Cover.Stop']);
+  for (const w of g2.seen.filter((s) => s.rpc)) assert.ok(!/Calibrate/.test(w.rpc), w.rpc);
   assert.ok(g2.seen.every((s) => !s.rpc || allowed.has(s.rpc) || /GetStatus|GetDeviceInfo/.test(s.rpc)));
-  assert.ok(g1.writes.every((w) => /^\/(relay\/[01]\?turn=(on|off)|roller\/0\?go=(open|close|to_pos&roller_pos=\d+))$/.test(w)));
+  assert.ok(g1.writes.every((w) => /^\/(relay\/[01]\?turn=(on|off)|roller\/0\?go=(open|close|stop|to_pos&roller_pos=\d+))$/.test(w)));
   // the password is never in an API-visible output
   assert.ok(!JSON.stringify([shelly.list(), shelly.status(), arbiter.history({ limit: 50 })]).includes(PW));
 

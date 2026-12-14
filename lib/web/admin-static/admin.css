@@ -81,6 +81,8 @@ body.ac { font-family:Onest, system-ui, sans-serif; font-size:15px; line-height:
 /* a row of plain fields: label, control and hint line up across the row even when one label wraps (subgrid rows; fields with more than 3 children keep the old flow) */
 .ac-main .fgrid:not(:has(> :not(.field:not(.field-inline):not(.span-all)))) { row-gap:0; }
 .ac-main .fgrid:not(:has(> :not(.field:not(.field-inline):not(.span-all)))) > .field:not(:has(> :nth-child(4))) { display:grid; grid-template-rows:subgrid; grid-row:span 3; row-gap:4px; margin-bottom:14px; }
+/* a field with extra parts keeps its own flow but must span the same three rows, or it drops into the label row */
+.ac-main .fgrid:not(:has(> :not(.field:not(.field-inline):not(.span-all)))) > .field:has(> :nth-child(4)) { grid-row:span 3; margin-bottom:14px; }
 /* ponytail: assumes a one-line label above sibling controls; upgrade is grid-template-rows:subgrid */
 .ac-main .fgrid:has(> .field:not(.field-inline)) > .field-inline:not(.span2):not(.span-all) { margin-top:calc(12.5px * 1.5 + 4px); }
 /* a row of only checkboxes: lay them side by side at natural width instead of in narrow grid cells */
@@ -116,7 +118,18 @@ body.ac { font-family:Onest, system-ui, sans-serif; font-size:15px; line-height:
 .ac-main .field-inline label { margin:0; font-size:14px; font-weight:400; color:var(--text); }
 .ac-main .inline-pair { display:flex; flex-wrap:wrap; gap:12px 16px; align-items:center; }
 @media (max-width:600px) { .ac-main .fgrid:has(> .field:not(.field-inline)) > .field-inline:not(.span2):not(.span-all) { margin-top:0; } .ac-main .fgrid, .ac-main .fgrid.cols2 { grid-template-columns:1fr; } .ac-main .field.span2 { grid-column:auto; } .ac-main .actions.end { justify-content:flex-start; } .ac-main .card { padding:16px; } }
-@media (pointer: coarse) { :where(.ac-main) .field-inline { min-height:44px; } .ac-main .row-actions button, .ac-main td button { min-height:44px; } }
+/* /forecast PV module field: one bordered block per field, no inner rules (the forecast page script) */
+.ac-main .pv-arr { border:1px solid var(--line); border-radius:12px; padding:12px 16px 4px; margin:0 0 14px; min-width:0; }
+.ac-main .pv-arr .card-head { margin:0 0 10px; align-items:center; padding:0; border:0; background:none; }
+.ac-main .pv-arr :is(h4,h5) { margin:0; }
+.ac-main .pv-arr h5 { font-size:13px; color:var(--mute); }
+.ac-main .pv-arr .actions.plain { margin-bottom:12px; }
+.ac-main .pv-arr button { min-height:32px; padding:3px 12px; }
+.ac-main .pv-dir { display:flex; gap:8px; }
+.ac-main .pv-dir > * { box-sizing:border-box; color:var(--text); font-weight:400; font-size:14px; }
+.ac-main .pv-dir > select { flex:1 1 auto; min-width:0; }
+.ac-main .pv-dir > input { flex:0 0 5.5em; }
+@media (pointer: coarse) { :where(.ac-main) .field-inline { min-height:44px; } .ac-main .row-actions button, .ac-main td button, .ac-main .pv-arr button { min-height:44px; } }
 
 /* helpers for later passes */
 .ac-steps { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:12px; }
@@ -216,7 +229,7 @@ body.ac { font-family:Onest, system-ui, sans-serif; font-size:15px; line-height:
 /* save bars stick to the bottom of the viewport while their form/card is taller than the screen (no effect once it fits).
    .savebar is explicit; a card/form whose last child is a plain .actions row gets the same treatment. z-index 12 sits above
    the sticky #msg (10), below the section header (15) and the mobile top bar / modals (20+). */
-.ac-main .savebar, .ac-main :is(.card, form) > .actions:last-child, .ac-main form .actions:has(> button[type=submit]), .ac-main .card .actions:has(> button.primary):not(.field .actions, fieldset .actions, .card-head .actions, .savebar .actions) { margin:16px 0 0; position:sticky; bottom:0; z-index:12; padding:10px 12px; background:var(--surf); border-top:1px solid var(--line2); box-shadow:0 -6px 10px -8px rgba(0,0,0,.12); }
+.ac-main .savebar, .ac-main :is(.card, form) > .actions:last-child, .ac-main form .actions:has(> button[type=submit]), .ac-main .card .actions:has(> button.primary):not(.field .actions, fieldset .actions, .card-head .actions, .savebar .actions, .actions.plain) { margin:16px 0 0; position:sticky; bottom:0; z-index:12; padding:10px 12px; background:var(--surf); border-top:1px solid var(--line2); box-shadow:0 -6px 10px -8px rgba(0,0,0,.12); }
 .ac-main .savebar { margin:0; }
 /* a plain .actions row inside a .fgrid (e.g. /history "Anzeigen") is a field-height button, not a save bar: no rule, no sticky */
 .ac-main form .fgrid > .actions.plain:has(> button[type=submit]) { position:static; padding:0; margin:0; background:none; border:0; box-shadow:none; }
@@ -292,6 +305,7 @@ body.ac { font-family:Onest, system-ui, sans-serif; font-size:15px; line-height:
 .ac-main .phone .pgrid { display:grid; grid-template-columns:1fr 1fr; gap:8px; }
 .ac-main .phone .ptile { position:relative; display:flex; flex-direction:column; gap:2px; padding:10px; border-radius:14px; background:var(--surf); border:1px solid var(--line); min-width:0; }
 .ac-main .phone .ptile.span-2 { grid-column:span 2; }
+.ac-main .phone .ptile.pspacer { background:none; border-style:dashed; min-height:44px; }
 .ac-main .phone .orb { display:inline-flex; align-items:center; justify-content:center; width:32px; height:32px; border-radius:50%; background:var(--accent-tint); color:var(--accent-ink); flex:none; }
 .ac-main .phone .tl { font-size:14px; font-weight:600; overflow-wrap:anywhere; }
 .ac-main .phone .ts, .ac-main .phone .tsub { font-size:13px; color:var(--mute); }
@@ -618,8 +632,8 @@ button.ac-empty-action { border:0; font:inherit; font-weight:600; cursor:pointer
 .ac-main .rec-chip.warn, .ac-main .rec-badge.warn { background:var(--warn-tint); color:var(--warn); border-color:var(--warn); }
 .ac-main .rec-badge { font-size:13px; border:1px solid var(--line2); border-radius:999px; padding:0 8px; color:var(--mute); }
 .ac-main .rec-also { margin:4px 0 0; }
-.ac-main .rec-legend { margin:8px 0 0; }
-.ac-main .rec-legend dt { font-weight:600; margin-top:6px; }
+.ac-main .rec-legend { margin:8px 0 12px; display:grid; grid-template-columns:max-content minmax(0,1fr); gap:3px 14px; font-size:13px; }
+.ac-main .rec-legend dt { font-weight:600; }
 .ac-main .rec-legend dd { margin:0; color:var(--mute); }
 .ac-main .rec-savebar { display:flex; flex-wrap:wrap; gap:8px 16px; align-items:center; justify-content:space-between; }
 .ac-main .rec-savebar[hidden] { display:none; }
@@ -639,16 +653,24 @@ button.ac-empty-action { border:0; font:inherit; font-weight:600; cursor:pointer
 .hist-sw.s6 { background:#2E7D32; }
 
 /* /warnings: foldable cards with a live status chip (symbol + text, never colour alone) */
-.ac-main .w-fold > summary { display:flex; align-items:center; gap:12px; flex-wrap:wrap; cursor:pointer; list-style:none; }
-.ac-main .w-fold > summary::-webkit-details-marker { display:none; }
-.ac-main .w-fold > summary h2 { margin:0; flex:1 1 auto; }
-.ac-main .w-fold > summary::after { content:'\25BE'; color:var(--muted, var(--text)); font-size:22px; line-height:1; }
-.ac-main .w-fold[open] > summary::after { content:'\25B4'; }
-.ac-main .w-fold[open] > summary { margin-bottom:12px; }
-.ac-main .w-fold .badge { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; border:1px solid var(--line2); background:var(--surf2); color:var(--text); }
+.ac-main :is(.w-fold, .c-fold) > summary { display:flex; align-items:center; gap:12px; flex-wrap:wrap; cursor:pointer; list-style:none; }
+.ac-main :is(.w-fold, .c-fold) > summary::-webkit-details-marker { display:none; }
+.ac-main :is(.w-fold, .c-fold) > summary h2 { margin:0; flex:1 1 auto; }
+.ac-main :is(.w-fold, .c-fold) > summary::after { content:'\25BE'; color:var(--muted, var(--text)); font-size:22px; line-height:1; }
+.ac-main :is(.w-fold, .c-fold)[open] > summary::after { content:'\25B4'; }
+.ac-main :is(.w-fold, .c-fold)[open] > summary { margin-bottom:12px; }
+.ac-main :is(.w-fold, .c-fold) .badge { display:inline-flex; align-items:center; gap:6px; padding:3px 10px; border-radius:999px; font-size:13px; font-weight:600; border:1px solid var(--line2); background:var(--surf2); color:var(--text); }
 .ac-main .w-fold .badge.watching { background:var(--ok-tint); border-color:var(--ok); }
 .ac-main .w-fold .badge.triggered { background:var(--warn-tint); border-color:var(--warn); }
 .ac-main .w-fold .badge.off { background:var(--surf2); border-color:var(--line2); }
+.ac-main .c-fold .badge.unsaved, .ac-main .c-period .badge.unsaved { background:var(--warn-tint); border-color:var(--warn); }
+.ac-main .c-fold .badge[hidden], .ac-main .c-period .badge[hidden] { display:none; }
+.ac-main .c-period > summary { display:flex; align-items:center; gap:10px; flex-wrap:wrap; cursor:pointer; list-style:none; }
+.ac-main .c-period > summary::-webkit-details-marker { display:none; }
+.ac-main .c-period > summary::after { content:'\25BE'; margin-left:auto; color:var(--muted, var(--text)); font-size:18px; line-height:1; }
+.ac-main .c-period[open] > summary::after { content:'\25B4'; }
+.ac-main .c-period > summary h3 { margin:0; }
+.ac-main .c-period[open] > summary { margin-bottom:10px; }
 
 /* display name: second line under the name and a quiet rename button (colours come from tokens, so dark mode follows) */
 .ac-main .dev-sub { display:block; margin:2px 0 0; }
@@ -749,6 +771,17 @@ input[type=checkbox], input[type=radio] { width:20px; height:20px; min-height:0;
 .ac-main .dkpi-d { font-size:13px; color:var(--text2); }
 .ac-main .card.dhero { background:var(--ok-tint); border-color:var(--ok); }
 .ac-main .dhero .dkpi-v { font-size:44px; line-height:1.15; }
+/* money tiles are buttons: the .card look stays, only the button defaults are undone */
+.ac-main button.dkpi { display:flex; flex-direction:column; align-items:stretch; justify-content:flex-start; position:relative; width:100%; min-width:0; font:inherit; font-weight:400; color:inherit; text-align:left; cursor:pointer; }
+.ac-main button.dkpi .dkpi-l { padding-right:14px; }
+.ac-main button.dkpi::after { content:'\203A'; position:absolute; top:8px; right:12px; font-size:22px; line-height:1; color:var(--mute); }
+.ac-main button.dkpi[aria-expanded=true]::after { transform:rotate(90deg); }
+.ac-main button.dkpi:focus-visible { outline:3px solid var(--focus); outline-offset:2px; }
+.ac-main #d-money { scroll-margin-top:80px; }
+.ac-main #d-money h3, .ac-main #c-money h3 { margin:16px 0 6px; }
+.ac-main #d-money .dseg { width:fit-content; max-width:100%; margin:0 0 8px; }
+.ac-main svg.chart rect.hover { cursor:pointer; } /* iOS sends clicks to the document only for pointer targets */
+.ac-main .dread:empty { display:none; }
 .ac-main .ddot { width:10px; height:10px; border-radius:50%; flex:none; }
 .ac-main .ddot-pv { background:var(--c-pv); }
 .ac-main .ddot-house { background:var(--c-house); }
@@ -775,6 +808,7 @@ input[type=checkbox], input[type=radio] { width:20px; height:20px; min-height:0;
 .ac-main .drows { display:grid; grid-template-columns:1fr auto; gap:7px 12px; margin:0; }
 .ac-main .drows dt { margin:0; font-weight:400; color:var(--text2); }
 .ac-main .drows dd { margin:0; text-align:right; font-weight:600; white-space:nowrap; color:var(--text); }
+.ac-main .drows dt .hint { display:block; margin:0; }
 .ac-main .drows .dsum { border-top:1px solid var(--line2); padding-top:8px; font-size:18px; font-weight:700; color:var(--text); }
 .ac-main .drank { display:grid; grid-template-columns:minmax(100px,220px) minmax(60px,1fr) auto auto; gap:9px 12px; align-items:center; }
 .ac-main .dmeter { display:block; height:10px; border-radius:99px; background:var(--surf2); overflow:hidden; }
@@ -826,6 +860,11 @@ input[type=checkbox], input[type=radio] { width:20px; height:20px; min-height:0;
 .ac-main .dtable table { width:100%; }
 .ac-main .dtable tr.on { background:var(--info-tint); }
 .ac-main .dtable meter { width:80px; vertical-align:middle; }
+/* the cost statement has four columns that must all fit a 360px phone: tighter cells, labels (and units) may wrap */
+.ac-main .dbill :is(th, td) { padding:6px 4px; }
+.ac-main .dbill thead th:not(:first-child) { text-align:right; }
+.ac-main .dbill th[scope=row] { text-transform:none; letter-spacing:0; overflow-wrap:anywhere; hyphens:auto; }
+@media (max-width:480px) { .ac-main .dbill :is(th, td) { padding:5px 2px; font-size:12px; letter-spacing:0; } .ac-main .dbill .dn { white-space:nowrap; } }
 .ac-main .dwarn { list-style:none; margin:0; padding:0; display:flex; flex-direction:column; gap:10px; }
 .ac-main .dwarn li { border:1px solid var(--warn); background:var(--warn-tint); border-radius:12px; padding:9px 12px; font-size:14px; }
 .ac-main .dwarn small { display:block; color:var(--text2); }
@@ -850,3 +889,27 @@ input[type=checkbox], input[type=radio] { width:20px; height:20px; min-height:0;
 .ac-main .mcons > li { border-top:1px solid var(--line); padding:10px 0; }
 .ac-main .mcons .mhead { justify-content:flex-start; }
 .ac-main .mcons .mhead b { flex:1 1 auto; }
+/* /about: licence text, package list and changelog as plain text */
+.ac-main .about-pre { white-space:pre-wrap; overflow-wrap:anywhere; max-height:60vh; overflow:auto; }
+/* /house: one line per base value: name, value, state, link */
+.ac-main .facts { list-style:none; margin:0; padding:0; }
+.ac-main .facts li { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2fr) 9em 6em; gap:4px 12px; align-items:center; border-top:1px solid var(--line); padding:8px 0; }
+.ac-main .facts li:first-child { border-top:0; }
+.ac-main .facts .state { justify-self:start; border:1px solid var(--mute); border-radius:999px; padding:1px 10px; font-size:13px; }
+.ac-main .facts li:is([data-state=missing], [data-state=fallback]) .state { border-width:2px; font-weight:700; }
+.ac-main .facts li[data-state=off] :is(b, .val, .state) { color:var(--mute); }
+@media (max-width: 700px) { .ac-main .facts li { grid-template-columns:minmax(0,1fr) auto; } .ac-main .facts .val { grid-column:1 / -1; grid-row:2; } }
+
+/* quick search in the rail (search.mjs); rail tokens so it follows light/dark */
+body:not(.js) .ac-search { display:none; }
+.ac .ac-search { padding:6px 0 2px; }
+.ac .ac-search input { box-sizing:border-box; width:100%; font:inherit; font-size:16px; padding:8px 14px; background:var(--rail-hover); color:var(--rail-text); border:1px solid var(--rail-line); border-radius:999px; }
+.ac .ac-search input:focus { outline:3px solid var(--focus); outline-offset:1px; }
+.ac .ac-search [role=listbox] { margin:6px 0 0; }
+.ac .ac-search .sr-grp { margin:10px 12px 4px; color:var(--rail-mute); font-size:11px; letter-spacing:.08em; text-transform:uppercase; }
+.ac .ac-search [role=option] { padding:8px 12px; border-radius:8px; cursor:pointer; color:var(--rail-text); font-size:14px; }
+.ac .ac-search [role=option][aria-selected=true], .ac .ac-search [role=option]:hover { background:var(--rail-on); color:var(--rail-on-text); }
+.ac .ac-search .sr-where { display:block; font-size:12px; color:var(--rail-mute); }
+.ac .ac-search .sr-none { margin:8px 12px; font-size:13px; color:var(--rail-mute); }
+.ac .ac-search .sr-none a { color:var(--rail-text); }
+@media (pointer: coarse) { .ac .ac-search [role=option] { min-height:44px; box-sizing:border-box; } }

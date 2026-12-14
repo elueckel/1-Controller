@@ -21,6 +21,7 @@ const { createCosts } = require('../lib/history/costs');
 const { createCostsRoutes } = require('../lib/history/costsRoutes');
 const { AiDrafts } = require('../lib/ai/drafts');
 const i18n = require('../lib/core/i18n');
+const { fixture, filled } = require('./fixtures/dashboards');
 
 const NOW = Date.UTC(2026, 11, 4, 11, 0);
 const FROM = NOW / 1000 - 2 * 86400;
@@ -84,6 +85,15 @@ const FROM = NOW / 1000 - 2 * 86400;
   assert.match(r.out.o.error, /buy\[1\]\.from: overlaps buy\[0\]/);
   assert.deepStrictEqual(costs.tariffs(), { buy: [], feed: [] });
   assert.strictEqual((await call('PUT', '/api/v1/costs/tariffs', 'x')).out.status, 400);
+  // back-dated period given in reverse order incl. a past one: stored sorted; to === from and an open period followed by a later one are refused
+  r = await call('PUT', '/api/v1/costs/tariffs', { buy: [{ id: 'n', name: 'New', from: '2026-12-01', to: null, kind: 'fixed', ct: 31 }, { id: 'o', name: 'Old', from: '2026-04-27', to: '2026-12-01', kind: 'fixed', ct: 30 }, { id: 'p', name: 'Past', from: '2025-01-01', to: '2026-04-27', kind: 'fixed', ct: 28 }] });
+  assert.strictEqual(r.out.status, 200);
+  assert.deepStrictEqual((await call('GET', '/api/v1/costs/tariffs')).out.o.tariffs.buy.map((x) => x.id), ['p', 'o', 'n']);
+  const kept = JSON.stringify(costs.tariffs());
+  assert.strictEqual((await call('PUT', '/api/v1/costs/tariffs', { buy: [{ id: 'z', name: 'Z', from: '2026-05-01', to: '2026-05-01', kind: 'fixed', ct: 30 }] })).out.status, 400, 'DENY: to === from');
+  assert.strictEqual((await call('PUT', '/api/v1/costs/tariffs', { buy: [{ id: 'a', name: 'A', from: '2026-01-01', to: null, kind: 'fixed', ct: 30 }, { id: 'b', name: 'B', from: '2026-06-01', to: null, kind: 'fixed', ct: 31 }] })).out.status, 400, 'DENY: open period followed by a later one');
+  assert.strictEqual(JSON.stringify(costs.tariffs()), kept, 'nothing stored on error');
+  await call('PUT', '/api/v1/costs/tariffs', { buy: [], feed: [] });
   assert.strictEqual((await call('GET', '/api/v1/costs/report?from=2026-12-04')).out.status, 400);
   assert.strictEqual((await call('GET', '/api/v1/costs/report?from=2026-12-05&to=2026-12-04')).out.status, 400);
   assert.strictEqual((await call('GET', '/api/v1/costs/report?from=2000-01-01&to=2026-12-04')).out.status, 400, 'at most ten years');
@@ -97,6 +107,7 @@ const FROM = NOW / 1000 - 2 * 86400;
   assert.strictEqual(r.out.o.hasTariff, false);
   assert.ok(r.out.o.consumers[0].kWh > 10, 'kWh without a tariff');
   assert.strictEqual(r.out.o.consumers[0].eur, null);
+  assert.ok(Array.isArray(r.out.o.unpriced.import.runs) && Array.isArray(r.out.o.unpriced.export.runs), 'report names the days without a tariff');
   // the page: in both languages, no inline script, fold-free structure from the shell
   for (const lang of ['de', 'en']) {
     i18n.setHousehold(lang);
@@ -105,9 +116,36 @@ const FROM = NOW / 1000 - 2 * 86400;
     assert.ok(p.html.includes(i18n.t(lang, 'costs.status.noTariff')), `${lang}: empty state names the missing tariff`);
     assert.ok(!p.html.includes(plugP), 'no entity id in the page');
   }
+  // /tariffs: eight folding cards, help button in each, save bar outside, pinned ids kept
+  for (const lang of ['de', 'en']) {
+    i18n.setHousehold(lang);
+    const p = (await call('GET', '/tariffs')).html;
+    assert.strictEqual(p.split('<details class="c-fold" data-fold').length - 1, 8, `${lang}: 8 cards`);
+    assert.strictEqual(p.split('<summary><h2>').length - 1, 8);
+    assert.strictEqual(p.split('data-dirty hidden').length - 1, 8);
+    for (const h of ['costs.consumers', 'costs.pool', 'costs.tariffs', 'costs.billing', 'costs.car', 'costs.compare', 'costs.import', 'costs.spot']) assert.ok(p.includes(`data-help="${h}"`), `${lang}: help ${h}`);
+    assert.ok(/id="c-tariffs"><details class="c-fold" data-fold open data-attn>/.test(p), 'no tariff: open and attention');
+    assert.ok(/id="c-consumers"><details class="c-fold" data-fold>/.test(p), 'consumers chosen: closed, no attention');
+    assert.ok(/id="c-pool"><details class="c-fold" data-fold>/.test(p) && /id="c-car"><details class="c-fold" data-fold>/.test(p), 'others closed');
+    assert.ok(p.lastIndexOf('</details>') < p.indexOf('id="c-savebar"'), 'save bar after the last card');
+    for (const k of ['id="car-price"', 'id="s-enabled"', 'data-act="spot-fetch"']) assert.ok(p.includes(k), `${lang}: ${k}`);
+  }
   i18n.setHousehold('de');
   await call('PUT', '/api/v1/costs/tariffs', { buy: [{ id: 'a', name: 'A', from: '2026-12-01', to: null, kind: 'fixed', ct: 30 }], feed: [] });
   await costs.run();
+  // the euro chart above the table, on the plant of the dashboard fixture (the page without a tariff, above, has none)
+  {
+    const plant = await filled(fixture());
+    const dated = createCostsRoutes({ costs: plant.costs, now: () => NOW });
+    const money = async (query) => { let html; await dated({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: '/energy-costs', params: new URLSearchParams(query), rawBody: '', json() {} }); return html.split('<div id="c-money">')[1].split('<div id="c-out">')[0]; };
+    const month = await money();
+    assert.ok(month.includes('<svg class="chart"') && month.includes(i18n.t('de', 'dboard.money.euroDays')) && month.includes('data-href="/dashboards/energy?range=today&amp;day=2026-12-03#d-money"') && !/NaN|undefined|dboard\./.test(month));
+    const long = await money({ from: '2026-01-15', to: '2026-12-04' });
+    assert.ok(long.includes(i18n.t('de', 'dboard.money.euroMonths')) && !long.includes('data-href'), 'long ranges per month, no day links');
+    assert.ok((await money({ from: '"><b>', to: 'zz' })).includes(i18n.t('de', 'dboard.money.euroDays')), 'bad range: the running month');
+    plant.costs.saveTariffs({ buy: [], feed: [] });
+    assert.strictEqual((await money()).trim(), '</div>', 'no tariff: no chart');
+  }
 
   // ---- DENY: the real admin server with the password on
   const auth = createAuth({ db });

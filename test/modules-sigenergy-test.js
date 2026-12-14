@@ -130,20 +130,32 @@ async function call(route, method, url) {
     assert.strictEqual(st('plant', 'gridPower').available, true);
   }
 
-  // read only: zero write frames, only read function codes on the wire, no commands
+  // read only until the wallbox command below: zero write frames, only read function codes on the wire
   assert.ok(fake.requests > 10, 'the module did poll');
   assert.strictEqual(fake.writes, 0);
   assert.ok(fake.frames.every((f) => ['03', '04'].includes(f.slice(14, 16))), 'only 0x03/0x04 requests');
   const pc = modules.proxyConnector('sigenergy');
-  assert.strictEqual(pc.send, undefined);
-  assert.throws(() => createRouter([pc])({ connector: 'sigenergy' }, {}, {}), /accepts no commands/);
+  assert.deepStrictEqual(pc.writes, ['switch']);
+  assert.throws(() => createRouter([pc])({ connector: 'sigenergy', capability: 'soc' }, {}, {}), /does not accept soc/);
   const arbiter = new Arbiter({ db, bus: new EventEmitter(), registry, send: createRouter([pc]) });
   await assert.rejects(arbiter.command({ entityId: ent('inverter', 'batterySoc').id, value: 50, source: 'rule' }), (e) => e instanceof ArbiterError && e.httpStatus === 400 && /not controllable/.test(e.message));
   assert.strictEqual(fake.writes, 0);
   const v = modules.list()[0];
-  assert.deepStrictEqual(v.permissions.writes, []);
-  assert.deepStrictEqual(v.permissions.hosts, [{ proto: 'tcp', host: '127.0.0.1', port: fake.port, guard: 'modbus-read' }]);
+  assert.deepStrictEqual(v.permissions.writes, ['switch']);
+  assert.deepStrictEqual(v.permissions.hosts, [{ proto: 'tcp', host: '127.0.0.1', port: fake.port, guard: 'sigenergy-wallbox' }]);
   assert.strictEqual(v.violations, 0, 'the module never tried a write');
+
+  // wallbox Stop in module mode (owner exception 2026-12-09): control on, slave 2 -> exactly one 0x06 frame, no violation
+  {
+    await sig.saveSettings({ ...base, wallboxSlaveId: 2, wallboxControl: true });
+    const wbArb = new Arbiter({ db, bus: new EventEmitter(), registry, send: createRouter([sig]), defaults: { detectManual: false } });
+    assert.strictEqual(st('wallbox', 'charging').value, true, '11 kW reads as charging');
+    const rr = await wbArb.command({ entityId: ent('wallbox', 'charging').id, value: false, source: 'manual', actor: 'test' });
+    assert.strictEqual(rr.status, 'acked');
+    assert.deepStrictEqual(fake.writeLog, [{ unit: 2, fc: 6, addr: 42000, value: 1 }]);
+    assert.strictEqual(modules.list()[0].violations, 0);
+    await sig.saveSettings(base); // wallbox off again (the switch-back check below compares the original entities)
+  }
 
   // switch back: the in-process code takes over with the same entity ids
   sig.stop();

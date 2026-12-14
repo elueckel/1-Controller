@@ -24,6 +24,8 @@ const { Notify, eventMsg } = require('./lib/core/notify');
 const { WebPush } = require('./lib/core/webpush');
 const { createPushRoutes } = require('./lib/web/pushRoutes');
 const { createIdeasRoutes, createdCount } = require('./lib/web/ideasRoutes');
+const { createAboutRoutes } = require('./lib/web/aboutRoutes');
+const { createHouseRoutes } = require('./lib/web/housePage');
 const { createQuickRoutes } = require('./lib/web/quickRoutes');
 const { createHmRoutes } = require('./lib/connectors/homematic/routes');
 const { createCoreRoutes } = require('./lib/web/coreApi');
@@ -35,6 +37,7 @@ const { createCosts } = require('./lib/history/costs');
 const { createCostsRoutes } = require('./lib/history/costsRoutes');
 const { createDashboardRoutes } = require('./lib/dashboards/routes');
 const { createEnergyView } = require('./lib/dashboards/energy');
+const { createBillingView } = require('./lib/dashboards/billing');
 const { createWeatherView } = require('./lib/dashboards/weather');
 const { createClimateView } = require('./lib/dashboards/climate');
 const { createWarningsRoutes } = require('./lib/web/warningsRoutes');
@@ -89,7 +92,7 @@ const { Lighting } = require('./lib/lighting/controller');
 const { Manager } = require('./lib/manager/manager');
 const { createManagerRoutes } = require('./lib/manager/routes');
 const { createLightingRoutes } = require('./lib/lighting/routes');
-const { Backups, applyStagedRestore, rollbackRestore } = require('./lib/core/backup');
+const { Backups, applyStagedRestore, rollbackRestore, SHUTDOWN_LIMIT_MS } = require('./lib/core/backup');
 const { createSystemRoutes } = require('./lib/web/systemRoutes');
 const { createTlsRoutes } = require('./lib/web/tlsRoutes');
 const { createLegacyUploadRoutes } = require('./lib/web/legacyUploadRoutes');
@@ -199,7 +202,11 @@ const forecast = new ForecastConnector({ db, log, publish: (i, o) => registry.sy
 const energy = createEnergy({ db, recorder, registry, getTimeZone: () => calendar.timeZone(), forecast: (d, n) => forecast.pvHours(d, n), twin: (id) => twinOf(registry, id) });
 // energy costs: read-only evaluation of recorded rows at the tariffs of the day (euro values never leave through the energy payload, the AI context or the mail reports)
 const costs = createCosts({ db, recorder, registry, energy, getTimeZone: () => calendar.timeZone(), holidayRegion: () => calendar.settings().holidays.region, location: () => calendar.location(), log });
-const shelly = new ShellyConnector({ db, log, publish: (items, o) => registry.sync('shelly', items, o) });
+// Shelly button webhooks become the same device.event (never able to unlock: lib/rules/runtime.js); everything else is read by polling.
+const shelly = new ShellyConnector({
+  db, log, publish: (items, o) => registry.sync('shelly', items, o),
+  onButton: ({ deviceId, channelIndex, eventType }) => bus.emit('device.event', { connector: 'shelly', deviceId, channelIndex, eventType, entityId: registry.idFor('shelly', deviceId, channelIndex, 'keypress') }),
+});
 // Hue: lamps are commanded only via the Arbiter (router entry below; admin routes/page in lib/connectors/hue/routes.js) and off until the `hue` setting is enabled, pinned and paired.
 // Button reports become the same device.event the HCU buttons emit, so keypress rules work unchanged.
 const hue = new HueConnector({
@@ -341,6 +348,7 @@ const getStatus = () => ({
   householdSet: Boolean(getSetting(db, 'ui', {}).lang),
   notifyReady: Boolean(notify.settings().smtp.host) || db.prepare('SELECT (SELECT COUNT(*) FROM push_users) + (SELECT COUNT(*) FROM push_subscriptions) AS n').get().n > 0,
   ideas: createdCount(ruleStore),
+  ownRules: ruleStore.list().filter((r) => !r.managedBy).length, // climate rules are generated, not the owner's own
   tls: tlsStatus(),
   dyndns: dyndns.flags(),
   cfTunnel: tunnel ? (({ state, reason, enabled, failing }) => ({ state, reason, enabled, failing }))(tunnel.status()) : null, // flags only: the alert and the health page, never a name or a secret
@@ -355,7 +363,18 @@ setInterval(() => {
   try { arbiter.sweep(); } catch (err) { log(`Arbiter sweep failed: ${err.message}`, 'err'); }
 }, 10000).unref();
 
-process.on('SIGTERM', () => { try { if (tunnel) tunnel.stopNow(); rules.flush(); keyLog.flush(); recorder.stop(); hue.stop(); sigenergy.stop(); sigencloud.stop(); ecowitt.stop(); wunderground.stop(); forecast.stop(); climate.stop(); lighting.stop(); alerts.stop(); mailReports.stop(); costs.stop(); manager.stop(); modules.stopAll(); } catch { /* exiting anyway */ } process.exit(0); });
+// SIGTERM: stop the services, then (opt-in backup.smb.onShutdown) copy the configuration to the network drive. The exit is never
+// blocked: off means exit at once, otherwise a hard limit applies, and a second SIGTERM ends the process immediately.
+let stopping = false;
+process.on('SIGTERM', () => {
+  if (stopping) process.exit(0);
+  stopping = true;
+  try { if (tunnel) tunnel.stopNow(); rules.flush(); keyLog.flush(); recorder.stop(); hue.stop(); sigenergy.stop(); sigencloud.stop(); ecowitt.stop(); wunderground.stop(); forecast.stop(); climate.stop(); lighting.stop(); alerts.stop(); mailReports.stop(); costs.stop(); manager.stop(); shelly.stop(); modules.stopAll(); } catch { /* exiting anyway */ }
+  const copy = backups.shutdownBackup({ deadline: Date.now() + SHUTDOWN_LIMIT_MS });
+  if (!copy) process.exit(0);
+  setTimeout(() => process.exit(0), SHUTDOWN_LIMIT_MS + 1000);
+  copy.finally(() => process.exit(0));
+});
 
 // Everything below the connector is started AFTER the first DISCOVER_RESPONSE went out (or after 1 s
 // when no HCU is there), one step per timer turn, so the READY/DISCOVER/STATUS handling never waits
@@ -442,7 +461,7 @@ const tlsRoutes = createTlsRoutes({ db, dir: TLS_DIR, loadedCert: () => userCert
 // Face ID needs a host name over HTTPS: a DNS name in the certificate, or the Let's Encrypt name of /tls
 const passkeyReady = () => Boolean(userCert) && (dnsNamesOf(userCert).length > 0 || Boolean((getSetting(db, 'tls.acme', {}) || {}).hostname));
 // the dashboard view is handed to the LAN instance only: the external port and the tunnel origin never get it
-const userServer = createUserServer({ dashboards: createEnergyView({ energy, costs, registry, recorder, forecast }), weatherView: createWeatherView({ db, registry, recorder, climate, forecast, tz: () => calendar.timeZone() }), climateView: createClimateView({ db, registry, recorder, climate, costs, energy, forecast, learnedUse }), scheduleApp, passkeys, extraHosts: () => [...new Set([(getSetting(db, 'tls.acme', {}) || {}).hostname, ...userCertNames].filter(Boolean))], webPush, notify, ai: aiDrafts, chat: aiChat, users, panels, registry, variables, ruleStore, arbiter, runtime: rules, bus, energy, costs, climate, alerts, log, tls: userTls, adminPort: ADMIN_PORT, version: pkg.version, tunnelActive: () => Boolean(tunnel && tunnel.active()) || modules.uploadedRunning() });
+const userServer = createUserServer({ dashboards: createEnergyView({ energy, costs, registry, recorder, forecast }), billingView: createBillingView({ energy, costs, recorder }), weatherView: createWeatherView({ db, registry, recorder, climate, forecast, tz: () => calendar.timeZone() }), climateView: createClimateView({ db, registry, recorder, climate, costs, energy, forecast, learnedUse }), scheduleApp, passkeys, extraHosts: () => [...new Set([(getSetting(db, 'tls.acme', {}) || {}).hostname, ...userCertNames].filter(Boolean))], webPush, notify, ai: aiDrafts, chat: aiChat, users, panels, registry, variables, ruleStore, arbiter, runtime: rules, bus, energy, costs, climate, alerts, log, tls: userTls, adminPort: ADMIN_PORT, version: pkg.version, tunnelActive: () => Boolean(tunnel && tunnel.active()) || modules.uploadedRunning() });
 
 // External user port (off by default, HTTPS only, needs the admin password): a second instance of the same user server with its own
 // sign-in and Host check. The admin app is not part of it. Sign-in attacks: ExtGuard (bans, auth_log) and the login.attack alert.
@@ -470,7 +489,7 @@ process.on('exit', () => { try { tunnel.stopNow(); } catch { /* exiting anyway *
 process.on('exit', () => { try { modules.stopAll(); } catch { /* exiting anyway */ } }); // module children also end by themselves when their pipe closes
 
 for (const [name, server, port] of [
-  ['admin', createAdminServer({ db, registry, bus, getStatus, arbiter, auth, tunnelActive: () => tunnel.active() || modules.uploadedRunning(), captureFile: CAPTURE_FILE, ruleStore, ruleIssues: ruleTools.issues, variables, userPort: USER_PORT, userHttps: Boolean(userTls), energy, alerts, rawRoutes: [(q, s, u) => ecowitt.route(q, s, u), systemRoutes.uploadRoute, createUploadRoute({ db, auth, uploads, binding: modules.host.binding, log }), createLegacyUploadRoutes({ auth, store: ruleStore, registry, variables, groups, calendar, notify })], routes: [createAlertsRoutes({ alerts, db }), tlsRoutes, systemRoutes.routes, createHmRoutes({ db, registry, getStatus, expected: () => alerts.expected(), onSettingsChanged: () => { ignorePluginCache = null; const st = connector && connector.connected && connector.getCachedState(); if (st) connector.emit('stateChanged', st, { full: true }); } }), createDerivedRoutes({ appliances, tz: () => calendar.timeZone() }), createHistoryRoutes({ recorder, aggregates, registry, db, energy, climate, mailReports, usage }), createShellyRoutes({ shelly }), createHueRoutes({ hue }), createSigenergyRoutes({ sigenergy, cloud: sigencloud }), createModulesRoutes({ db, modules, apply: switchBuiltin, available: Object.keys(builtinModules), selfcheckPaths: () => [TOKEN_FILE, DATA_DIR], log, uploads, auth, binding: modules.host.binding }), createEcowittRoutes({ ecowitt, getLanHost: () => externalHost, adminPort: ADMIN_PORT }), createForecastRoutes({ forecast }), createWundergroundRoutes({ wu: wunderground, getForecastCalls: () => forecast.callsPerDay() }), createClimateRoutes({ climate }), createWarningsRoutes({ climate, registry, ruleStore, getForecastStatus: () => forecast.status() }), createCoreRoutes({ calendar, variables, groups, notify, usage, scheduleApp }), createCorePages({ registry, groups, variables, calendar }), createChannelsRoutes({ notify }), createMailReportsRoutes({ mailReports }), createCostsRoutes({ costs }), createDashboardRoutes({ db, registry, recorder, energy, costs, climate, forecast, manager }), createManagerRoutes({ manager, usage }), createLogRoutes({ db, events, tz: () => calendar.timeZone() }), createRulesRoutes({ store: ruleStore, registry, calendar, variables, groups, notify, runtime: rules, tools: ruleTools }), createPanelsRoutes({ users, panels, registry, ruleStore, variables, userHttps: Boolean(userTls), passkeyReady, passkeys, extGuard }), createExternalRoutes({ db, guard: extGuard, listener: extListener, auth, users, tlsDir: TLS_DIR, dyndns, tunnel, selfPeer, reservedPorts: [ADMIN_PORT, USER_PORT, HCU_PORT], tz: () => calendar.timeZone() }), createAiRoutes({ drafts: aiDrafts, assist: aiAssist, chat: aiChat }), createPushRoutes({ webPush, notify, ruleStore, registry, variables, groups, calendar }), createIdeasRoutes({ ruleStore, registry, variables, groups, calendar, notify }), createQuickRoutes({ ruleStore, registry, groups, variables, calendar, notify, appliances, tools: ruleTools, lighting }), createLightingRoutes({ lighting, ruleStore, hue }), createKeysRoutes({ keyLog, registry, ruleStore, lighting })] }), ADMIN_PORT],
+  ['admin', createAdminServer({ db, registry, bus, getStatus, arbiter, auth, tunnelActive: () => tunnel.active() || modules.uploadedRunning(), captureFile: CAPTURE_FILE, ruleStore, ruleIssues: ruleTools.issues, variables, userPort: USER_PORT, userHttps: Boolean(userTls), energy, alerts, rawRoutes: [(q, s, u) => ecowitt.route(q, s, u), (q, s, u) => shelly.route(q, s, u), systemRoutes.uploadRoute, createUploadRoute({ db, auth, uploads, binding: modules.host.binding, log }), createLegacyUploadRoutes({ auth, store: ruleStore, registry, variables, groups, calendar, notify })], routes: [(q, s, c) => backups.noteWrite(q, s, c), createAlertsRoutes({ alerts, db }), tlsRoutes, systemRoutes.routes, createHmRoutes({ db, registry, getStatus, expected: () => alerts.expected(), onSettingsChanged: () => { ignorePluginCache = null; const st = connector && connector.connected && connector.getCachedState(); if (st) connector.emit('stateChanged', st, { full: true }); } }), createDerivedRoutes({ appliances, tz: () => calendar.timeZone() }), createHistoryRoutes({ recorder, aggregates, registry, db, energy, climate, mailReports, usage }), createShellyRoutes({ shelly, getLanHost: () => externalHost, adminPort: ADMIN_PORT }), createHueRoutes({ hue }), createSigenergyRoutes({ sigenergy, cloud: sigencloud }), createModulesRoutes({ db, modules, apply: switchBuiltin, available: Object.keys(builtinModules), selfcheckPaths: () => [TOKEN_FILE, DATA_DIR], log, uploads, auth, binding: modules.host.binding }), createEcowittRoutes({ ecowitt, getLanHost: () => externalHost, adminPort: ADMIN_PORT }), createForecastRoutes({ forecast }), createWundergroundRoutes({ wu: wunderground, getForecastCalls: () => forecast.callsPerDay() }), createClimateRoutes({ climate }), createWarningsRoutes({ climate, registry, ruleStore, getForecastStatus: () => forecast.status() }), createCoreRoutes({ calendar, variables, groups, notify, usage, scheduleApp }), createCorePages({ registry, groups, variables, calendar }), createChannelsRoutes({ notify }), createMailReportsRoutes({ mailReports }), createCostsRoutes({ costs }), createDashboardRoutes({ db, registry, recorder, energy, costs, climate, forecast, manager }), createManagerRoutes({ manager, usage }), createLogRoutes({ db, events, tz: () => calendar.timeZone() }), createRulesRoutes({ store: ruleStore, registry, calendar, variables, groups, notify, runtime: rules, tools: ruleTools }), createPanelsRoutes({ users, panels, registry, ruleStore, variables, userHttps: Boolean(userTls), passkeyReady, passkeys, extGuard }), createExternalRoutes({ db, guard: extGuard, listener: extListener, auth, users, tlsDir: TLS_DIR, dyndns, tunnel, selfPeer, reservedPorts: [ADMIN_PORT, USER_PORT, HCU_PORT], tz: () => calendar.timeZone() }), createAiRoutes({ drafts: aiDrafts, assist: aiAssist, chat: aiChat }), createPushRoutes({ webPush, notify, ruleStore, registry, variables, groups, calendar }), createIdeasRoutes({ ruleStore, registry, variables, groups, calendar, notify }), createQuickRoutes({ ruleStore, registry, groups, variables, calendar, notify, appliances, tools: ruleTools, lighting }), createLightingRoutes({ lighting, ruleStore, hue }), createKeysRoutes({ keyLog, registry, ruleStore, lighting }), createAboutRoutes(), createHouseRoutes({ db, calendar, energy, costs, forecast, manager, climate, ecowitt, wunderground, recorder, notify, mailReports })] }), ADMIN_PORT],
   ['user', userServer, USER_PORT],
 ]) {
   server.on('error', (err) => log(`${name} server error: ${err.message}`, 'err'));

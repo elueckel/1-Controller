@@ -16,7 +16,7 @@ const ALLOW = {
 };
 // outside the allowlist on purpose, each reviewed: HCU *user message* (a notification on the HCU, not a device command)
 const REVIEWED = { 'lib/rules/actions.js': ['sendUserMessage('] };
-const PATTERNS = [/\bconnector\.send\(/, /\bsendHm\(/, /\bsystemRequest\(/, /\bwriteRegisters?\(/, /\.send\(/];
+const PATTERNS = [/\bconnector\.send\(/, /\bsendHm\(/, /\bsystemRequest\(/, /\bwriteRegisters?\(/, /\bwriteSingleRegister\(/, /\.send\(/];
 
 const files = [];
 const walk = (d) => { for (const f of fs.readdirSync(d, { withFileTypes: true })) { const p = path.join(d, f.name); if (f.isDirectory()) walk(p); else if (/\.(c|m)?js$/.test(f.name)) files.push(p); } };
@@ -34,6 +34,7 @@ assert.strictEqual(offenders('lib/foo.js', 'await connector.send(e, t);').length
 assert.strictEqual(offenders('lib/foo.js', 'sendHm(c, e, t, s);').length, 1);
 assert.strictEqual(offenders('lib/foo.js', 'x.connector.systemRequest(p, {});').length, 1);
 assert.strictEqual(offenders('lib/foo.js', 'await client.writeRegister(1, 2, 3);').length, 1);
+assert.strictEqual(offenders('lib/foo.js', 'await client.writeSingleRegister(2, 42000, 1);').length, 1);
 assert.strictEqual(offenders('lib/foo.js', 'ws.send(x)').length, 1);
 assert.strictEqual(offenders('lib/foo.js', '// never call connector.send( here').length, 0);
 assert.strictEqual(offenders('lib/connectors/hue/x.js', 'this.send(x)').length, 0, 'allowlisted');
@@ -47,6 +48,11 @@ for (const f of files) {
 }
 assert.deepStrictEqual(bad, [], `device write primitives outside the allowlist (use Arbiter.command):\n${bad.join('\n')}`);
 assert.ok(scanned > 100, 'the scan found the source tree');
+
+// the one owner-approved Modbus write (wallbox start/stop, 2026-12-09): one definition in the client, one call in SigenergyConnector.send, nowhere else
+const wsr = {};
+for (const f of files) { const n = (fs.readFileSync(f, 'utf8').match(/writeSingleRegister\(/g) || []).length; if (n) wsr[path.relative(ROOT, f).split(path.sep).join('/')] = n; }
+assert.deepStrictEqual(wsr, { 'lib/connectors/sigenergy/SigenergyConnector.js': 1, 'lib/connectors/sigenergy/modbusClient.js': 1 }, 'writeSingleRegister( only in the client (definition) and SigenergyConnector (call)');
 
 // the allowlist is not stale, and the reviewed exceptions still look like they did when reviewed
 for (const a of Object.keys(ALLOW)) assert.ok(fs.existsSync(path.join(ROOT, a)), `allowlist entry ${a} exists`);

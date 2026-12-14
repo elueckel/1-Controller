@@ -238,6 +238,43 @@ async function until(pred, what, ms = 4000) {
   assert.ok(hue.sceneLamps(registry.get(sceneZ)).every((t) => ['switch', 'dimmer', 'colour'].includes(registry.get(t.entityId).capability)), 'targets are lamps only');
   assert.strictEqual(hue.sceneLamps(registry.get(col)), null, 'not a scene');
 
+  // --- perLamp keeps effect and gradient (only what the lamp declares) ---
+  const pts = [[0.6, 0.35], [0.3, 0.5], [0.2, 0.2]].map(([x, y]) => ({ color: { xy: { x, y } } }));
+  fake.resources.push(
+    { id: 'dev-fx', type: 'device', metadata: { name: 'FX', archetype: 'hue_lightstrip' }, services: [] },
+    { id: 'zb-dev-fx', type: 'zigbee_connectivity', owner: { rid: 'dev-fx', rtype: 'device' }, status: 'connected' },
+    { id: 'light-fx', type: 'light', owner: { rid: 'dev-fx', rtype: 'device' }, metadata: { name: 'FX' }, on: { on: true }, dimming: { brightness: 50 },
+      color: { xy: { x: 0.3, y: 0.3 } }, color_temperature: { mirek: 300, mirek_valid: false, mirek_schema: { mirek_minimum: 153, mirek_maximum: 500 } },
+      effects_v2: { action: { effect_values: ['no_effect', 'sparkle'] }, status: { effect: 'no_effect' } },
+      gradient: { points_capable: 5, mode_values: ['interpolated_palette'], points: [] } },
+    { id: 'zone-fx', type: 'zone', metadata: { name: 'Zone FX' }, children: [{ rid: 'light-fx', rtype: 'light' }, { rid: 'light-col', rtype: 'light' }] },
+    { id: 'scene-fx', type: 'scene', metadata: { name: 'Funkeln' }, group: { rid: 'zone-fx', rtype: 'zone' }, status: { active: 'inactive' }, actions: [
+      { target: { rid: 'light-fx', rtype: 'light' }, action: { on: { on: true }, dimming: { brightness: 60 }, color: { xy: { x: 0.5, y: 0.4 } },
+        effects_v2: { action: { effect: 'sparkle', parameters: { color: { xy: { x: 0.5, y: 0.4 } }, speed: 0.6 } } }, gradient: { points: pts, mode: 'interpolated_palette' } } },
+      { target: { rid: 'light-col', rtype: 'light' }, action: { on: { on: true }, dimming: { brightness: 20 }, effects: { effect: 'sparkle' } } },
+    ] },
+  );
+  await hue.resync();
+  const fx = lamp('light-fx');
+  n = putsBefore();
+  await runPL({ type: 'hueScene', entityId: registry.idFor('hue', 'scene-fx', 0, 'scene'), perLamp: true }, ctx(), { ...rule, respectOverride: false });
+  const put = (rid) => fake.puts().slice(n).find((x) => x.path.endsWith(rid)).body;
+  assert.strictEqual(put('light-fx').effects_v2.action.effect, 'sparkle');
+  assert.deepStrictEqual(put('light-fx').gradient, { points: pts, mode: 'interpolated_palette' });
+  assert.ok(!put('light-fx').color);
+  assert.ok(!put('light-col').effects && !put('light-col').effects_v2, 'undeclared effect is not sent');
+  const row = arbiter.history({ entityId: fx })[0];
+  assert.ok(row.target.effect && row.target.gradient);
+  await sleep(100);
+  assert.strictEqual(arbiter.getLease(fx), null);
+  fake.update('light-fx', { effects_v2: { status: { effect: 'sparkle' } } });
+  await until(() => hue.cache.get('light-fx').effects_v2.status.effect === 'sparkle', 'effect running in cache');
+  await run({ type: 'color', entityId: fx, hue: 10, saturationLevel: 1 }, ctx(), { ...rule, respectOverride: false });
+  assert.deepStrictEqual(lastPut().body.effects_v2, { action: { effect: 'no_effect' } });
+  n = putsBefore();
+  for (const source of ['manual', 'ai']) await assert.rejects(arbiter.command({ entityId: fx, value: 1, effect: { name: 'sparkle' }, source }), /only come from Hue scene rules/);
+  assert.strictEqual(putsBefore(), n);
+
   // --- no lock reachable: a lock-capability entity is not a hueScene/colour target and the hue connector refuses it ---
   const lockish = { connector: 'hue', field: 'light', capability: 'lock', deviceId: 'light-col' };
   await assert.rejects(hue.send(lockish, { value: 'UNLOCKED' }, { attrs: {} }), /not a Hue light/);

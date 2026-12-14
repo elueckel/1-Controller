@@ -7,7 +7,7 @@ const http = require('node:http');
 const zlib = require('node:zlib');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
-const { openDb } = require('../lib/core/db');
+const { openDb, setSetting } = require('../lib/core/db');
 const { Registry } = require('../lib/core/registry');
 const { Arbiter } = require('../lib/core/arbiter');
 const { createAuth } = require('../lib/web/auth');
@@ -136,6 +136,24 @@ delete process.env.RESTORE_SELF_RESTART;
   assert.ok(spg.body.includes(t('de', 'smb.hint')) && spg.body.includes(t('de', 'smb.status.none')), 'redacted-only hint and status in words');
   for (const r of [put, got, reent, tst, spg, await api('GET', '/api/v1/system/status')]) assert.ok(!r.body.includes(PW));
   assert.ok(!(await raw('GET', '/static/system.mjs')).body.includes(PW));
+
+  // shutdown copy: off by default, strictly boolean, status line in both languages
+  assert.ok(/<input type="checkbox" name="onShutdown">/.test(spg.body), 'checkbox present and unchecked');
+  assert.ok(spg.body.includes(t('de', 'smb.shutdown.none')) && spg.body.includes(t('de', 'smb.restoreHowto').slice(0, 30)));
+  assert.strictEqual((await api('PUT', '/api/v1/settings/backup/smb', { onShutdown: 'yes' })).status, 400);
+  assert.strictEqual((await api('PUT', '/api/v1/settings/backup/smb', { onShutdown: true })).json.onShutdown, true);
+  setSetting(db, 'system.lastShutdownBackup', { at: Date.now(), state: 'failed', code: 'smb.auth', durationMs: 900 });
+  const sdp = (await raw('GET', '/system')).body;
+  assert.ok(/<input type="checkbox" name="onShutdown" checked>/.test(sdp) && sdp.includes(t('de', 'err.smb.auth.what')));
+  const i18n = require('../lib/core/i18n');
+  setSetting(db, 'ui', { lang: 'en' });
+  setSetting(db, 'system.lastShutdownBackup', { at: Date.now(), state: 'skipped', reason: 'empty', durationMs: 1 });
+  i18n.init(db);
+  const enp = (await raw('GET', '/system')).body;
+  assert.ok(enp.includes('skipped (no configuration)'), 'english status line');
+  setSetting(db, 'ui', { lang: 'de' });
+  i18n.init(db);
+  assert.strictEqual((await api('PUT', '/api/v1/settings/backup/smb', { onShutdown: false })).json.onShutdown, false);
 
   // restore: stage, status shows it, cancel removes it
   assert.strictEqual((await api('POST', '/api/v1/system/restore', { name: 'nope' })).status, 404);

@@ -53,6 +53,7 @@ bad(pkg({ net: [{ proto: 'tcp', host: 'host', port: 70000 }] }), /port/);
 bad(pkg({ net: [{ proto: 'tcp', host: 'nothere', port: 'port' }] }), /not a settings field/);
 bad(pkg({ net: [{ proto: 'tcp', host: 'host', port: 'port', url: 'x' }] }), /unknown key url/);
 bad(pkg({ net: [{ proto: 'tcp', host: 'host', port: 'port', guard: 'modbus-read' }] }), /bundled modules only/);
+bad(pkg({ net: [{ proto: 'tcp', host: 'host', port: 'port', guard: 'sigenergy-wallbox' }] }), /bundled modules only/);
 bad(pkg({ net: [{ proto: 'tcp', host: 'host', port: 'port', guard: 'nope' }] }, undefined), /guard is not known/);
 bad(pkg({ net: [{ proto: 'tcp', host: 'host', port: 'port', guard: 'nope' }] }, undefined), /guard is not known/, { bundled: true });
 bad(pkg({ net: new Array(9).fill({ proto: 'tcp', host: 'host', port: 'port' }) }), /at most 8/);
@@ -115,8 +116,8 @@ assert.strictEqual(SECRET_KEY.source, require('../lib/core/backup').SECRET_KEY.s
   const b = loadBuiltin('sigenergy');
   assert.strictEqual(b.bundled, true);
   assert.strictEqual(b.manifest.id, 'sigenergy');
-  assert.deepStrictEqual(b.manifest.writes, [], 'Sigenergy stays read only');
-  assert.deepStrictEqual(b.manifest.net, [{ proto: 'tcp', host: 'host', port: 'port', guard: 'modbus-read' }]);
+  assert.deepStrictEqual(b.manifest.writes, ['switch'], 'Sigenergy writes only the wallbox switch');
+  assert.deepStrictEqual(b.manifest.net, [{ proto: 'tcp', host: 'host', port: 'port', guard: 'sigenergy-wallbox' }]);
   assert.ok(!b.manifest.reads.includes('lock') && !b.manifest.reads.includes('scene'));
   assert.deepStrictEqual(b.manifest.settings.fields.map((f) => f.key), ['host', 'port', 'inverterSlaveId', 'wallboxSlaveId', 'pollIntervalSec', 'room']);
   assert.strictEqual(permissions(b.manifest).secrets.length, 0);
@@ -127,7 +128,8 @@ assert.strictEqual(SECRET_KEY.source, require('../lib/core/backup').SECRET_KEY.s
   // the module code itself: plain CommonJS, no require, no write function codes
   const code = b.code;
   assert.ok(!/\brequire\s*\(/.test(code), 'no require in module code');
-  assert.ok(!/\b0x(05|06|0f|10)\b|writeRegister|WRITE_/i.test(code), 'no write function code in the module');
+  assert.strictEqual(code.split(/\b0x06\b/i).length - 1, 1, 'exactly one single-register write function code in the module');
+  assert.ok(!/\b0x(05|0f|10|16|17)\b|writeRegister|WRITE_/i.test(code), 'no other write function code in the module');
   // the CLI (node lib/modules/package.js pack <dir>) packs a third-party folder into the same object, and refuses a reserved id
   const fs = require('node:fs');
   const tmp = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'ac-modpack-'));

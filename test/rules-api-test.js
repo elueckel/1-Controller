@@ -184,6 +184,17 @@ const { createRulesRoutes } = require('../lib/web/rulesApi');
     for (const rid of [noDev, noVar, three, dup, glob, junk, leak, okRule.body.id]) store.delete(rid);
   }
 
+  { // saving a rule that a Shelly button could use to open a door warns (the runtime refuses it anyway)
+    registry.sync('hm', [hm('B', 'keypress', 'button', null), hm('L', 'lockState', 'lock', 'LOCKED')]);
+    registry.sync('shelly', [{ deviceId: 'SH', channelIndex: 0, field: 'keypress', capability: 'button', name: 'Wand', value: null }]);
+    const warns = async (btn, target) => (await call('POST', '/api/v1/rules/describe', { rule: { name: 'T', triggers: [{ type: 'keypress', entityId: btn }],
+      branches: [{ conditions: [], actions: [{ type: 'lock', entityId: registry.idFor('hm', 'L', 1, 'lockState'), targetLockState: target }] }] } })).body.warnings.map((w) => w.code);
+    const sh = registry.idFor('shelly', 'SH', 0, 'keypress');
+    assert.ok((await warns(sh, 'UNLOCKED')).includes('shellyKeyNoUnlock'));
+    assert.ok(!(await warns(sh, 'LOCKED')).includes('shellyKeyNoUnlock'));
+    assert.ok(!(await warns(registry.idFor('hm', 'B', 1, 'keypress'), 'UNLOCKED')).includes('shellyKeyNoUnlock'));
+  }
+
   server.close();
   console.log('rules-api-test: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

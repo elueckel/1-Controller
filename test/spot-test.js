@@ -266,7 +266,7 @@ function rig({ tariff = true, start = NOW, enabled = true, respond } = {}) {
   for (const lang of ['de', 'en']) {
     i18n.setHousehold(lang);
     let html;
-    await routes({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: '/energy-costs', rawBody: '', json() {} });
+    await routes({ method: 'GET' }, { writeHead() {}, end(t) { html = t; } }, { url: '/tariffs', rawBody: '', json() {} });
     assert.ok(html.includes('id="c-spot"') && html.includes('id="s-enabled"') && html.includes('data-act="spot-fetch"'));
     assert.ok(html.includes(i18n.t(lang, 'costs.spot.license')) && /CC BY 4\.0/.test(html) && /SMARD\.de/.test(html), `${lang}: attribution on the card`);
     assert.ok(!/<script(?![^>]*\bsrc=)/.test(html));

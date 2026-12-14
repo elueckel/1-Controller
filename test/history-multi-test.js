@@ -137,9 +137,9 @@ const count = (h, re) => (h.match(re) || []).length;
     assert.notStrictEqual(cats.de[k], cats.en[k], k);
     assert.strictEqual(ph(cats.de[k]), ph(cats.en[k]), k);
   }
-  assert.deepStrictEqual(NAV.find((g) => g.group === 'energy').items.map((x) => x[0]), ['/history', '/recording', '/mail-reports', '/energy-costs']);
+  assert.deepStrictEqual(NAV.find((g) => g.group === 'energy').items.map((x) => x[0]), ['/dashboards/energy', '/dashboards/costs', '/dashboards/climate', '/dashboards/weather', '/history', '/energy-costs', '/mail-reports']);
   assert.ok(!NAV.some((g) => g.group === 'advanced'));
-  assert.strictEqual(i18n.t('de', 'nav.energy'), 'Analyse');
+  assert.strictEqual(i18n.t('de', 'nav.energy'), 'Dashboards');
   rec.stop();
   fs.rmSync(dir, { recursive: true, force: true });
   console.log('history-multi-test: ok');

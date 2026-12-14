@@ -39,7 +39,7 @@ button, .tile { transition: background-color .2s ease, box-shadow .2s ease, colo
 
 .app { display: flex; flex-direction: column; min-height: 100vh; min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
 /* wallpaper: fixed gradient blobs behind everything, one wallpaper for every route, so navigation never repaints the backdrop that all glass layers blur */
-.app::before, .login::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; --ax: 12%; --ay: 4%; --bx: 100%; --by: 34%; --cx: 18%; --cy: 100%; background: radial-gradient(60% 38% at var(--ax) var(--ay), var(--c1), transparent 72%), radial-gradient(52% 34% at var(--bx) var(--by), var(--c2), transparent 72%), radial-gradient(75% 44% at var(--cx) var(--cy), var(--c3), transparent 72%), var(--base); }
+.app::before, .login::before, .dash::before { content: ''; position: fixed; left: 0; right: 0; top: 0; height: 100vh; height: 100lvh; z-index: -1; pointer-events: none; --ax: 12%; --ay: 4%; --bx: 100%; --by: 34%; --cx: 18%; --cy: 100%; background: radial-gradient(60% 38% at var(--ax) var(--ay), var(--c1), transparent 72%), radial-gradient(52% 34% at var(--bx) var(--by), var(--c2), transparent 72%), radial-gradient(75% 44% at var(--cx) var(--cy), var(--c3), transparent 72%), var(--base); }
 .rail, .right { display: none; }
 .main { flex: 1; min-width: 0; display: flex; flex-direction: column; padding-bottom: calc(96px + max(16px, env(safe-area-inset-bottom))); }
 /* phone: soft fade where content scrolls under the status bar */

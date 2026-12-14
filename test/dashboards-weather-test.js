@@ -179,6 +179,7 @@ const MIDNIGHT = Date.UTC(2026, 11, 3, 23, 0) / 1000;
   let r = await request('GET', API, A);
   assert.ok(r.status === 200 && JSON.parse(r.text).now.temperature.v === 8);
   const page2 = await request('GET', '/dashboard?tab=weather&range=7d', A);
+  assert.ok(page2.text.includes('id="d-back" href="/#/home"'));
   assert.ok(page2.status === 200 && page2.text.includes(`data-api="${API}"`) && page2.text.includes('id="d-weather"') && page2.text.includes('<svg class="chart"'));
   assert.ok(!/ style="|<style|<script(?![^>]*\bsrc=)/.test(page2.text), 'nothing the CSP blocks');
   assert.ok(!/d-recopen|d-dlg|d-wsave|<select|href="\/(recording|ecowitt|forecast|dashboards)/.test(page2.text), 'no write control, no admin link');

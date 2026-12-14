@@ -490,6 +490,21 @@ const app = (f) => import(pathToFileURL(path.join(__dirname, '../lib/web/app', f
   const enSel = all(v.accountDialog(vm.accountVM({ ...model.user, lang: 'en' }, { tokens: [], max: 10 }, null))).find((d) => d.tag === 'select' && d.attrs.id === 'lang-select');
   assert.deepStrictEqual(enSel.children.map((o) => 'selected' in o.attrs), [false, false, true], 'the own choice is selected, null = household');
   assert.deepStrictEqual(vm.langOptions(null).value, '');
+  // start screen: a hash route always wins, guests never
+  assert.strictEqual(vm.startRoute('', 'user', 'me'), 'me');
+  assert.strictEqual(vm.startRoute('#/energy', 'user', 'me'), 'home');
+  assert.strictEqual(vm.startRoute('#/home', 'admin', 'me'), 'home');
+  assert.strictEqual(vm.startRoute('', 'guest', 'me'), 'home');
+  assert.strictEqual(vm.startRoute('', 'user', 'home'), 'home');
+  assert.strictEqual(vm.startRoute('', 'user', undefined), 'home');
+  assert.strictEqual(vm.startRoute('#', 'user', 'me'), 'me');
+  const startSel = all(v.accountDialog(vm.accountVM({ ...model.user, role: 'user' }, { tokens: [], max: 10 }, null, '', { start: 'me' }))).find((d) => d.tag === 'select' && d.attrs['data-act'] === 'start');
+  assert.strictEqual(startSel.attrs.id, 'start-select');
+  assert.deepStrictEqual(startSel.children.map((o) => [o.attrs.value, text(o), 'selected' in o.attrs]), [['home', 'Home', false], ['me', 'Meine Ansicht', true]]);
+  const startDlg = all(v.accountDialog(vm.accountVM({ ...model.user, role: 'user' }, { tokens: [], max: 10 }, null, '', { start: 'me' })));
+  assert.ok(startDlg.some((d) => d.tag === 'label' && d.attrs.for === 'start-select' && text(d) === 'Beim Öffnen anzeigen'));
+  assert.ok(!all(v.accountDialog(vm.accountVM({ ...model.user, role: 'guest' }, { tokens: [], max: 10 }, null, '', { start: 'me' }))).some((d) => d.attrs.id === 'start-select'), 'guests have no start select');
+  assert.ok(!all(v.accountDialog(vm.accountVM({ ...model.user, role: 'user' }, { tokens: [], max: 10 }, null))).some((d) => d.attrs.id === 'start-select'), 'hidden until the start is loaded');
   assert.ok(text(v.loginScreen({ users: [{ id: 'a', name: 'Anna', role: 'user' }, { id: 'g', name: 'Gast', role: 'guest' }], hasGuest: true, selected: null, error: '' })).includes('Als Gast fortfahren'));
   const dePin = all(v.loginScreen({ users: [], hasGuest: false, selected: { id: 'a', name: 'Anna', role: 'user' }, error: '' }));
   assert.ok(dePin.some((d) => d.attrs['aria-label'] === 'Letzte Ziffer löschen') && dePin.some((d) => d.attrs.type === 'submit' && text(d) === 'Anmelden'));
@@ -632,6 +647,13 @@ const app = (f) => import(pathToFileURL(path.join(__dirname, '../lib/web/app', f
     // unavailable: buttons disabled; no shutter config: no group
     assert.ok(flat(v.tile(vm.tileVM(blind, { ...bs, available: false }))).filter((d) => d.attrs && d.attrs['data-act'] === 'shutter').every((d) => d.attrs['aria-disabled'] === 'true'));
     assert.ok(!flat(v.tile(plain)).some((d) => d.attrs && d.attrs.class === 'tile-acts'));
+    // stop: its own button after up/down, also when the tile has neither direction buttons nor positions
+    assert.deepStrictEqual(vm.shutterBody('level', 'stop'), { stop: true });
+    assert.deepStrictEqual(vm.shutterBody('toggle', 'stop'), { stop: true });
+    const stopDos = (shutter) => flat(v.tile(vm.tileVM({ ...blind, shutter }, bs))).filter((d) => d.attrs && d.attrs['data-act'] === 'shutter').map((d) => d.attrs['data-do']);
+    assert.deepStrictEqual(stopDos({ ...blind.shutter, stop: true }), ['up', 'down', 'stop', 'preset', 'preset']);
+    assert.deepStrictEqual(stopDos({ updown: false, presets: [], stop: true }), ['stop']);
+    assert.strictEqual(vm.tileVM(blind, bs).stop, false);
     // thermostat: big value replaces the text, stepper kept, extras small
     const heat = { id: 'h1', label: 'Heat', sub: '', icon: 'heat', kind: 'setpoint', tone: 'cool' };
     const hn = flat(v.tile(vm.tileVM(heat, { id: 'h1', text: '21 °C', value: 21, min: 5, max: 30, available: true, big: '19.5 °C', extra: [{ attr: 'humidity', text: '45 %' }] })));
@@ -1430,6 +1452,29 @@ const app = (f) => import(pathToFileURL(path.join(__dirname, '../lib/web/app', f
     for (const k of Object.keys(cats.de).filter((x) => /^app\.cost\./.test(x))) assert.ok(cats.en[k], `${k} missing in en`);
     for (const k of Object.keys(cats.en).filter((x) => /^(app\.cost|costs)\./.test(x))) assert.ok(cats.de[k], `${k} missing in de`);
     i18n.setMessages('en', cats.en);
+  }
+  // per-tile sizes and spacers: spansFor
+  {
+    const T = (size, kind = 'toggle') => ({ kind, ...(size ? { size } : {}) });
+    const a = T(); const f = T('full'); const hf = T('half'); const sp = { kind: 'spacer', size: 'half' };
+    assert.deepStrictEqual(vm.spansFor([a, a, a]), [1, 1, 2]);
+    assert.deepStrictEqual(vm.spansFor([a, f, a]), [2, 2, 2]);
+    assert.deepStrictEqual(vm.spansFor([hf, f]), [1, 2]);
+    assert.deepStrictEqual(vm.spansFor([hf, hf, hf]), [1, 1, 1]);
+    assert.deepStrictEqual(vm.spansFor([a, sp, a]), [1, 1, 2]);
+    assert.deepStrictEqual(vm.spansFor([a, f], 3), [3, 3]);
+    for (const cols of [2, 3]) for (let n = 1; n <= 6; n++) assert.deepStrictEqual(vm.spansFor(Array.from({ length: n }, () => a), cols), Array.from({ length: n }, (_, i) => vm.spanFor(i, n, cols)), `parity n=${n} cols=${cols}`);
+    // homeVM: a spacer becomes {kind, span}; candidates and allTiles never offer it
+    const lamp = { id: 'l1', label: 'Lamp', sub: '', icon: 'light', kind: 'toggle', tone: 'warm' };
+    const gm = { panels: [{ id: 'p', name: 'P', values: [], tiles: [lamp, sp, { ...lamp, id: 'l2' }] }], scenes: [] };
+    assert.deepStrictEqual(vm.homeVM(gm, {}, 0).pages[0].tiles.map((x) => x.kind), ['toggle', 'spacer', 'toggle']);
+    assert.deepStrictEqual(vm.homeVM(gm, {}, 0).pages[0].tiles[1], { kind: 'spacer', span: 1 });
+    assert.deepStrictEqual(vm.allTiles(gm).map((x) => x.id), ['l1', 'l2']);
+    assert.deepStrictEqual(vm.viewVM(gm, {}, []).candidates.map((c) => c.id), ['l1', 'l2']);
+    // the spacer is a plain aria-hidden div: no button, tabindex or data-tile
+    const sn = v.tile(vm.tileVM(sp, undefined, 2));
+    assert.strictEqual(sn.tag, 'div');
+    assert.deepStrictEqual(sn.attrs, { class: 'spacer span-2', 'aria-hidden': 'true' });
   }
 console.log('app-vm-test: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

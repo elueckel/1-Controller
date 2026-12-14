@@ -86,7 +86,7 @@ const bare = (h) => h.replace(/<style>[\s\S]*?<\/style>/, '');
 
   // ---------------------------------------------------------------- NAV, catalogue, help
   const climateNav = NAV.find((g) => g.group === 'climate').items;
-  assert.deepStrictEqual(climateNav.map((x) => x[0]), ['/climate', '/shading', '/sunvent', '/ventilation']);
+  assert.deepStrictEqual(climateNav.map((x) => x[0]), ['/climate', '/shading', '/sunvent', '/ventilation', '/warnings']);
   assert.strictEqual(climateNav[3][1], 'nav.climate.ventilation');
   assert.strictEqual(cats.de['nav.climate.ventilation'], 'Lüften');
   assert.strictEqual(cats.en['nav.climate.ventilation'], 'Ventilation');

@@ -49,6 +49,11 @@ const DAY = '2026-12-04';
   // capacity: the content is cut, the average price stays
   r = flows.poolDay(flows.poolEmpty(1), { gridToBat: arr(2000, 0), pvToBat: arr(0, 0), D: arr(0, 500) }, [set([10, 10], [0, 0])], { capWh: 1000 });
   close(r.mix[0][1], 10); close(r.state.grid, 500); close(r.state.ct[0], 5);
+  // the discharge is split by the origin of what went in; unknown (empty pool) is claimed by neither
+  r = flows.poolDay(flows.poolEmpty(1), { gridToBat: arr(3000, 0), pvToBat: arr(1000, 0), D: arr(0, 1000) }, [set([10, 40], [8, 8])], { eff: 0.9 });
+  close(r.share.pv[1], 0.25); close(r.share.grid[1], 0.75); close(r.share.pv[1] + r.share.grid[1], 1);
+  r = flows.poolDay(flows.poolEmpty(1), { gridToBat: arr(0), pvToBat: arr(0), D: arr(100) }, [set([20], [0])], {});
+  close(r.share.pv[0] + r.share.grid[0], 0);
   // two price sets: same Wh, own bases
   r = flows.poolDay(flows.poolEmpty(2), { gridToBat: arr(1000), pvToBat: arr(0), D: arr(0) }, [set([10], [0]), set([30], [0])], {});
   close(r.state.grid, 1000); close(r.state.ct[0], 10); close(r.state.ct[1], 30);
@@ -136,6 +141,7 @@ const TOU = { id: 'b', name: 'Night', from: '2026-12-01', to: null, kind: 'tou',
   assert.strictEqual(rep.pool.partial, false);
   close(rep.consumers[0].poolEur, 2.0375);
   close(rep.benefit.battery, 1.15 - 0.3, 'model A is unchanged');
+  close(fl('gridToHome').shiftEur, 1.134375); // day average 32.5 ct: 6 kWh at 10 ct, 2.875 kWh at 40 ct
   close(costs.summary('today').battery.eur, 0.8625);
   const info = costs.poolInfo();
   assert.strictEqual(info.measuredPct, 96); close(info.now.kWh, 0.125);
@@ -181,11 +187,26 @@ const TOU = { id: 'b', name: 'Night', from: '2026-12-01', to: null, kind: 'tou',
 
   // ---- a new model version fills the new columns once
   db.exec('UPDATE energy_day SET ct_pool = NULL, ct_cmp = NULL');
+  db.exec('UPDATE energy_day SET ct_shift = NULL');
   setSetting(db, 'costs.state', { ...getSetting(db, 'costs.state', {}), modelV: 1 });
   await costs.run();
   close(costs.report(DAY, DAY).compare.total.cmp, 2.96875);
   assert.ok(costs.report(DAY, DAY).consumers[0].poolEur > 0);
-  assert.strictEqual(getSetting(db, 'costs.state', {}).modelV, 2);
+  assert.strictEqual(getSetting(db, 'costs.state', {}).modelV, 4);
+  close(costs.report(DAY, DAY).flows.find((x) => x.key === 'flow:gridToHome').shiftEur, 1.134375);
+
+  // ---- time shift: nothing on a fixed price, a loss when the cheap hours are the dear ones
+  {
+    const x = setup(night);
+    const g = () => x.costs.report(DAY, DAY).flows.find((r) => r.key === 'flow:gridToHome');
+    x.costs.saveTariffs({ buy: [fixed('b', 31.7)] });
+    await x.costs.run();
+    close(g().kWh, 8.875);
+    assert.ok(Math.abs(g().shiftEur) < 1e-9);
+    x.costs.saveTariffs({ buy: [{ ...TOU, zones: [{ id: 'D', name: 'Day', ct: 10 }, { id: 'N', name: 'Night', ct: 40 }] }] });
+    await x.costs.run();
+    close(g().shiftEur, -1.134375);
+  }
 
   // ---- exchange price as comparison: stored prices only, missing ones are the fallback and flagged; never a call to the outside
   costs.saveCompare({ buy: [{ id: 'x', name: 'Exchange', from: '2026-12-01', to: null, kind: 'spot', spot: { adderNetCt: 0, vatPct: 0, fallbackCt: 30 } }] });
@@ -225,7 +246,7 @@ const TOU = { id: 'b', name: 'Night', from: '2026-12-01', to: null, kind: 'tou',
   assert.deepStrictEqual((await call('GET', '/api/v1/costs/settings')).out.o.pool.battery, { efficiencyPct: 100, capacityKWh: null });
   for (const lang of ['de', 'en']) {
     i18n.setHousehold(lang);
-    const html = (await call('GET', '/energy-costs')).html;
+    const html = (await call('GET', '/energy-costs')).html + (await call('GET', '/tariffs')).html;
     for (const id of ['c-pool', 'c-compare', 'p-eff', 'c-group', 'c-cbuy', 'c-cfeed']) assert.ok(html.includes(`id="${id}"`), `${lang} ${id}`);
     assert.ok(!/<script(?![^>]*\bsrc=)/.test(html), 'no inline script');
     assert.ok(!/costs\.(pool|group|heading|hint|side)\./.test(html), 'no missing texts');

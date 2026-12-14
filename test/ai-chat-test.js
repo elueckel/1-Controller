@@ -73,7 +73,7 @@ const listen = (s) => new Promise((r) => s.listen(0, '127.0.0.1', () => r(s)));
   const living = panels.save({ name: 'Living', rooms: ['Living'], values: [], tiles: [
     t('Lamp', { type: 'entity', entityId: eid('LAMP'), action: 'toggle' }), t('Dimmer', { type: 'entity', entityId: eid('DIM'), action: 'level' }),
     t(EVIL, { type: 'entity', entityId: eid('LAMP2'), action: 'toggle' }), t('Movie', { type: 'scene', ruleId: movie.id }),
-    t('Night', { type: 'scene', ruleId: night.id }), t('Door', { type: 'entity', entityId: eid('LOCK'), action: 'toggle' }, { visibleTo: 'admins', icon: 'lock' }),
+    t('Night', { type: 'scene', ruleId: night.id }), t('Gap', { type: 'spacer' }), t('Door', { type: 'entity', entityId: eid('LOCK'), action: 'toggle' }, { visibleTo: 'admins', icon: 'lock' }),
   ] });
   assert.ok(panels.publish(living.id).ok);
 
@@ -148,6 +148,7 @@ const listen = (s) => new Promise((r) => s.listen(0, '127.0.0.1', () => r(s)));
   assert.strictEqual(first.body.card.validUntil, clock.t + 120000);
   assert.strictEqual(lampSent(), 0, 'asking changes nothing');
   assert.ok(!seen.tiles.some((x) => x.label === 'Door' || x.label === 'Night'), 'lock tiles and lock scenes are not in the context');
+  assert.ok(!seen.tiles.some((x) => x.label === 'Gap'), 'a spacer tile is not in the context');
   assert.deepStrictEqual(seen.rules, [{ ref: 'r1', name: 'Blinds' }].map((x) => ({ ...x })), 'only rules that can be skipped: no lock, no alert rule');
   assert.deepStrictEqual(seen.categories.map((c) => c.name), ['Comfort']);
   const reqBody = fp.hits[0].body;

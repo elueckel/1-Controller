@@ -573,5 +573,104 @@ const daily = (c, extra = {}, actions) => c.mk({
     for (const t of [true, undefined, false, 'true']) await runAction({ type: 'push', recipientType: 'user', recipientId: 'u', body: 'x', temporary: t }, { id: 'r', name: 'R' }, {}, { notify });
     assert.deepStrictEqual(seen, [true, false, false, false]);
   }
+  { // a Shelly button press (webhook, no login) never unlocks: directly, through variables, a keypress condition or a delay
+    const env = async () => {
+      const k = setup(at(6, 0));
+      k.registry.sync('hm', [{ deviceId: 'BTN', channelIndex: 1, field: 'keypress', capability: 'button', name: 'Taster', value: null },
+        { deviceId: 'DOOR', channelIndex: 1, field: 'lockState', capability: 'lock', name: 'Haustür', value: 'LOCKED' }]);
+      k.registry.sync('shelly', [{ deviceId: 'SH', channelIndex: 0, field: 'keypress', capability: 'button', name: 'Wand input 1', value: null }]);
+      k.registry.sync('other', [{ deviceId: 'OT', channelIndex: 0, field: 'keypress', capability: 'button', name: 'Fremd', value: null }]);
+      k.door = k.id('DOOR', 'lockState');
+      k.hmBtn = k.id('BTN', 'keypress');
+      k.shBtn = k.id('SH', 'keypress');
+      k.otBtn = k.id('OT', 'keypress');
+      k.lamp = k.id('LAMP', 'on');
+      k.temp = k.id('THERMO', 'actualTemperature');
+      k.item = extractEntities(systemState()).find((i) => i.deviceId === 'THERMO' && i.field === 'actualTemperature');
+      k.rt.start();
+      await k.rt.ready();
+      k.press = async (entityId) => { k.clock.t += 5000; k.bus.emit('device.event', { connector: 'hm', entityId, eventType: 'KEY_PRESS_SHORT' }); await tick(); await tick(); }; // the sender's connector name is not trusted, the registry is
+      k.locks = () => k.calls.filter((x) => x.deviceId === 'DOOR').map((x) => x.target.value);
+      return k;
+    };
+    const unlock = (k, extra = {}) => ({ type: 'lock', entityId: k.door, targetLockState: 'UNLOCKED', ...extra });
+    const key = (entityId) => [{ type: 'keypress', entityId, events: ['KEY_PRESS_SHORT'] }];
+    const one = (k, name, triggers, actions, conditions = []) => k.mk({ name, cooldownSeconds: 60, triggers, branches: [{ conditions, actions }] });
+    const deniedKey = (k, id) => k.log().some((l) => l.verdict === 'denied' && l.ruleId === id && l.message === 'Übersprungen: Taster per Webhook öffnet keine Tür');
+
+    for (const which of ['shBtn', 'otBtn']) {
+      const k = await env();
+      const r = one(k, 'Tür', key(k[which]), [{ type: 'switch', entityId: k.lamp, on: true }, unlock(k)]);
+      await k.press(k[which]);
+      assert.deepStrictEqual(k.calls, [], `${which}: no command at all`);
+      assert.ok(deniedKey(k, r.id));
+      assert.ok(!k.rt.cooldown.has(r.id), 'no cooldown armed');
+      assert.ok(!k.store.get(r.id).lastFired);
+    }
+    let k = await env(); // the same rule with an HmIP button still unlocks
+    one(k, 'Tür', key(k.hmBtn), [unlock(k)]);
+    await k.press(k.hmBtn);
+    assert.deepStrictEqual(k.locks(), ['UNLOCKED']);
+
+    k = await env(); // locking is fine
+    one(k, 'Zu', key(k.shBtn), [{ type: 'lock', entityId: k.door, targetLockState: 'LOCKED' }]);
+    await k.press(k.shBtn);
+    assert.deepStrictEqual(k.locks(), ['LOCKED']);
+
+    k = await env(); // through a variable
+    let v = k.variables.save({ id: 'vx', name: 'X', type: 'number', value: 0 });
+    let a = one(k, 'A', key(k.shBtn), [{ type: 'variable', varId: v.id, value: '1' }]);
+    one(k, 'B', [{ type: 'event', entityId: `var:${v.id}`, op: '=', to: 1 }], [unlock(k)]);
+    await k.press(k.shBtn);
+    await wait(300);
+    assert.strictEqual(Number(k.variables.get(v.id).value), 0, 'the variable is not even written');
+    assert.ok(deniedKey(k, a.id));
+    assert.deepStrictEqual(k.locks(), []);
+
+    k = await env(); // through a variable that another rule only copies as a placeholder
+    v = k.variables.save({ id: 'vx', name: 'X', type: 'number', value: 0 });
+    const y = k.variables.save({ id: 'vy', name: 'Y', type: 'number', value: 0 });
+    a = one(k, 'A', key(k.shBtn), [{ type: 'variable', varId: v.id, value: '1' }]);
+    one(k, 'Copy', [{ type: 'time', at: '23:00' }], [{ type: 'variable', varId: y.id, value: `{{var:${v.id}}}` }]);
+    one(k, 'C', [{ type: 'event', entityId: `var:${y.id}`, op: '=', to: 1 }], [unlock(k)]);
+    await k.press(k.shBtn);
+    assert.ok(deniedKey(k, a.id), 'placeholder chain');
+
+    for (const nested of [false, true]) { // a keypress condition on a rule with another trigger, in the same pass as the press
+      k = await env();
+      const cond = nested ? [{ kind: 'group', conditions: [{ kind: 'keypress' }] }] : [{ kind: 'keypress' }];
+      const r = one(k, 'Bedingung', [{ type: 'event', entityId: k.temp, op: '>', to: 25 }], [unlock(k)], cond);
+      const press = one(k, 'Anderer Taster', key(k.shBtn), [{ type: 'switch', entityId: k.lamp, on: true }]);
+      k.registry.sync('hm', [{ ...k.item, value: 30 }]);
+      await k.press(k.shBtn);
+      assert.ok(deniedKey(k, r.id), `keypress condition, nested ${nested}`);
+      assert.ok(!deniedKey(k, press.id));
+      assert.deepStrictEqual(k.locks(), []);
+    }
+
+    k = await env(); // an unrelated event rule of the same pass is not held back
+    one(k, 'Ereignis', [{ type: 'event', entityId: k.temp, op: '>', to: 25 }], [unlock(k)]);
+    one(k, 'Licht', key(k.shBtn), [{ type: 'switch', entityId: k.lamp, on: true }]);
+    k.registry.sync('hm', [{ ...k.item, value: 30 }]);
+    await k.press(k.shBtn);
+    assert.deepStrictEqual(k.locks(), ['UNLOCKED']);
+
+    k = await env(); // delayed and after a wait
+    one(k, 'Später', key(k.shBtn), [{ type: 'wait', delayS: 5 }, unlock(k, { delayS: 10 })]);
+    await k.press(k.shBtn);
+    await wait(20);
+    assert.deepStrictEqual(k.locks(), []);
+
+    { // second line in actions.js
+      const { runAction } = require('../lib/rules/actions');
+      const sent = [];
+      const d = { arbiter: { command: async (c) => { sent.push(c.value); return { status: 'sent' }; } }, registry: { get: () => null, getState: () => null }, groups: { get: () => null } };
+      const what = await runAction({ type: 'lock', entityId: 'x', targetLockState: 'UNLOCKED' }, { id: 'r' }, { untrustedKey: true, values: {} }, d);
+      assert.ok(what.includes('übersprungen: Taster per Webhook entsperrt nie'), what);
+      assert.deepStrictEqual(sent, []);
+      await runAction({ type: 'lock', entityId: 'x', targetLockState: 'LOCKED' }, { id: 'r' }, { untrustedKey: true, values: {} }, d);
+      assert.deepStrictEqual(sent, ['LOCKED']);
+    }
+  }
   console.log('rules-runtime-test: ok');
 })().catch((err) => { console.error(err); process.exit(1); });

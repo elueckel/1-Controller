@@ -33,6 +33,12 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.ok(ok, 'both /health endpoints must answer 200 within 5 s');
     await sleep(2000);
     assert.ok(!exited, 'the process must stay alive without a token');
+    // SIGTERM with the shutdown copy off (default): immediate, clean exit
+    const t0 = Date.now();
+    const code = new Promise((r) => child.once('exit', r));
+    child.kill('SIGTERM');
+    assert.strictEqual(await Promise.race([code, sleep(3000).then(() => 'still running')]), 0);
+    assert.ok(Date.now() - t0 < 1000, 'exit without delay');
     console.log('no-token-test: ok');
     process.exitCode = 0;
   } catch (err) {

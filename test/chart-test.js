@@ -276,4 +276,15 @@ const pt = (t, v) => ({ t, av: v, mn: v, mx: v });
   assert.ok(!c.chart(s, { ...o, timeAxis: false }).includes('00:00</text>') && plain.includes('00:00</text>'));
 }
 
+// stack: bars of one timestamp sit on top of each other at full width; tooltips keep each part
+{
+  const bar = (label, v) => ({ label, unit: '€', color: 's1', style: 'bar', axis: 'left', points: [pt(0, v), pt(60, v)] });
+  const o = { fromSec: -30, toSec: 90, timeZone: 'UTC' };
+  const rects = (svg) => [...svg.matchAll(/<rect x="([\d.]+)" y="([\d.]+)" width="([\d.]+)" height="([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+  const svg = c.chart([bar('a', 2), bar('b', 3)], { ...o, stack: true });
+  const [a, , b] = rects(svg);
+  assert.ok(a[0] === b[0] && a[2] === b[2] && Math.abs(b[1] + b[3] - a[1]) < 0.05, 'b stands on a');
+  assert.ok(svg.includes('a: 2.00 €') && svg.includes('b: 3.00 €') && rects(c.chart([bar('a', 2), bar('b', 3)], o))[0][0] !== rects(c.chart([bar('a', 2), bar('b', 3)], o))[2][0]);
+}
+
 console.log('chart-test: ok');

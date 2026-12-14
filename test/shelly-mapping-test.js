@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { itemsFor, detect } = require('../lib/connectors/shelly/mapping');
+const { itemsFor, extraItems, detect } = require('../lib/connectors/shelly/mapping');
 const { itemsFor: reexport } = require('../lib/connectors/shelly/ShellyConnector');
 
 assert.strictEqual(reexport, itemsFor);
@@ -91,4 +91,18 @@ assert.throws(() => itemsFor(dev('rollergen1'), null), /roller mode/);
 const secret = detect({ type: 'SHSW-25', mac: 'AA' }, { settings: { mode: 'relay', relays: [{}], wifi_sta: { ssid: 'HomeNet-SSID' }, login: { username: 'bob-login' }, mqtt: { user: 'mq-user' }, name: 'Kitchen-name' } });
 assert.ok(!/HomeNet-SSID|bob-login|mq-user|Kitchen-name/.test(JSON.stringify(secret)));
 assert.deepStrictEqual(Object.keys(secret).sort(), ['channels', 'gen', 'kind', 'mode', 'model', 'note', 'supported']);
+// ---- input devices, add-on sensors, inputs ----
+const i4 = g2('SNSN-0024X', ['input:0', 'input:1', 'input:2', 'input:3', 'sys']);
+assert.deepStrictEqual([i4.kind, i4.channels, i4.mode], ['input', 4, 'input']);
+assert.strictEqual(g2('SNSW-001X16EU', ['switch:0', 'input:0']).kind, 'switch', 'a switch with an input stays a switch');
+assert.deepStrictEqual(itemsFor(dev('input', 4), [{}, {}]), []);
+const entry = { auth: true, temps: [100, 101, 99], inputs: [{ id: 0, type: 'button' }, { id: 1, type: 'switch' }, { id: 2, type: 'other' }] };
+let ex = extraItems(dev('switch'), entry, { temps: { 100: { tC: 21.5 }, 101: { tC: null, errors: ['read'] } }, inputs: { 1: { state: true } } });
+assert.deepStrictEqual(ex.map((i) => [i.channelIndex, i.field, i.capability, i.value, i.available]),
+  [[0, 'temperature', 'temperature', 21.5, true], [1, 'temperature', 'temperature', null, false], [0, 'keypress', 'button', null, undefined], [1, 'input', 'signal', true, true]]);
+assert.strictEqual(ex[0].unit, '°C');
+assert.ok(!extraItems(dev('switch'), { ...entry, auth: false }, {}).some((i) => i.capability === 'button'), 'no device password, no button entity');
+assert.strictEqual(extraItems(dev('switch'), entry, {}).find((i) => i.capability === 'signal').available, false);
+for (const k of ['cover', 'em3', 'switchgen1']) assert.deepStrictEqual(extraItems(dev(k), entry, {}), []);
+assert.deepStrictEqual(extraItems(dev('switch'), undefined, {}), []);
 console.log('shelly-mapping-test: ok');

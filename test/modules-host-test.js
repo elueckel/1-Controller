@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { spawn } = require('node:child_process');
-const { createModuleHost, cleanItem, cleanStatus, modbusReadGuard } = require('../lib/modules/host');
+const { createModuleHost, cleanItem, cleanStatus, modbusReadGuard, wallboxWriteGuard } = require('../lib/modules/host');
 const { validatePackage } = require('../lib/modules/package');
 const { createRouter } = require('../lib/connectors/contract');
 const { fakeModbus, fakeHttp } = require('./fixtures/fake-devices');
@@ -23,7 +23,7 @@ const mk = (id, js, { writes = [], reads = ['power'], bundled = false, guard } =
       id, version: '1.0.0', apiVersion: 1, name: { de: id, en: id }, description: { de: 'Test', en: 'Test' }, reads, writes,
       net: [{ proto: 'tcp', host: 'host', port: 'port', ...(guard ? { guard } : {}) }, { proto: 'http', host: 'host', port: 'httpPort' }],
       settings: { fields: [field('host', 'host'), field('port', 'port'), field('httpPort', 'port')] },
-      actions: ['connect', 'http', 'modbus', 'echo'].map((a) => ({ id: a, label: { de: a, en: a } })),
+      actions: ['connect', 'http', 'modbus', 'echo', 'raw', 'arm'].map((a) => ({ id: a, label: { de: a, en: a } })),
     },
     code: js,
   }, { bundled }),
@@ -75,6 +75,32 @@ if (!PERMISSION) console.log(`modules-host: SKIP the runner tests: Node ${proces
     const proto = frame(3); proto.writeUInt16BE(7, 2);
     assert.strictEqual(modbusReadGuard(proto).bad, true, 'protocol id must be 0');
     assert.strictEqual(modbusReadGuard(Buffer.alloc(400, 3)).bad, true, 'junk');
+
+    // sigenergy-wallbox: with writeOk only the one single-register frame may pass, every other write code is cut
+    const wf = (unit, addr, value, fc = 6) => { const b = Buffer.alloc(12); b.writeUInt16BE(1, 0); b.writeUInt16BE(6, 4); b[6] = unit; b[7] = fc; b.writeUInt16BE(addr, 8); b.writeUInt16BE(value, 10); return b; };
+    const S = { wallboxControl: true, wallboxSlaveId: 2, inverterSlaveId: 1 };
+    const win = (expect = 1) => ({ expect, used: false });
+    assert.strictEqual(wallboxWriteGuard(wf(2, 42000, 1), S, win()), null, 'the exact frame passes');
+    const w1 = win(); wallboxWriteGuard(wf(2, 42000, 1), S, w1);
+    assert.match(wallboxWriteGuard(wf(2, 42000, 1), S, w1), /without an Arbiter command/, 'a used window');
+    assert.match(wallboxWriteGuard(wf(2, 42000, 1), S, null), /without an Arbiter command/);
+    assert.match(wallboxWriteGuard(wf(2, 42000, 1), { ...S, wallboxControl: false }, win()), /control is off/);
+    assert.match(wallboxWriteGuard(wf(2, 42000, 1), { ...S, wallboxControl: 'true' }, win()), /control is off/);
+    for (const u of [1, 3, 247, 0]) assert.match(wallboxWriteGuard(wf(u, 42000, 1), S, win()), /another unit/, `unit ${u}`);
+    assert.match(wallboxWriteGuard(wf(1, 42000, 1), { ...S, wallboxSlaveId: 1 }, win()), /another unit/, 'wallbox id equal to the inverter id');
+    assert.match(wallboxWriteGuard(wf(2, 42000, 1), { ...S, wallboxSlaveId: null }, win()), /another unit/);
+    for (const a of [42001, 40029, 40031, 41999]) assert.match(wallboxWriteGuard(wf(2, a, 1), S, win()), /another register/, `addr ${a}`);
+    assert.match(wallboxWriteGuard(wf(2, 42000, 0), S, win(1)), /value differs/);
+    assert.match(wallboxWriteGuard(wf(2, 42000, 2), S, win(1)), /value differs/);
+    const wok = (f) => wallboxWriteGuard(f, S, win());
+    assert.strictEqual(modbusReadGuard(wf(2, 42000, 1), wok).frames.length, 1);
+    assert.strictEqual(modbusReadGuard(Buffer.concat([wf(2, 30000, 1, 3), wf(2, 42000, 1)]), wok).frames.length, 2, 'read then the write');
+    for (const fc of [0x05, 0x0f, 0x10, 0x16, 0x17]) assert.strictEqual(modbusReadGuard(wf(2, 42000, 1, fc), wok).bad, true, `fc ${fc} is cut even with writeOk`);
+    assert.strictEqual(modbusReadGuard(wf(2, 42001, 1), wok).bad, true);
+    assert.match(modbusReadGuard(wf(2, 42001, 1), wok).why, /another register/);
+    assert.strictEqual(modbusReadGuard(wf(2, 42000, 1).subarray(0, 10), wok).bad, false, 'partial 0x06 waits');
+    assert.strictEqual(modbusReadGuard(wf(2, 42000, 1).subarray(0, 10), wok).frames.length, 0);
+    assert.strictEqual(modbusReadGuard(wf(2, 42000, 1)).bad, true, 'without writeOk 0x06 is still bad');
   }
 
   // ---- pure: which addresses a module may reach (no connection is made) ----
@@ -241,6 +267,59 @@ if (!PERMISSION) console.log(`modules-host: SKIP the runner tests: Node ${proces
     assert.strictEqual(fell, 1, 'bundled: falls back to the in-process code');
     assert.strictEqual(inst.child, null);
     assert.strictEqual(inst.start(), false, 'a disabled module does not start again');
+  }
+  // ---- sigenergy-wallbox guard: only the one start/stop frame, only inside an Arbiter command (owner exception 2026-12-09) ----
+  {
+    const hx = (unit, addr, value, fc = 6) => `0001 0000 0006 ${unit.toString(16).padStart(2, '0')} ${fc.toString(16).padStart(2, '0')} ${addr.toString(16).padStart(4, '0')} ${value.toString(16).padStart(4, '0')}`.replace(/ /g, '');
+    const ENT = { deviceId: 'wallbox', channelIndex: 0, field: 'charging', capability: 'switch' };
+    const S = { host: '127.0.0.1', port: fake.port, httpPort: web.port, wallboxControl: true, wallboxSlaveId: 2, inverterSlaveId: 1 };
+    const fresh = async (settings = S) => {
+      const h = mkHost({ allowLoopback: true });
+      const inst = addMod(h, mk('wbmod', code('wbmodbus'), { bundled: true, guard: 'sigenergy-wallbox', writes: ['switch'], reads: ['power', 'switch'] }), { settings: settings });
+      inst.start();
+      await waitFor(() => inst.state === 'running', 'wbmod running');
+      fake.writeLog.length = 0; fake.writes = 0;
+      return inst;
+    };
+    // a write outside a command: cut, violation, nothing on the wire
+    let inst = await fresh();
+    let r = await inst.action('raw', { frames: [hx(2, 42000, 1)] });
+    assert.strictEqual(r.closed, true);
+    assert.strictEqual(fake.writes, 0);
+    assert.strictEqual(inst.violations, 1);
+    assert.match(logText(inst), /modbus guard: write without an Arbiter command/);
+    inst.stop();
+    // inside a command: each wrong frame is refused (unit 247, the inverter, register 42001, wrong value, EMS register, other function codes), nothing reaches the device
+    for (const [why, frame] of [['plant unit', hx(247, 42000, 1)], ['inverter unit', hx(1, 42000, 1)], ['charge current register', hx(2, 42001, 1)], ['wrong value', hx(2, 42000, 0)], ['EMS register', hx(2, 40029, 1)], ['0x10', hx(2, 42000, 1, 0x10)], ['0x05', hx(2, 42000, 1, 5)]]) {
+      inst = await fresh();
+      await inst.action('arm', { frames: [frame] });
+      await inst.command(ENT, { value: false });
+      assert.strictEqual(fake.writes, 0, why);
+      assert.strictEqual(inst.violations, 1, why);
+      inst.stop();
+    }
+    // a second frame in the same command is refused, the first one is forwarded
+    inst = await fresh();
+    await inst.action('arm', { frames: [hx(2, 42000, 1), hx(2, 42000, 1)] });
+    await inst.command(ENT, { value: false });
+    assert.deepStrictEqual(fake.writeLog, [{ unit: 2, fc: 6, addr: 42000, value: 1 }], 'exactly one frame forwarded');
+    assert.strictEqual(inst.violations, 1, 'the second frame is a violation');
+    inst.stop();
+    // the correct frame: forwarded, no violation; Start (true) expects value 0
+    inst = await fresh();
+    await inst.action('arm', { frames: [hx(2, 42000, 0)] });
+    assert.deepStrictEqual(await inst.command(ENT, { value: true }), { path: 'fixture' });
+    assert.deepStrictEqual(fake.writeLog, [{ unit: 2, fc: 6, addr: 42000, value: 0 }]);
+    assert.strictEqual(inst.violations, 0);
+    // command refusals before the child is asked: control off, wrong entity, non-boolean
+    assert.throws(() => inst.command({ ...ENT, field: 'chargingPower' }, { value: true }), /not controllable/);
+    assert.throws(() => inst.command({ ...ENT, capability: 'soc' }, { value: true }), /not allowed/);
+    assert.throws(() => inst.command(ENT, { value: 1 }), /true or false/);
+    inst.stop();
+    inst = await fresh({ ...S, wallboxControl: false });
+    assert.throws(() => inst.command(ENT, { value: true }), /control is off/);
+    assert.strictEqual(fake.writes, 0);
+    inst.stop();
   }
   await fake.close();
   await web.close();

@@ -74,5 +74,21 @@ const i18n = require('../lib/core/i18n');
   for (const p of ['baseline', 'motion.look', 'events.1.look']) assert.strictEqual(errKey(p), 'lighting.err.look');
   assert.notStrictEqual(i18n.t('de', 'lighting.err.look'), i18n.t('en', 'lighting.err.look'));
   assert.ok(!/^lighting\.err\.look$/.test(i18n.t('en', 'lighting.err.look')), 'the catalogue has the key');
+  // lamp errors: each server message maps to its own text, never to "choose a lamp"
+  const { lampError } = await import(pathToFileURL(path.join(S, 'lighting-model.mjs')).href);
+  const lampMsg = (lamps, c = ctx) => { try { M.validateArea({ id: 'x', name: 'A', lamps }, c); } catch (e) { assert.strictEqual(e.field, 'lamps'); return e.message; } return assert.fail('accepted'); };
+  const taken = lampMsg([{ entityId: d1 }], { ...ctx, otherAreas: [{ id: 'o', name: 'Flur (oben)', lamps: [{ entityId: d1 }] }] });
+  assert.strictEqual(taken, `a lamp is already used in another area: ${registry.get(d1).name} (Flur (oben))`);
+  assert.deepStrictEqual(lampError(taken), { key: 'lighting.err.lampTaken', params: { what: `${registry.get(d1).name} (Flur (oben))` } });
+  for (const [m, k] of [
+    [lampMsg([]), 'lamps'], [lampMsg([{ entityId: d1 }, { entityId: d1 }]), 'lampTwice'], [lampMsg([{ entityId: 'gone' }]), 'lampUnknown'],
+    [lampMsg([{ entityId: 'g' }], { ...ctx, groups: { get: () => ({ kind: 'lock', members: [] }) } }), 'lampUnsupported'],
+    ['the wallbox cannot be used as a lamp', 'lampUnsupported'], ['scene cannot be used as a lamp', 'lampUnsupported'], ['at most 32 lamps after expanding groups', 'lampsExpanded'],
+  ]) assert.strictEqual(lampError(m).key, `lighting.err.${k}`, m);
+  assert.strictEqual(lampError('each lamp needs an entityId'), null);
+  for (const k of ['lamps', 'lampTaken', 'lampTwice', 'lampUnknown', 'lampUnsupported', 'lampsExpanded']) {
+    assert.notStrictEqual(i18n.t('en', `lighting.err.${k}`), `lighting.err.${k}`, k);
+    assert.notStrictEqual(i18n.t('de', `lighting.err.${k}`), i18n.t('en', `lighting.err.${k}`), k);
+  }
   console.log('lighting-guard: ok');
 })().catch((err) => { console.error(err); process.exit(1); });

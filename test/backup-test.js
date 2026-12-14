@@ -21,6 +21,7 @@ const S = {
   vapid: 'VAPIDSECRET-Lm62', endpoint: 'https://fcm.googleapis.com/fcm/send/ENDPOINTMARKER-Ty19',
   smb: 'smb-pw-Fake-Rv55',
   tunnel: 'eyJhIjoiVFVOTkVMVE9LRU4tUXo3NyJ9AAAAAAAAAAAAAAAA',
+  hook: 'b00c0123456789abcdef0123456789ab',
   wuKey: 'fa4e0123456789abcdef0123456789ab', wuPw: 'WUSTATIONKEY-Jd47',
 };
 const secrets = []; // filled by seed(): includes the PIN hash and a token hash
@@ -54,9 +55,11 @@ async function seed(e) {
   secrets.push(db.prepare('SELECT password_hash FROM users').get().password_hash, db.prepare('SELECT token_hash FROM user_devices').get().token_hash, '203.0.113.77', 'FAKE-DEVICE-LABEL');
   db.prepare('INSERT INTO shelly_devices (id,name,host,kind,password,created_at,updated_at) VALUES (?,?,?,?,?,?,?)').run('s1', 'Shelly', '10.0.0.5', 'plug', S.shelly, 1, 1);
   db.prepare('INSERT INTO push_users (id,name,key) VALUES (?,?,?)').run('n1', 'Phone', S.ntfy);
+  setSetting(db, 'shelly.hooks', { s1: { token: S.hook, hub: '192.168.0.5:8820', at: 1, error: '' }, s2: { token: S.hook, hub: '192.168.0.5:8820', at: 1, error: '', auth: true, inputs: [{ id: 0, type: 'button', mode: 'momentary' }], temps: [100] } });
   setSetting(db, 'webpush', { publicKey: 'PUBK', vapidSecret: S.vapid });
   db.prepare('INSERT INTO push_subscriptions (id,user_id,token_id,endpoint,p256dh,auth,created_at) VALUES (?,?,?,?,?,?,?)').run('ps1', 'u', 't', S.endpoint, 'k', 'a', 1);
   setSetting(db, 'hm.lockPins', { D9: S.lockPin });
+  setSetting(db, 'rooms.aliases', { Kompass: '0 Flur' });
   setSetting(db, 'notify', { smtp: { host: 'mail', pass: S.smtp }, push: { serverUrl: 'https://ntfy.sh' } });
   setSetting(db, 'ecowitt', { passkey: S.eco, room: 'Garden' });
   setSetting(db, 'wunderground', { apiKey: S.wuKey, station: { enabled: false, stationId: 'ITEST1', pollIntervalSec: 300 }, upload: { enabled: false, stationId: 'ITEST1', stationPassword: S.wuPw, intervalSec: 300 } });
@@ -78,7 +81,7 @@ async function seed(e) {
   db.prepare('INSERT INTO messages (user_id,ts,kind,title,body) VALUES (?,?,?,?,?)').run('u', 1, 'message', 'T', 'FAKE-INBOX-MARKER'); // private inbox copy
   await sendPush({ store: new Notify({ db }), config: { push: { serverUrl: 'https://ntfy.invalid' } }, recipientType: 'user', recipientId: 'n2', title: 't', body: 'b', fetchImpl: async (u) => { throw new Error(`fetch failed ${u}`); } })
     .catch((err) => db.prepare('INSERT INTO rule_log (ts,rule_id,rule_name,verdict,message,detail) VALUES (?,?,?,?,?,?)').run(1, 'r1', 'Rule 1', 'error', 'Aktion fehlgeschlagen', err.message));
-  secrets.push(S.smb, S.vapid, S.endpoint, S.lockPin, S.smtp, S.ntfy, S.shelly, S.eco, S.ai, S.hue, S.tunnel, S.wuKey, S.wuPw, 'FAKE-CF-TOKEN-NOT-REAL', 'scrypt$LIVEHASH', 'LIVERECOV');
+  secrets.push(S.smb, S.vapid, S.endpoint, S.lockPin, S.smtp, S.ntfy, S.shelly, S.eco, S.ai, S.hue, S.hook, S.tunnel, S.wuKey, S.wuPw, 'FAKE-CF-TOKEN-NOT-REAL', 'scrypt$LIVEHASH', 'LIVERECOV');
   secrets.push('fake-cloud-user-Qa51', 'fake-cloud-pw-Qb62');
   secrets.push('FAKE-TUNNEL-SECRET-MARKER-Zz9');
   // an uploaded module keeps its settings (and secrets) in the row module.<id>: the key-name rule redacts it, the host stays
@@ -181,6 +184,7 @@ function forge(e, from, label, mutate) {
   assert.strictEqual(db3.prepare('SELECT COUNT(*) AS n FROM user_tokens').get().n, 0);
   assert.deepStrictEqual(getSetting(db3, 'hm.lockPins'), {});
   assert.strictEqual(getSetting(db3, 'ecowitt').room, 'Garden');
+  assert.deepStrictEqual(getSetting(db3, 'rooms.aliases'), { Kompass: '0 Flur' }, 'room names are not secrets');
   const paths = getSetting(db3, 'system.needsReentry').map((f) => f.path).sort();
   assert.deepStrictEqual(paths, insp.manifest.redactedFields.map((f) => f.path).sort());
   assert.ok(paths.includes('settings.passkeys'), 'passkeys row is reported as redacted');
@@ -192,6 +196,9 @@ function forge(e, from, label, mutate) {
   for (const p of ['settings.sigencloud.password', 'settings.sigencloud.username']) assert.ok(paths.includes(p), p);
   assert.deepStrictEqual(getSetting(db3, 'sigencloud'), { enabled: false, username: '', password: '', systemId: 'SYSFAKE1', intervalSec: 300 }, 'cloud credentials blank, the rest kept');
   assert.strictEqual(getSetting(db3, 'hue').apiKey, '');
+  assert.ok(paths.includes('settings.shelly.hooks.s1.token'), 'the webhook token is redacted');
+  assert.deepStrictEqual(getSetting(db3, 'shelly.hooks').s1, { token: '', hub: '192.168.0.5:8820', at: 1, error: '' });
+  assert.deepStrictEqual(getSetting(db3, 'shelly.hooks').s2, { token: '', hub: '192.168.0.5:8820', at: 1, error: '', auth: true, inputs: [{ id: 0, type: 'button', mode: 'momentary' }], temps: [100] }, 'inputs and sensors survive, only the token is emptied');
   assert.strictEqual(getSetting(db3, 'hue').certPem, 'PEM-PUBLIC-MARKER'); // the pinned certificate is public and stays
   assert.strictEqual(getSetting(db3, 'webpush').publicKey, 'PUBK'); // the public half stays
   assert.strictEqual(db3.prepare('SELECT COUNT(*) AS n FROM push_subscriptions').get().n, 0);
@@ -368,9 +375,10 @@ function forge(e, from, label, mutate) {
   class RecSmb extends FakeSmbClient { async connect(c) { configs.push({ ...c }); if (RecSmb.fail) throw new Error(`smbclient command failed (NT_STATUS_LOGON_FAILURE): ls with ${c.password}`); } }
   let alerts = 0;
   const e9 = env({ smbFactory: () => new RecSmb(share), onFail: () => { alerts += 1; } });
+  e9.db.prepare("INSERT INTO users (id,name,role,created_at,updated_at) VALUES ('u1','Anna','user',1,1)").run(); // an install without any configuration copies nothing to the share
   const sg = { enabled: true, host: 'nas.local', share: 'Backups', username: 'anna', password: 'smb-pw-Fake-Qq11', domain: 'HOME', remoteDir: 'hcu/ac' };
   const code = (fn) => { try { fn(); } catch (err) { return `${err.status}:${err.code}`; } return 'no error'; };
-  assert.deepStrictEqual(e9.b.smbView(), { enabled: false, host: '', share: '', username: '', password: '', domain: '', remoteDir: '', hasPassword: false });
+  assert.deepStrictEqual(e9.b.smbView(), { enabled: false, host: '', share: '', username: '', password: '', domain: '', remoteDir: '', onShutdown: false, hasPassword: false });
   for (const [k, v] of [['host', '-bad'], ['host', 'a b'], ['host', 'a/b'], ['share', '-x'], ['share', 'a/b'], ['share', 'a;b'], ['username', 'a%b'], ['username', '-u'], ['domain', 'a b'], ['remoteDir', 'a;b'], ['remoteDir', '../x']]) {
     assert.strictEqual(code(() => e9.b.setSmb({ ...sg, [k]: v })), '400:smb.invalid', `${k}=${v}`);
   }

@@ -80,7 +80,50 @@ async function call(method, url, body) {
     let eh = ''; await empty({ method: 'GET' }, { writeHead() {}, end(t) { eh = t; } }, { url: '/shelly', rawBody: '', json() {} });
     assert.ok(eh.includes(i18n.t(lang, 'shelly.empty').replace(/"/g, '&quot;')), `${lang} empty state`);
   }
+  // supported-devices table: only the plug and the 3EM rows say "tested", in both languages
+  for (const lang of ['de', 'en']) {
+    i18n.setHousehold(lang);
+    const h = (await call('GET', '/shelly')).html;
+    assert.ok(h.includes(i18n.t(lang, 'shelly.support.title')) && h.includes(i18n.t(lang, 'shelly.support.legend')), lang);
+    const cells = [...h.matchAll(/<tr data-support="(\w+)">.*?<td data-status="(\w+)">([^<]*)<\/td>/g)];
+    assert.strictEqual(cells.length, 15);
+    assert.deepStrictEqual(cells.filter((m) => m[3] === (lang === 'de' ? 'geprüft' : 'tested')).map((m) => m[1]), ['plug', 'em3'], lang);
+    assert.ok(cells.every((m) => m[3] === i18n.t(lang, `shelly.support.status.${m[2]}`)), lang);
+  }
   i18n.setHousehold('de');
+
+  // wrong type: a Gen3 plug saved as Gen1. The test names the right type (no password hint); the table row follows polls and tests
+  const gen3 = http.createServer((q, s) => {
+    const send = (code, o) => { s.statusCode = code; s.end(JSON.stringify(o)); };
+    if (q.url === '/shelly') return send(200, { gen: 3, model: 'S3PL-30110EU' });
+    if (q.url !== '/rpc') return send(404, {});
+    let body = ''; q.on('data', (c) => { body += c; });
+    return q.on('end', () => send(200, { id: 1, result: JSON.parse(body).method === 'Shelly.GetStatus' ? { 'switch:0': {} } : { output: true } }));
+  });
+  await new Promise((ok) => gen3.listen(0, '127.0.0.1', ok));
+  const at = `127.0.0.1:${gen3.address().port}`;
+  const row = async (devId) => (await call('GET', '/shelly')).html.split(`<tr data-id="${devId}">`)[1].split('</tr>')[0];
+  shelly.save({ id: 'w', name: 'Stecker1', kind: 'switchgen1', host: at });
+  assert.ok((await row('w')).includes('data-health="unknown"'));
+  await shelly.pollDevice('w');
+  assert.ok((await row('w')).includes('data-health="mismatch"') && (await row('w')).includes(i18n.t('de', 'shelly.health.mismatch')), 'HTTP 404 is a wrong type');
+  const right = i18n.t('de', 'shelly.wrongKind', { kind: i18n.t('de', 'shelly.kind.switch') });
+  r = await call('POST', '/api/v1/shelly/test', { host: at, kind: 'switchgen1', id: 'w' });
+  assert.strictEqual(r.out.o.status, 'yellow');
+  assert.ok(r.out.o.text.includes(right) && r.out.o.text.includes(i18n.t('de', 'shelly.wrongKind.row')), r.out.o.text);
+  assert.ok(!r.out.o.text.includes(i18n.t('de', 'shelly.testResult.yellow').split('{')[0]), 'no password hint');
+  r = await call('POST', '/api/v1/shelly/test', { host: at, kind: 'cover' });
+  assert.ok(r.out.o.text.includes(right) && r.out.o.text.includes(i18n.t('de', 'shelly.wrongKind.form')), 'form test');
+  assert.strictEqual(r.out.o.health, 'mismatch');
+  shelly.save({ id: 'w', name: 'Stecker1', kind: 'switch', host: at });
+  r = await call('POST', '/api/v1/shelly/test', { host: at, kind: 'switch', id: 'w' });
+  assert.ok(r.out.o.status === 'green' && r.out.o.health === 'ok' && !r.out.o.text.includes(right));
+  await shelly.pollDevice('w');
+  assert.ok((await row('w')).includes('data-health="ok"'), 'successful poll');
+  await new Promise((ok) => { gen3.close(ok); gen3.closeAllConnections(); });
+  await shelly.pollDevice('w');
+  assert.ok((await row('w')).includes('data-health="unreachable"'), 'failed poll');
+  shelly.delete('w');
 
   assert.strictEqual((await call('DELETE', `${P}/${id}`)).out.o.deleted, true);
   console.log('shelly-routes-test: ok');

@@ -21,6 +21,7 @@ const { t } = i18n;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'ac-target-'));
   const share = fs.mkdtempSync(path.join(os.tmpdir(), 'ac-targetshare-'));
   const db = openDb(path.join(dir, 'advanced-controller.db'));
+  db.prepare("INSERT INTO users (id,name,role,created_at,updated_at) VALUES ('u1','Anna','user',1,1)").run(); // an install without any configuration copies nothing to the share
   const bus = new EventEmitter();
   const registry = new Registry({ db, bus });
   const arbiter = new Arbiter({ db, bus, registry, send: async () => ({ path: '/x' }) });

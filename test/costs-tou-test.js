@@ -13,7 +13,7 @@ const period = (o) => ({ id: 'p', name: 'p', from: '2026-01-01', to: null, kind:
 const ymd = (d) => `${d.year}-${d.month}-${d.day}`;
 
 (async () => {
-  const { toRows, fromRows, coverage } = await import(pathToFileURL(path.join(__dirname, '..', 'lib/web/admin-static/costs-tou.mjs')).href);
+  const { toRows, fromRows, coverage, periodGaps, firstOverlap } = await import(pathToFileURL(path.join(__dirname, '..', 'lib/web/admin-static/costs-tou.mjs')).href);
 
   // Octopus style, over midnight
   const octo = [row('02:00', '06:00', 23), row('06:00', '12:00', 30), row('12:00', '16:00', 23), row('16:00', '18:00', 30), row('18:00', '22:00', 36), row('22:00', '02:00', 30)];
@@ -104,6 +104,20 @@ const ymd = (d) => `${d.year}-${d.month}-${d.day}`;
   assert.ok(coverage(bm).byMonth && !coverage(bm).full);
   assert.strictEqual(fromRows(bm, null).error, 'costs.rows.err.rest');
   assert.ok(!fromRows(bm, 20).error);
+
+  // tariff periods: gaps (end day exclusive) and overlaps, unsorted input
+  const per = (from, to) => ({ from, to });
+  assert.deepStrictEqual(periodGaps([per('2026-12-01', null), per('2026-01-01', '2026-11-30')]), [['2026-11-30', '2026-11-30']], '30.11. is not covered when the first ends on 30.11.');
+  assert.deepStrictEqual(periodGaps([per('2026-01-01', '2026-06-01'), per('2026-06-01', null)]), [], 'equal bounds: no gap');
+  assert.deepStrictEqual(periodGaps([per('2026-01-01', '2026-03-01'), per('2026-03-05', null)]), [['2026-03-01', '2026-03-04']]);
+  assert.deepStrictEqual(periodGaps([per('2026-01-01', null)]), []);
+  assert.strictEqual(firstOverlap([per('2026-01-01', '2026-06-01'), per('2026-06-01', null)]), null, 'equal bounds: no overlap');
+  assert.strictEqual(firstOverlap([per('2026-01-01', '2026-06-02'), per('2026-06-01', null)]).length, 2);
+  const open = per('2026-01-01', null);
+  const later = per('2026-06-01', null);
+  const ov = firstOverlap([later, open]);
+  assert.ok(ov[0] === open && ov[1] === later, 'an open period followed by a later one overlaps (unsorted input)');
+  assert.strictEqual(firstOverlap([]), null);
 
   // catalogue: every literal key in costs.mjs exists in DE and EN
   const src = fs.readFileSync(path.join(__dirname, '..', 'lib/web/admin-static/costs.mjs'), 'utf8');

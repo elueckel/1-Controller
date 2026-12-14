@@ -210,6 +210,36 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   const shutP = await call('POST', `${A}/tiles/${tid('Shutter')}/press`, { headers: H, body: {} });
   assert.strictEqual(shutP.body.tile.pending, undefined, 'shutter: no pending');
   assert.strictEqual(shutP.body.tile.value, 1);
+  // wallbox start/stop tile (owner exception 2026-12-09): users press it, the tile shows only what was read (no pending target), a refusal has its own text, guests cannot see it
+  {
+    registry.sync('sigenergy', [{ deviceId: 'wallbox', channelIndex: 0, field: 'charging', capability: 'switch', name: 'Wallbox', room: 'Wohnzimmer', value: false }]);
+    const wbId = registry.idFor('sigenergy', 'wallbox', 0, 'charging');
+    const wbLink = { type: 'entity', entityId: wbId, action: 'toggle' };
+    const wbBad = panels.save({ name: 'WB', tiles: [t('Wallbox', wbLink)] });
+    const pubBad = panels.publish(wbBad.id);
+    assert.strictEqual(pubBad.ok, false, 'not visible to everyone');
+    assert.ok(pubBad.errors.some((e) => e.code === 'wallboxVisibility'));
+    panels.delete(wbBad.id);
+    const wbPanel = panels.save({ name: 'Wallbox', tiles: [t('Wallbox', wbLink, { visibleTo: 'household' })] });
+    assert.ok(panels.publish(wbPanel.id).ok);
+    const wbTile = tid('Wallbox', wbPanel);
+    const wp = await call('POST', `${A}/tiles/${wbTile}/press`, { headers: H, body: {} });
+    assert.strictEqual(wp.status, 200, wp.text);
+    assert.strictEqual(wp.body.status, 'acked');
+    assert.deepStrictEqual(sent[sent.length - 1], { deviceId: 'wallbox', target: { value: true } });
+    assert.strictEqual(wp.body.tile.pending, undefined, 'no optimistic echo for the wallbox');
+    assert.strictEqual(wp.body.tile.on, false, 'the tile shows the read value');
+    const realSend = arbiter.send;
+    arbiter.send = async () => { throw new Error('wallbox: start at most every 5 min'); };
+    const wr = await call('POST', `${A}/tiles/${wbTile}/press`, { headers: H, body: {} });
+    arbiter.send = realSend;
+    assert.strictEqual(wr.status, 502);
+    assert.strictEqual(wr.body.reason, i18n.t('de', 'reply.wallboxRefused'));
+    assert.ok(!wr.text.includes('5 min') && !wr.text.includes(wbId));
+    const guestTok = (await login(gast, undefined)).body.token;
+    assert.strictEqual((await call('POST', `${A}/tiles/${wbTile}/press`, { headers: bearer(guestTok), body: {} })).status, 403, 'a guest cannot press it');
+    panels.delete(wbPanel.id);
+  }
   // echoed: the registry already has the new value, so no pending flag
   echoNext = true;
   const echoed = await call('POST', `${A}/tiles/${tid('Dimmer')}/press`, { headers: H, body: { value: 0.2 } });
@@ -256,6 +286,20 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.strictEqual((await call('GET', `${A}/login-options`)).body.lang, 'de');
   assert.strictEqual((await call('PUT', `${A}/view`, { headers: GH, body: { items: [] } })).status, 403);
   assert.strictEqual((await call('GET', `${A}/model`, { headers: GH })).body.panels[0].tiles.length, 4);
+  // start screen: per person, sessions only (no guests, no API tokens)
+  assert.strictEqual((await call('PUT', `${A}/view/start`, { body: { start: 'me' } })).status, 401);
+  assert.strictEqual((await call('PUT', `${A}/view/start`, { headers: GH, body: { start: 'me' } })).status, 403, 'guest start');
+  assert.strictEqual((await call('PUT', `${A}/view/start`, { headers: bearer(langApi.token), body: { start: 'me' } })).status, 403, 'api token start');
+  for (const bad of [{ start: 'x' }, {}, { start: null }]) assert.strictEqual((await call('PUT', `${A}/view/start`, { headers: bearer(tokenA), body: bad })).status, 400);
+  assert.strictEqual((await call('GET', `${A}/view`, { headers: bearer(tokenA) })).body.start, 'home');
+  const st = await call('PUT', `${A}/view/start`, { headers: bearer(tokenA), body: { start: 'me' } });
+  assert.deepStrictEqual([st.status, st.body], [200, { start: 'me' }]);
+  assert.strictEqual((await call('GET', `${A}/view`, { headers: bearer(tokenA) })).body.start, 'me');
+  assert.strictEqual((await call('GET', `${A}/view`, { headers: bearer(tokenB) })).body.start, 'home', 'others unaffected');
+  assert.strictEqual((await call('PUT', `${A}/view`, { headers: bearer(tokenA), body: { items: [] } })).status, 200);
+  assert.strictEqual((await call('GET', `${A}/view`, { headers: bearer(tokenA) })).body.start, 'me', 'saving the view keeps the start');
+  assert.strictEqual((await call('GET', `${A}/view/start`, { headers: bearer(tokenA) })).status, 404);
+  assert.strictEqual((await call('PUT', `${A}/view/start`, { headers: bearer(tokenA), body: { start: 'home' } })).body.start, 'home');
 
   // AI request box flag: off by default, on only when the provider is enabled and the role is not guest
   assert.strictEqual(model.body.aiRequests, false);
@@ -326,7 +370,7 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   }
 
   // view round trip, surviving new Users and server instances
-  assert.deepStrictEqual((await call('GET', `${A}/view`, { headers: H })).body, { items: [] });
+  assert.deepStrictEqual((await call('GET', `${A}/view`, { headers: H })).body, { items: [], start: 'home' });
   assert.strictEqual((await call('PUT', `${A}/view`, { headers: H, body: { items: [{ tileId: doorTile }] } })).status, 400, 'invisible tile');
   assert.strictEqual((await call('PUT', `${A}/view`, { headers: H, body: { items: [{ tileId: 'nope' }] } })).status, 400);
   assert.strictEqual((await call('PUT', `${A}/view`, { headers: H, body: { items: [{ tileId: lampTile }, { tileId: tid('Dimmer') }] } })).status, 200);
@@ -703,6 +747,31 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     panels.delete(q.id);
   }
 
+  // stop on a Shelly shutter tile: same gates as moving it
+  {
+    registry.sync('shelly', [{ deviceId: 'RO', channelIndex: 0, field: 'shutterLevel', capability: 'shutter', name: 'RO', room: 'Wohnzimmer', value: 0.5, attrs: {}, available: true }]);
+    const st = panels.save({ name: 'Stopp', tiles: [
+      t('Shelly', { type: 'entity', entityId: registry.idFor('shelly', 'RO', 0, 'shutterLevel'), action: 'level' }, { visibleTo: 'household' }),
+      t('Zentrale', { type: 'entity', entityId: eid('SHUT'), action: 'level' }, { visibleTo: 'household' }),
+    ] });
+    assert.ok(panels.publish(st.id).ok);
+    const tokAnna = (await login(anna, '1234')).body.token;
+    const tokRead = users.createToken(anna.id, { kind: 'api', label: 'stop-read', scopes: ['read'] }).token;
+    const tokGuest = (await call('POST', `${A}/login`, { body: { userId: gast.id, bearer: true } })).body.token;
+    const press = (token, label) => call('POST', `${A}/tiles/${tid(label, st)}/press`, { headers: bearer(token), body: { stop: true } });
+    sent.length = 0;
+    assert.strictEqual((await press(tokAnna, 'Zentrale')).status, 400, 'HCU shutter cannot stop');
+    assert.strictEqual((await press(tokRead, 'Shelly')).status, 403, 'read-only token');
+    assert.strictEqual((await press(tokGuest, 'Shelly')).status, 403, 'guest on a household tile');
+    assert.strictEqual(sent.length, 0, 'refused stops sent nothing');
+    const ok = await press(tokAnna, 'Shelly');
+    assert.strictEqual(ok.status, 200, ok.text);
+    assert.deepStrictEqual(sent.map((x) => [x.deviceId, x.target]), [['RO', { stop: true }]]);
+    assert.strictEqual(ok.body.tile.pending, undefined);
+    assert.strictEqual(ok.body.tile.value, 0.5, 'the tile keeps the read position');
+    panels.delete(st.id);
+  }
+
   // per-tile power use extra: text only, no ids, guests never see a household tile
   {
     registry.sync('hm', [item('PLUG', 'switch', true), { ...item('PLUG', 'power', 1234), field: 'currentPowerConsumption', unit: 'W' }]);
@@ -849,6 +918,26 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
     assert.strictEqual(real.list({ all: true })[0].hidden, 'acked', 'admin centre shows it as seen');
     batt = false; real.tick(); batt = true; real.tick();
     assert.strictEqual((await call('GET', `${A}/alerts`, { headers: bearer(uA) })).body.alerts.length, 1, 'recurrence shows again');
+  }
+
+  // ---- spacer tiles: layout only. No id in the model, never pressable, never in a view, never in the SSE snapshot
+  {
+    const gaps = panels.save({ name: 'Gaps', tiles: [t('Gap lamp', { type: 'entity', entityId: eid('LAMP'), action: 'toggle' }, { size: 'full' }),
+      t('Gap', { type: 'spacer' }, { size: 'half' }), t('Gap lamp 2', { type: 'entity', entityId: eid('LAMP2'), action: 'toggle' })] });
+    assert.ok(panels.publish(gaps.id).ok);
+    const gid = tid('Gap', panels.get(gaps.id));
+    const H = bearer(tAn);
+    const gm = await call('GET', `${A}/model`, { headers: H });
+    const gp = gm.body.panels.find((x) => x.name === 'Gaps');
+    assert.deepStrictEqual(gp.tiles.map((x) => x.kind), ['toggle', 'spacer', 'toggle']);
+    assert.deepStrictEqual(Object.keys(gp.tiles[1]), ['kind', 'size']);
+    assert.ok(!gm.text.includes(gid), 'the spacer id never leaves');
+    assert.strictEqual((await call('POST', `${A}/tiles/${gid}/press`, { headers: H, body: {} })).status, 404);
+    assert.strictEqual((await call('POST', `${A}/tiles/${gid}/challenge`, { headers: { Cookie: (await login(anna, '1234', false)).headers['set-cookie'][0].split(';')[0] }, body: {} })).status, 404);
+    assert.strictEqual((await call('POST', `${A}/scenes/${gid}/run`, { headers: bearer(hook(anna)), raw: '', ct: 'text/plain' })).status, 404);
+    assert.strictEqual((await call('PUT', `${A}/view`, { headers: H, body: { items: [{ tileId: gid }] } })).status, 400);
+    assert.ok(!(await snapOf(tAn)).some((x) => x.id === gid), 'not in the SSE snapshot');
+    panels.delete(gaps.id);
   }
 
   server.closeAllConnections();

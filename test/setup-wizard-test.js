@@ -9,7 +9,7 @@ const { Registry } = require('../lib/core/registry');
 const { Arbiter } = require('../lib/core/arbiter');
 const { createAuth } = require('../lib/web/auth');
 const { createAdminServer } = require('../lib/web/admin');
-const { setupSteps, currentStep, STEP_IDS } = require('../lib/web/adminHealth');
+const { setupSteps, currentStep, nextSteps, STEP_IDS } = require('../lib/web/adminHealth');
 const i18n = require('../lib/core/i18n');
 
 // --- setupSteps: detail and skipped ---
@@ -24,6 +24,13 @@ assert.ok(s1.weather.done && !s1.weather.skipped, 'done is the real state: skipp
 assert.ok(s1.user.done && !s1.user.skipped);
 assert.ok(!s1.notify.done && s1.notify.skipped && s1.notify.extra && !s1.password.extra);
 assert.ok(setupSteps({ status: {}, lang: 'en' }).find((s) => s.id === 'hcu').detail === 'HCU not connected.');
+// ideas: own rules count too, so the Home card does not ask an owner with rules of his own forever
+const ideasStep = (status) => by(setupSteps({ status, lang: 'de' })).ideas;
+assert.deepStrictEqual([ideasStep({ ideas: 0, ownRules: 3 }).done, ideasStep({ ideas: 0, ownRules: 3 }).detail], [true, 'Eigene Regeln vorhanden: 3']);
+assert.strictEqual(ideasStep({ ideas: 0, ownRules: 0 }).done, false);
+const allDone = (extra) => nextSteps(setupSteps({ status: { ...st, ideas: 0, ownRules: 1, notifyReady: true, ...extra }, passwordOn: true, lang: 'de' })).map((s) => s.id);
+assert.deepStrictEqual(allDone(), []);
+assert.deepStrictEqual(allDone({ ownRules: 0 }), ['ideas']);
 // current step skips skipped steps
 const s2 = setupSteps({ status: { hm: { connected: false } }, passwordOn: false, skipped: ['password'], lang: 'en' });
 assert.strictEqual(currentStep(s2), 'hcu');
