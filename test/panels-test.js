@@ -513,4 +513,13 @@ assert.strictEqual(appModel([], 'user', { chat: true }).chat, true);
   assert.strictEqual(tileView(mk('a', A, { size: 'full' }), mdeps).size, 'full');
   assert.ok(!('size' in tileView(mk('a', A), mdeps)));
 }
+// presence never reaches the app: neither as tile nor as extra value
+{
+  registry.sync('presence', [{ deviceId: 'any', channelIndex: 0, field: 'home', capability: 'presence', name: 'Jemand zuhause', value: true }], { full: true });
+  const who = registry.idFor('presence', 'any', 0, 'home');
+  const codes = (t, values = []) => errs(panel(t, values)).map((e) => e.code);
+  assert.ok(codes([tile('Wer', { type: 'entity', entityId: who, action: 'none' }, { visibleTo: 'admins' })]).includes('presenceTile'));
+  assert.ok(codes([], [tile('Wer', { type: 'entity', entityId: who, action: 'none' })]).includes('presenceTile'));
+  assert.ok(codes([tile('Licht', { type: 'entity', entityId: lamp, action: 'toggle' }, { show: { extra: [{ entityId: who }] } })]).includes('presenceTile'));
+}
 console.log('panels-test: ok');

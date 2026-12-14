@@ -726,5 +726,20 @@ const daily = (c, extra = {}, actions) => c.mk({
       assert.deepStrictEqual(sent, ['LOCKED']);
     }
   }
+  { // presence never unlocks: refused on save, and skipped at run time when a variable carries it over
+    const c = setup(at(6, 29, 50));
+    c.registry.sync('presence', [{ deviceId: 'any', channelIndex: 0, field: 'home', capability: 'presence', name: 'Jemand zuhause', value: false }], { full: true });
+    const who = c.registry.idFor('presence', 'any', 0, 'home');
+    const lock = c.id('LOCK', 'lockState');
+    const bad = validateRule({ name: 'u', triggers: [{ type: 'event', entityId: who, op: '=', to: 'true' }], branches: [{ conditions: [], actions: [{ type: 'lock', entityId: lock, targetLockState: 'UNLOCKED' }] }] }, { registry: c.registry, variables: c.variables, groups: c.groups, calendar: c.calendar, notify: c.notify });
+    assert.ok(bad.errors.some((e) => /presence never unlocks/.test(e.message)));
+    const v = c.variables.save({ id: 'daheim', name: 'daheim', type: 'string', value: 'false' });
+    c.mk({ name: 'merken', triggers: [{ type: 'event', entityId: who, op: '=', to: 'true' }], branches: [{ conditions: [], actions: [{ type: 'variable', varId: v.id, value: 'true' }] }] });
+    const open = c.mk({ name: 'auf', triggers: [{ type: 'manual' }], branches: [{ conditions: [], actions: [{ type: 'lock', entityId: lock, targetLockState: 'UNLOCKED' }] }] });
+    assert.strictEqual(c.rt.presenceBlocked(open), false, 'no connection to presence: runs');
+    const chained = c.mk({ name: 'auf2', triggers: [{ type: 'event', entityId: `var:${v.id}`, op: '=', to: 'true' }], branches: [{ conditions: [], actions: [{ type: 'lock', entityId: lock, targetLockState: 'UNLOCKED' }] }] });
+    assert.strictEqual(c.rt.presenceBlocked(chained), true);
+    assert.strictEqual(c.rt.runNow(chained.id).ok, false);
+  }
   console.log('rules-runtime-test: ok');
 })().catch((err) => { console.error(err); process.exit(1); });

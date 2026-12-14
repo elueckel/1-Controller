@@ -519,3 +519,6 @@ New scripts in the chain: `mail-reports-test` (S5.1/S5.2), `integration-guide-te
 | S9 | A time trigger fires once on the autumn clock change | 02:30 on 2026-10-25 | `rules-runtime-test` |
 | S10 | No restore switches the admin password off, redacted or not (needs owner decision) | **deny** | `backup-test` |
 | S11 | Wallbox charging that changes by itself sets no manual hold | `detectManual` on | `sigenergy-test` |
+
+## Presence (Fritzbox)
+`presence-test` (before hue in the chain): a fake Fritzbox on loopback with a digest challenge. Arrival at once, departure after the delay, unreachable or broken answer = unknown with the value kept, stall and restart, three-valued "someone at home", only the two allowed requests, password never returned or logged, admin routes, and the deny cases of "presence never unlocks" (save, automatic, `runNow`, webhook, variable chain, device chain; locking still runs). Additions in `users`, `recorder`, `panels`, `backup` and `rules-runtime` tests. Not covered: a real Fritzbox, the browser modules.

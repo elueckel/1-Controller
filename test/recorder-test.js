@@ -82,7 +82,7 @@ const rawRows = (rec, key) => rec.store.db.prepare('SELECT t, v FROM sample_raw 
 
 // --- CRUD persists in config.db, retention mirrored, reports rejected ----------------------------------------------
 {
-  const { rec, id, db } = setup();
+  const { rec, id, db, item, put } = setup();
   rec.start();
   const e = id('d1');
   const saved = rec.save({ entityId: e, retention: 'long' });
@@ -97,6 +97,8 @@ const rawRows = (rec, key) => rec.store.db.prepare('SELECT t, v FROM sample_raw 
   assert.throws(() => rec.save({ entityId: e, retention: 'forever' }), /retention/);
   assert.throws(() => rec.save({ entityId: 'nope' }), /unknown entity/);
   assert.throws(() => rec.save({ entityId: id('r1') }), /reports/);
+  put('presence', item('any', 'home', true, { capability: 'presence', name: 'anyone' }));
+  assert.throws(() => rec.save({ entityId: id('any') }), /presence is not recorded/);
   rec.tick(T0);
   rec.flush('t');
   rec.delete(e);

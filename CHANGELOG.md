@@ -2,7 +2,10 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
-## [Unreleased]
+## [0.2.68] - 2026-12-14
+
+### Neu
+- Anwesenheit über die Fritzbox (neue Seite „Anwesenheit“ unter Personen und App, anfangs ausgeschaltet): Jeder Person lassen sich auf der Seite „Personen“ bis zu 5 Geräte (MAC-Adressen) zuordnen. Daraus entstehen die Werte „<Name> zuhause“ und „Jemand zuhause“ für Regeln, Heizung und Lüftung. Als weg gilt man erst nach 20 Minuten (einstellbar). Ist die Fritzbox nicht erreichbar, ist der Zustand unbekannt, nie „alle weg“. Anwesenheit schließt nie eine Tür auf, auch nicht über Variablen oder andere Regeln, erscheint nicht in der Handy-App und wird nicht aufgezeichnet. Noch nicht an einer echten Fritzbox ausprobiert.
 
 ### Geändert
 - Börsenpreis-Abruf: Der Controller meldet sich beim Preisdienst jetzt als `1-Controller`.

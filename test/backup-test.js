@@ -62,6 +62,8 @@ async function seed(e) {
   setSetting(db, 'rooms.aliases', { Kompass: '0 Flur' });
   setSetting(db, 'notify', { smtp: { host: 'mail', pass: S.smtp }, push: { serverUrl: 'https://ntfy.sh' } });
   setSetting(db, 'ecowitt', { passkey: S.eco, room: 'Garden' });
+  setSetting(db, 'presence', { enabled: false, host: '192.168.178.1', port: 49000, username: 'presence-user', password: 'FAKE-FRITZ-PW-Mm31', departMin: 20 });
+  secrets.push('FAKE-FRITZ-PW-Mm31');
   setSetting(db, 'wunderground', { apiKey: S.wuKey, station: { enabled: false, stationId: 'ITEST1', pollIntervalSec: 300 }, upload: { enabled: false, stationId: 'ITEST1', stationPassword: S.wuPw, intervalSec: 300 } });
   setSetting(db, 'sigencloud', { enabled: false, username: 'fake-cloud-user-Qa51', password: 'fake-cloud-pw-Qb62', systemId: 'SYSFAKE1', intervalSec: 300 }); // user name does not match the key-name rule: explicit branch
   setSetting(db, 'ai', { enabled: false, url: 'https://example.invalid', model: 'm', apiKey: S.ai });
@@ -192,7 +194,7 @@ function forge(e, from, label, mutate) {
   assert.strictEqual(getSetting(db3, 'tunnel').tunnelSecret, '', 'the restored tunnel secret is blank');
   assert.ok(paths.includes('settings.module.demo.apiKey'), 'an uploaded module secret is reported as redacted');
   assert.deepStrictEqual(getSetting(db3, 'module.demo'), { host: '192.168.0.9', apiKey: '' }, 'module secret blank, host kept');
-  for (const p of ['settings.hm.lockPins', 'settings.notify.smtp.pass', 'settings.auth', 'settings.ecowitt.passkey', 'settings.wunderground.apiKey', 'settings.wunderground.upload.stationPassword', 'settings.remote.tunnel.token', 'settings.backup.smb.password', 'shelly_devices.password', 'users.pin_hash', 'user_tokens', 'push_users.key', 'settings.webpush.vapidSecret', 'push_subscriptions', 'settings.tls.acme.cfApiToken', 'settings.hue.apiKey']) assert.ok(paths.includes(p), p);
+  for (const p of ['settings.hm.lockPins', 'settings.notify.smtp.pass', 'settings.auth', 'settings.ecowitt.passkey', 'settings.wunderground.apiKey', 'settings.wunderground.upload.stationPassword', 'settings.remote.tunnel.token', 'settings.backup.smb.password', 'settings.presence.password', 'shelly_devices.password', 'users.pin_hash', 'user_tokens', 'push_users.key', 'settings.webpush.vapidSecret', 'push_subscriptions', 'settings.tls.acme.cfApiToken', 'settings.hue.apiKey']) assert.ok(paths.includes(p), p);
   for (const p of ['settings.sigencloud.password', 'settings.sigencloud.username']) assert.ok(paths.includes(p), p);
   assert.deepStrictEqual(getSetting(db3, 'sigencloud'), { enabled: false, username: '', password: '', systemId: 'SYSFAKE1', intervalSec: 300 }, 'cloud credentials blank, the rest kept');
   assert.strictEqual(getSetting(db3, 'hue').apiKey, '');

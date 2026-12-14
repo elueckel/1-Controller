@@ -145,4 +145,18 @@ small.verifyPin('nobody', '0000', 'late');
 for (let i = 0; i < 5; i++) small.verifyPin('nobody', '0000', `n${i}`);
 assert.ok(small.ipFails.size <= 5 && !small.ipFails.has('ip11'), 'expired entries dropped first');
 
+// presence devices: normalised, at most 5, one owner, never part of the public user
+const pia = users.save({ name: 'Pia', role: 'user', pin: '2468' });
+assert.deepStrictEqual(users.setPresenceMacs(pia.id, ['aa-bb-cc-dd-ee-01', 'AABBCCDDEE01', 'aa:bb:cc:dd:ee:02']), ['AA:BB:CC:DD:EE:01', 'AA:BB:CC:DD:EE:02']);
+assert.deepStrictEqual(users.presenceMacs(pia.id), ['AA:BB:CC:DD:EE:01', 'AA:BB:CC:DD:EE:02']);
+assert.throws(() => users.setPresenceMacs(guest.id, ['AA:BB:CC:DD:EE:01']), /another person/);
+assert.throws(() => users.setPresenceMacs(pia.id, ['AA:BB:CC']), /looks like/);
+assert.throws(() => users.setPresenceMacs(pia.id, [1]), /looks like/);
+assert.throws(() => users.setPresenceMacs(pia.id, [1, 2, 3, 4, 5, 6].map((i) => `AA:BB:CC:DD:EE:1${i}`)), /at most 5/);
+assert.throws(() => users.setPresenceMacs('nobody', []), /unknown user/);
+assert.ok(users.presencePeople().some((p) => p.id === pia.id && p.macs.length === 2));
+assert.ok(!JSON.stringify(users.list()).includes('AA:BB'), 'MACs never travel with the public user');
+users.delete(pia.id);
+assert.ok(!users.presencePeople().some((p) => p.id === pia.id), 'deleting the person deletes the addresses');
+
 console.log('users-test: ok');
