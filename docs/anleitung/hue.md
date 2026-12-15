@@ -89,4 +89,4 @@ Der Schlüssel wird hier gelöscht, und die Hue-Geräte verschwinden aus der Ger
 
 ---
 
-◀ [Shelly](shelly.md)  ·  [Wallbox](wallbox.md) ▶
+◀ [Shelly](shelly.md)  ·  [Anwesenheit](anwesenheit.md) ▶

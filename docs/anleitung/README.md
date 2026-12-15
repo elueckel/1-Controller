@@ -17,6 +17,7 @@ Hier findest du kurze Anleitungen für den **1 Controller** auf deiner Homematic
 | 7 | [Regeln](regeln.md) | Eigene Automatisierungen und Szenen |
 | 8 | [Shelly](shelly.md) | Shelly-Geräte einbinden |
 | 9 | [Hue](hue.md) | Hue-Bridge und Lampen einbinden |
+| 9a | [Anwesenheit](anwesenheit.md) | Wer ist zuhause, über die Fritzbox |
 | 10 | [Wallbox](wallbox.md) | Sigenergy-Werte sehen, Laden starten und stoppen |
 | 11 | [Energie und Kosten](energie.md) | Solar, Batterie, Tarife und Berichte |
 | 12 | [Siri und Zugang von außen](siri-und-externer-zugang.md) | Kurzbefehle und Zugriff von unterwegs |

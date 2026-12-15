@@ -98,6 +98,7 @@ Ohne Bedingung läuft die Regel bei jedem Auslöser.
 | Sonnenstand | Sonne steht tief |
 | Kalendereintrag | nur an einem eingetragenen Termin |
 | Tastendruck, Warnung | wie oben |
+| Anwesenheit | *Jemand zuhause*, *Anna zuhause*, siehe [Anwesenheit](anwesenheit.md) |
 | Gruppe von Bedingungen | (Fenster zu **oder** Sommer) |
 
 Du verbindest mit **UND** oder **ODER**. UND bindet stärker. Ist ein Gerät nicht erreichbar, gilt seine Bedingung als nicht erfüllt.

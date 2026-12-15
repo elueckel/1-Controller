@@ -78,4 +78,4 @@ Prüfe Adresse, ob Modbus TCP an ist und ob kein anderes Programm gleichzeitig a
 
 ---
 
-◀ [Hue](hue.md)  ·  [Energie und Kosten](energie.md) ▶
+◀ [Anwesenheit](anwesenheit.md)  ·  [Energie und Kosten](energie.md) ▶
