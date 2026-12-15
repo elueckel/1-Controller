@@ -2,6 +2,16 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
+## [0.2.70] - 2026-12-15
+
+### Neu
+- Anwesenheit, Stufe 2: Gruppen („Kinder zuhause“: zuhause, sobald ein Mitglied da ist, weg erst, wenn alle weg sind), eine eigene Wartezeit je Person (5 bis 240 Minuten) und eine Meldung, wenn die Fritzbox länger nicht antwortet (Standard 15 Minuten, 0 = aus; Eintrag unter Warnungen und ein Push je Ausfall für Abonnenten). Für Gruppen gelten dieselben Sperren wie für Personen: sie schließen nie auf, erscheinen nicht in der App und werden nicht aufgezeichnet. Noch nicht an einer echten Fritzbox ausprobiert.
+- Anwesenheit: Geräte lassen sich auch über ihren Namen in der Fritzbox zuordnen (bis zu 5 Namen je Person, Groß- und Kleinschreibung egal, nur genau der volle Name). Das hilft, wenn das Handy seine WLAN-Adresse wechselt. Ein Name gehört nur einer Person; tragen mehrere Geräte denselben Namen, zählt jedes davon.
+- Antwortet die Fritzbox nicht, steht jetzt auf der Übersicht unter „braucht Aufmerksamkeit“ eine Zeile (solange Anwesenheit eingeschaltet ist, unabhängig von der Meldezeit).
+
+### Behoben
+- Anwesenheit: Beim Speichern der Einstellungen werden Personen nicht mehr für die Wartezeit auf „unbekannt“ gesetzt, und eine laufende Ausfall-Meldung bleibt bestehen (Fehler seit 0.2.68).
+
 ## [0.2.69] - 2026-12-15
 
 ### Geändert

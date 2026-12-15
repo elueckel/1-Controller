@@ -391,8 +391,8 @@ Tests: `costs-import-test` (flow:car import-only, undo cleanup, cap rule, deny c
 
 ## 11v. Presence through the Fritzbox (admin `/presence` and `/people`, built, never run against a real Fritzbox, browser module not run)
 1. The admin enters address, user name and password on `/presence` and switches it on (`PUT /api/v1/presence/settings`). `POST /api/v1/presence/test` reads once with the saved settings. Authz: admin port only; session when the admin password is on.
-2. On `/people` the fold "Geraete fuer Anwesenheit" assigns up to 5 MAC addresses to a person, picked from the hosts of the last poll (`GET /api/v1/presence/status`) or typed (`GET`/`PUT /api/v1/users/:id/presence`).
-3. Every 30 s the connector publishes `<name> at home` per person with a device and `Someone at home` (guests count). Rules, Climate and Sunvent use them like any other value. Nothing is shown on the user port.
+2. On `/people` the fold "Geraete fuer Anwesenheit" assigns up to 5 MAC addresses (or up to 5 device names, matched exactly ignoring case) to a person, picked from the hosts of the last poll (`GET /api/v1/presence/status`) or typed (`GET`/`PUT /api/v1/users/:id/presence`).
+3. Every 30 s the connector publishes `<name> at home` per person with a device and `Someone at home` (guests count). Rules, Climate and Sunvent use them like any other value. Nothing is shown on the user port. Stage 2: `PUT /api/v1/presence/groups` (admin port) defines groups, published as `group:<id>` entities; a per-person `departMin` can be set (`PUT /api/v1/users/:id/presence {departMin}`). When the Fritzbox cannot be read for `presence.alertMin` minutes (default 15, 0 = off) one `presence.problem` push (admin, opt-in) and an alert `presence` (admin only, link `/presence`) follow, once per outage. No new outbound call.
 
 ## 12. Enable notifications (B2, built, unverified on devices)
 

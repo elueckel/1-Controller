@@ -62,7 +62,10 @@ async function seed(e) {
   setSetting(db, 'rooms.aliases', { Kompass: '0 Flur' });
   setSetting(db, 'notify', { smtp: { host: 'mail', pass: S.smtp }, push: { serverUrl: 'https://ntfy.sh' } });
   setSetting(db, 'ecowitt', { passkey: S.eco, room: 'Garden' });
-  setSetting(db, 'presence', { enabled: false, host: '192.168.178.1', port: 49000, username: 'presence-user', password: 'FAKE-FRITZ-PW-Mm31', departMin: 20 });
+  setSetting(db, 'presence', { enabled: false, host: '192.168.178.1', port: 49000, username: 'presence-user', password: 'FAKE-FRITZ-PW-Mm31', departMin: 20, alertMin: 15 });
+  setSetting(db, 'presence.groups', [{ id: 'g-1', name: 'Kinder', userIds: [u.id] }]);
+  presenceUid = u.id;
+  db.prepare('UPDATE users SET presence_depart_min = 30, presence_names = ? WHERE id = ?').run('["Anna-Phone"]', u.id);
   secrets.push('FAKE-FRITZ-PW-Mm31');
   setSetting(db, 'wunderground', { apiKey: S.wuKey, station: { enabled: false, stationId: 'ITEST1', pollIntervalSec: 300 }, upload: { enabled: false, stationId: 'ITEST1', stationPassword: S.wuPw, intervalSec: 300 } });
   setSetting(db, 'sigencloud', { enabled: false, username: 'fake-cloud-user-Qa51', password: 'fake-cloud-pw-Qb62', systemId: 'SYSFAKE1', intervalSec: 300 }); // user name does not match the key-name rule: explicit branch
@@ -98,6 +101,7 @@ async function seed(e) {
 
 const rows = (db, t) => db.prepare(`SELECT * FROM ${t} ORDER BY 1`).all().map((r) => ({ ...r }));
 const gz = (file) => zlib.gunzipSync(fs.readFileSync(file));
+let presenceUid;
 const stagedExists = (dir) => fs.existsSync(path.join(dir, 'restore-staged'));
 
 // A fresh "new install" next to an existing backups dir: wipe the db files, open an empty config db.
@@ -198,6 +202,11 @@ function forge(e, from, label, mutate) {
   for (const p of ['settings.sigencloud.password', 'settings.sigencloud.username']) assert.ok(paths.includes(p), p);
   assert.deepStrictEqual(getSetting(db3, 'sigencloud'), { enabled: false, username: '', password: '', systemId: 'SYSFAKE1', intervalSec: 300 }, 'cloud credentials blank, the rest kept');
   assert.strictEqual(getSetting(db3, 'hue').apiKey, '');
+  assert.strictEqual(getSetting(db3, 'presence').alertMin, 15);
+  assert.strictEqual(getSetting(db3, 'presence').password, '', 'the Fritzbox password stays blank');
+  assert.deepStrictEqual(getSetting(db3, 'presence.groups'), [{ id: 'g-1', name: 'Kinder', userIds: [presenceUid] }]);
+  assert.strictEqual(new Users({ db: db3, bus: new EventEmitter() }).presenceDepartMin(presenceUid), 30);
+  assert.deepStrictEqual(new Users({ db: db3, bus: new EventEmitter() }).presenceNames(presenceUid), ['Anna-Phone']);
   assert.ok(paths.includes('settings.shelly.hooks.s1.token'), 'the webhook token is redacted');
   assert.deepStrictEqual(getSetting(db3, 'shelly.hooks').s1, { token: '', hub: '192.168.0.5:8820', at: 1, error: '' });
   assert.deepStrictEqual(getSetting(db3, 'shelly.hooks').s2, { token: '', hub: '192.168.0.5:8820', at: 1, error: '', auth: true, inputs: [{ id: 0, type: 'button', mode: 'momentary' }], temps: [100] }, 'inputs and sensors survive, only the token is emptied');

@@ -6,9 +6,10 @@ const assert = require('node:assert');
 const http = require('node:http');
 const crypto = require('node:crypto');
 const { EventEmitter } = require('node:events');
-const { openDb, getSetting } = require('../lib/core/db');
+const { openDb, getSetting, setSetting } = require('../lib/core/db');
 const { Registry } = require('../lib/core/registry');
 const { Arbiter } = require('../lib/core/arbiter');
+const { Alerts } = require('../lib/core/alerts');
 const { Calendar } = require('../lib/core/calendar');
 const { Variables, Groups } = require('../lib/core/variables');
 const { Notify } = require('../lib/core/notify');
@@ -30,7 +31,8 @@ const md5 = (s) => crypto.createHash('md5').update(s).digest('hex');
 const tick = () => new Promise((r) => setImmediate(r));
 
 // --- fake Fritzbox -----------------------------------------------------------------------------
-const box = { active: new Set(), mode: 'ok', seen: [] };
+const PHONE3 = 'AA:BB:CC:00:00:03';
+const box = { active: new Set(), mode: 'ok', seen: [], extra: [] }; // extra: [mac, escaped name] pairs appended to the list
 const fake = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => { body += c; });
@@ -46,7 +48,7 @@ const fake = http.createServer((req, res) => {
       res.end(`<s:Envelope><s:Body><u:R><NewX_AVM-DE_HostListPath>${path}</NewX_AVM-DE_HostListPath></u:R></s:Body></s:Envelope>`);
     } else if (req.method === 'GET' && req.url.startsWith('/devicehostlist.lua?sid=')) {
       const item = (mac, name) => `<Item><MACAddress>${mac.toLowerCase()}</MACAddress><Active>${box.active.has(mac) ? 1 : 0}</Active><HostName>${name}</HostName><InterfaceType>802.11</InterfaceType></Item>`;
-      res.end(box.mode === 'huge' ? 'x'.repeat(2 * 1024 * 1024) : box.mode === 'empty' ? '<List></List>' : `<List>${item(PHONE, 'Anna&amp;Phone')}${item(PHONE2, 'Ben')}</List>`);
+      res.end(box.mode === 'huge' ? 'x'.repeat(2 * 1024 * 1024) : box.mode === 'empty' ? '<List></List>' : `<List>${item(PHONE, 'Anna&amp;Phone')}${item(PHONE2, 'Ben')}${box.extra.map(([m, n]) => item(m, n)).join('')}</List>`);
     } else { res.statusCode = 404; res.end(); }
   });
 });
@@ -62,13 +64,14 @@ function world(port) {
   users.setPresenceMacs(anna.id, [PHONE]);
   users.setPresenceMacs(ben.id, [PHONE2]);
   const logs = [];
-  const presence = new PresenceConnector({ db, log: (m) => logs.push(m), now: () => clock.t, publish: (i, o) => registry.sync('presence', i, o), people: () => users.presencePeople(), pollMs: 1e9 });
+  const problems = [];
+  const presence = new PresenceConnector({ db, log: (m) => logs.push(m), now: () => clock.t, publish: (i, o) => registry.sync('presence', i, o), people: () => users.presencePeople(), pollMs: 1e9, onProblem: (m) => problems.push(m) });
   const eid = (d) => registry.idFor('presence', d, 0, 'home');
   const st = (d) => { const s = registry.getState(eid(d)); return [s.value, s.available]; };
   // polls every 30 s, as in the plugin, for the given time
   const run = async (ms) => { for (let t = 0; t < ms; t += 30000) { clock.t += 30000; await presence.poll(); } };
   const save = (patch = {}) => presence.saveSettings({ enabled: true, host: '127.0.0.1', port, username: 'presence', password: PASSWORD, ...patch });
-  return { db, bus, registry, users, anna, ben, clock, presence, logs, eid, st, run, save };
+  return { db, bus, registry, users, anna, ben, clock, presence, logs, problems, eid, st, run, save };
 }
 
 (async () => {
@@ -81,6 +84,7 @@ function world(port) {
   await w.presence.start();
   assert.strictEqual(w.presence.settings().enabled, false);
   assert.strictEqual(box.seen.length, 0);
+  assert.strictEqual(w.presence.flags().down, false, 'off: never down');
 
   // first poll: arrival is immediate, the absent one is unknown for one departure delay after the start
   box.active = new Set([PHONE]);
@@ -179,7 +183,7 @@ function world(port) {
     return out;
   };
   const routes = createPresenceRoutes({ presence: w.presence });
-  for (const bad of [{ host: '8.8.8.8' }, { host: 'fritz.local' }, { departMin: 4 }, { departMin: 121 }, { port: 0 }, { enabled: 'yes' }]) assert.strictEqual((await call(routes, 'PUT', '/api/v1/presence/settings', bad)).status, 400, JSON.stringify(bad));
+  for (const bad of [{ host: '8.8.8.8' }, { host: 'fritz.local' }, { departMin: 4 }, { departMin: 121 }, { alertMin: -1 }, { alertMin: 1441 }, { port: 0 }, { enabled: 'yes' }]) assert.strictEqual((await call(routes, 'PUT', '/api/v1/presence/settings', bad)).status, 400, JSON.stringify(bad));
   const got = await call(routes, 'GET', '/api/v1/presence/settings');
   assert.ok(got.body.hasPassword && !JSON.stringify(got.body).includes(PASSWORD));
   assert.deepStrictEqual((await call(routes, 'POST', '/api/v1/presence/test', {})).body, { ok: true, hosts: 2 });
@@ -190,10 +194,190 @@ function world(port) {
   assert.deepStrictEqual((await call(people, 'GET', `/api/v1/users/${w.anna.id}/presence`)).body, { macs: [PHONE] });
   assert.strictEqual((await call(people, 'PUT', `/api/v1/users/${w.anna.id}/presence`, { macs: [PHONE2] })).status, 400);
   assert.strictEqual((await call(people, 'GET', '/api/v1/users/nobody/presence')).status, 404);
+  // per-person departure delay over the route
+  const pr = `/api/v1/users/${w.anna.id}/presence`;
+  assert.deepStrictEqual((await call(people, 'PUT', pr, { departMin: 30 })).body, { macs: [PHONE], departMin: 30 });
+  assert.deepStrictEqual((await call(people, 'GET', pr)).body, { macs: [PHONE], departMin: 30 });
+  for (const bad of [300, 4, 'x', 2.5]) assert.strictEqual((await call(people, 'PUT', pr, { departMin: bad })).status, 400, String(bad));
+  assert.strictEqual((await call(people, 'PUT', pr, { macs: [], departMin: 30 })).status, 400, 'macs and departMin together');
+  assert.deepStrictEqual((await call(people, 'GET', pr)).body, { macs: [PHONE], departMin: 30 }, 'a refused request changes nothing');
+  assert.deepStrictEqual((await call(people, 'PUT', pr, { departMin: null })).body, { macs: [PHONE] });
+  // device names over the route
+  assert.deepStrictEqual((await call(people, 'PUT', pr, { names: ['Anna-Handy'] })).body, { macs: [PHONE], names: ['Anna-Handy'] });
+  assert.deepStrictEqual((await call(people, 'GET', pr)).body, { macs: [PHONE], names: ['Anna-Handy'] });
+  for (const bad of [{ names: [], macs: [] }, { names: [], departMin: 30 }]) assert.strictEqual((await call(people, 'PUT', pr, bad)).status, 400, JSON.stringify(bad));
+  assert.strictEqual((await call(people, 'PUT', `/api/v1/users/${w.ben.id}/presence`, { names: ['anna-handy'] })).status, 400, 'a name Anna holds');
+  assert.deepStrictEqual((await call(people, 'GET', pr)).body, { macs: [PHONE], names: ['Anna-Handy'] }, 'refused requests change nothing');
+  assert.deepStrictEqual((await call(people, 'GET', `/api/v1/users/${w.ben.id}/presence`)).body, { macs: [PHONE2] });
+  assert.deepStrictEqual((await call(people, 'PUT', pr, { names: [] })).body, { macs: [PHONE] }, 'empty names are omitted');
   // switching it off leaves the values unknown, never the last answer
   await w.save({ enabled: false });
   assert.strictEqual(w.st('any')[1], false);
   w.presence.stop();
+
+  // --- groups, per-person delay, alert ----------------------------------------------------------------
+  {
+    box.mode = 'ok';
+    box.active = new Set([PHONE]);
+    const g = world(port);
+    const gr = createPresenceRoutes({ presence: g.presence });
+    await g.save();
+    const kid = (n) => [{ id: n, name: 'Kinder', userIds: [g.anna.id, g.ben.id] }];
+    const saved = (await call(gr, 'PUT', '/api/v1/presence/groups', { groups: kid('evil') })).body.groups;
+    assert.strictEqual(saved.length, 1);
+    const gid = saved[0].id;
+    assert.notStrictEqual(gid, 'evil', 'a client id is never stored');
+    const ge = g.registry.get(g.eid(`group:${gid}`));
+    assert.strictEqual(ge.connector, 'presence');
+    assert.strictEqual(ge.capability, 'presence');
+    assert.strictEqual(ge.name, 'Kinder zuhause');
+    assert.deepStrictEqual(g.st(`group:${gid}`), [true, true], 'Anna home, Ben unknown');
+    await g.run(25 * MIN);
+    assert.deepStrictEqual(g.st(`group:${gid}`), [true, true], 'Ben away, Anna home');
+    box.active = new Set();
+    await g.run(25 * MIN);
+    assert.deepStrictEqual(g.st(`group:${gid}`), [false, true], 'false only when all are away');
+    box.active = new Set([PHONE]);
+    await g.run(MIN);
+    box.mode = 'down';
+    await g.run(10 * MIN);
+    assert.deepStrictEqual(g.st(`group:${gid}`), [true, false], 'unreachable: last value, unavailable');
+    box.mode = 'ok';
+    await g.run(MIN);
+    // rename keeps the id; deleting a person drops them from the group
+    const again = g.presence.saveGroups({ groups: [{ id: gid, name: 'Kids', userIds: [g.anna.id, g.ben.id] }] }).groups;
+    assert.strictEqual(again[0].id, gid);
+    g.users.delete(g.ben.id);
+    assert.deepStrictEqual(g.presence.status().groups[0].userIds, [g.anna.id]);
+    // deny: invalid bodies change nothing
+    const U = [g.anna.id];
+    const bads = [{ groups: 'x' }, { groups: Array.from({ length: 11 }, (_, i) => ({ name: `g${i}`, userIds: [] })) },
+      { groups: [{ name: '', userIds: [] }] }, { groups: [{ name: 'x'.repeat(41), userIds: [] }] }, { groups: [{ name: 'a\u202eb', userIds: [] }] },
+      { groups: [{ name: 'Kids', userIds: [] }, { name: 'kIDS', userIds: [] }] }, { groups: [{ name: 'K', userIds: ['nobody'] }] }, { groups: [{ name: 'K', userIds: 'x' }] }];
+    for (const bad of bads) assert.strictEqual((await call(gr, 'PUT', '/api/v1/presence/groups', bad)).status, 400, JSON.stringify(bad).slice(0, 60));
+    assert.strictEqual((await call(gr, 'PUT', '/api/v1/presence/groups', { groups: [{ name: 'K', userIds: U }] })).status, 200);
+    assert.ok((await call(gr, 'GET', '/presence')).body.includes('id="pr-groups"'));
+    // deleting the group: the entity goes not-present (rules on it never fire)
+    g.presence.saveGroups({ groups: [] });
+    assert.strictEqual(g.registry.get(g.eid(`group:${gid}`)).present, false);
+    g.presence.stop();
+
+    // per-person delay: Ben 5 minutes, Anna the global 20
+    box.active = new Set([PHONE, PHONE2]);
+    const d = world(port);
+    d.users.setPresenceDepartMin(d.ben.id, 5);
+    await d.save();
+    box.active = new Set();
+    await d.run(6 * MIN);
+    assert.deepStrictEqual(d.st(`user:${d.ben.id}`), [false, true]);
+    assert.deepStrictEqual(d.st(`user:${d.anna.id}`), [true, true]);
+    await d.run(15 * MIN);
+    assert.deepStrictEqual(d.st(`user:${d.anna.id}`), [false, true]);
+    d.presence.stop();
+
+    // device names: matched exactly (ignoring case and outer spaces) against the Fritzbox host name
+    {
+      box.mode = 'ok';
+      box.extra = [[PHONE3, 'Anna&amp;Phone']];
+      box.active = new Set([PHONE3]);
+      const n = world(port);
+      n.users.setPresenceMacs(n.anna.id, []);
+      n.users.setPresenceNames(n.anna.id, ['anna&phone ']); // matches the XML-escaped Anna&amp;Phone
+      await n.save();
+      assert.deepStrictEqual(anyUser(n, n.anna), [true, true], 'home at once by name');
+      box.active = new Set();
+      await n.run(19 * MIN);
+      assert.deepStrictEqual(anyUser(n, n.anna), [true, true], 'still inside the delay');
+      await n.run(2 * MIN);
+      assert.deepStrictEqual(anyUser(n, n.anna), [false, true]);
+      box.active = new Set([PHONE3]);
+      await n.run(MIN);
+      assert.deepStrictEqual(anyUser(n, n.anna), [true, true]);
+      box.mode = 'down';
+      box.active = new Set();
+      await n.run(60 * MIN);
+      assert.deepStrictEqual(anyUser(n, n.anna), [true, false], 'unknown while the Fritzbox is down, never away');
+      assert.strictEqual(n.presence.status().people.find((p) => p.id === n.anna.id).devices, 1);
+      assert.ok(!n.logs.join(' ').includes('Phone') && !n.logs.join(' ').includes('phone'), 'no host name in the log');
+      n.presence.stop();
+      // the shorter name does not match
+      box.mode = 'ok';
+      box.active = new Set([PHONE3]);
+      const s = world(port);
+      s.users.setPresenceMacs(s.anna.id, []);
+      s.users.setPresenceNames(s.anna.id, ['Anna']);
+      await s.save();
+      await s.run(21 * MIN);
+      assert.deepStrictEqual(anyUser(s, s.anna), [false, true], 'no partial match');
+      s.presence.stop();
+      // MAC and name together: either one active is home
+      const m = world(port);
+      m.users.setPresenceNames(m.anna.id, ['Anna&Phone']);
+      box.active = new Set([PHONE3]);
+      await m.save();
+      assert.deepStrictEqual(anyUser(m, m.anna), [true, true], 'name active, MAC not');
+      box.active = new Set([PHONE]);
+      await m.run(MIN);
+      assert.deepStrictEqual(anyUser(m, m.anna), [true, true], 'MAC active');
+      m.presence.stop();
+      // two hosts with the same name: either one active is home
+      const t2 = world(port);
+      t2.users.setPresenceMacs(t2.anna.id, []);
+      t2.users.setPresenceNames(t2.anna.id, ['Anna&Phone']);
+      box.active = new Set([PHONE]);
+      await t2.save();
+      assert.deepStrictEqual(anyUser(t2, t2.anna), [true, true]);
+      t2.presence.stop();
+      box.extra = [];
+      box.active = new Set();
+    }
+
+    // alert: one per outage, after alertMin
+    box.mode = 'ok';
+    box.active = new Set([PHONE]);
+    const a = world(port);
+    await a.save();
+    const A = new Alerts({ db: a.db, registry: a.registry, arbiter: { leases: () => [] }, bus: a.bus, getStatus: () => ({ presence: a.presence.flags() }), climate: { signals: () => [], zonesView: () => [] }, panels: { tilesFor: () => [] }, now: () => a.clock.t, setting: () => ({}) });
+    box.mode = 'down';
+    await a.run(14 * MIN);
+    assert.strictEqual(a.presence.flags().failing, false);
+    assert.deepStrictEqual(a.presence.flags(), { failing: false, down: true }, 'down shows at once, before the alert');
+    assert.deepStrictEqual(a.problems, []);
+    A.tick();
+    assert.ok(!A.list().some((x) => x.kind === 'presence'));
+    await a.run(2 * MIN);
+    assert.strictEqual(a.presence.flags().failing, true);
+    assert.deepStrictEqual(a.problems, [15]);
+    A.tick();
+    const row = A.list().find((x) => x.kind === 'presence');
+    assert.ok(row && row.fix.href === '/presence');
+    assert.deepStrictEqual(A.forRole('user'), [], 'users never see it');
+    await a.run(30 * MIN);
+    assert.deepStrictEqual(a.problems, [15], 'exactly one per outage');
+    box.mode = 'ok';
+    await a.run(MIN);
+    assert.strictEqual(a.presence.flags().failing, false);
+    A.tick();
+    assert.ok(!A.list().some((x) => x.kind === 'presence'), 'row gone after recovery');
+    assert.strictEqual(a.presence.flags().down, false, 'answering again');
+    box.mode = 'down';
+    await a.run(16 * MIN);
+    assert.deepStrictEqual(a.problems, [15, 15], 'a second outage fires again');
+    // deny: off means off
+    for (const patch of [{ alertMin: 0 }, { enabled: false }]) {
+      box.mode = 'ok';
+      const o = world(port);
+      await o.save(patch);
+      box.mode = 'down';
+      await o.run(60 * MIN);
+      assert.strictEqual(o.presence.flags().failing, false, JSON.stringify(patch));
+      assert.strictEqual(o.presence.flags().down, patch.enabled === false ? false : true, JSON.stringify(patch));
+      assert.deepStrictEqual(o.problems, []);
+      o.presence.stop();
+    }
+    a.presence.stop();
+    box.mode = 'ok';
+  }
 
   // --- presence never unlocks ----------------------------------------------------------------------
   {
@@ -208,7 +392,12 @@ function world(port) {
     ]);
     const home = (value, available = true) => registry.sync('presence', [{ deviceId: 'any', channelIndex: 0, field: 'home', capability: 'presence', name: 'Jemand zuhause', value, available }], { full: true });
     home(true);
+    registry.sync('presence', [
+      { deviceId: 'any', channelIndex: 0, field: 'home', capability: 'presence', name: 'Jemand zuhause', value: true, available: true },
+      { deviceId: 'group:kids', channelIndex: 0, field: 'home', capability: 'presence', name: 'Kinder zuhause', value: true, available: true },
+    ], { full: true });
     const who = registry.idFor('presence', 'any', 0, 'home');
+    const kids = registry.idFor('presence', 'group:kids', 0, 'home');
     const lock = registry.idFor('hm', 'LOCK', 1, 'lockState');
     const lamp = registry.idFor('hm', 'LAMP', 1, 'on');
     const watt = registry.idFor('hm', 'LAMP', 1, 'power');
@@ -237,6 +426,10 @@ function world(port) {
     const v = variables.save({ id: 'v', name: 'v', type: 'string', value: '' });
     assert.ok(refused(draft('e', manual, [{ type: 'variable', varId: v.id, value: `{{${who}}}` }, unlock])));
     assert.ok(!refused(draft('f', cameHome, [lockIt])));
+    // a group entity is presence too
+    const kidsHome = [{ type: 'event', entityId: kids, op: '=', to: 'true' }];
+    assert.ok(refused(draft('g', kidsHome, [unlock])));
+    assert.ok(!refused(draft('h', kidsHome, [lockIt])));
 
     // running: a rule that got past the save check (stored directly, as an old row or an import would be)
     const save = (r) => store.save(validateRule({ ...r }, { ...deps, registry: { get: (i) => { const e = registry.get(i); return e && { ...e, connector: 'hm' }; } } }).rule);
@@ -251,6 +444,10 @@ function world(port) {
     await tick();
     assert.deepStrictEqual(sent, []);
     store.delete(direct.id);
+    const viaGroup = save(draft('viaGroup', kidsHome, [unlock]));
+    assert.strictEqual(rt.presenceBlocked(viaGroup), true, 'stored copy on a group entity');
+    assert.strictEqual(rt.runNow(viaGroup.id).ok, false);
+    store.delete(viaGroup.id);
 
     // through a variable, and on through a second variable copied from the first
     const a = variables.save({ id: 'va', name: 'a', type: 'string', value: '' });
@@ -296,6 +493,74 @@ function world(port) {
     sent.length = 0;
     t.now += MIN; await rt.evaluateAll(); await tick();
     assert.deepStrictEqual(sent, [], 'unreachable fires nothing');
+  }
+
+  // saving settings that do not touch the connection keeps the waiting time and the outage count
+  {
+    const k = world(port);
+    box.mode = 'ok';
+    box.active = new Set([PHONE]);
+    await k.save();
+    await k.run(MIN);
+    box.active = new Set();
+    await k.run(25 * MIN);
+    assert.deepStrictEqual(anyUser(k, k.anna), [false, true]);
+    await k.save({ alertMin: 10 });
+    assert.deepStrictEqual(anyUser(k, k.anna), [false, true], 'away person stays away after an unrelated save');
+    assert.ok(k.presence.timer, 'polling keeps running');
+    box.mode = 'down';
+    await k.run(11 * MIN);
+    assert.strictEqual(k.presence.failing(), true);
+    assert.strictEqual(k.problems.length, 1);
+    await k.save({ alertMin: 5 });
+    assert.strictEqual(k.presence.failing(), true, 'outage count survives an unrelated save');
+    await k.run(5 * MIN);
+    assert.strictEqual(k.problems.length, 1, 'no second push');
+    // a changed connection starts over
+    await k.save({ password: 'FAKE-other-pw-1' });
+    assert.strictEqual(k.presence.downSince, k.clock.t, 'outage count restarted');
+    assert.strictEqual(k.presence.failing(), false);
+    assert.strictEqual(anyUser(k, k.anna)[1], false);
+    // switching off resets too
+    await k.save({ enabled: false });
+    assert.strictEqual(k.presence.downSince, null);
+    assert.strictEqual(k.presence.timer, null);
+    assert.strictEqual(anyUser(k, k.anna)[1], false);
+    k.presence.stop();
+    box.mode = 'ok';
+  }
+
+  // corrupt stored data never breaks publishing
+  {
+    const k = world(port);
+    box.active = new Set([PHONE]);
+    await k.save();
+    for (const bad of ['"x"', '{"a":1}', '[{"id":"g1","name":"G"},null,7]']) {
+      setSetting(k.db, 'presence.groups', JSON.parse(bad));
+      await k.run(30000);
+      assert.deepStrictEqual(k.presence.status().groups, [], bad);
+    }
+    k.db.prepare('UPDATE users SET presence_macs=?, presence_names=? WHERE id=?').run('{oops', '5', k.anna.id);
+    const ppl = k.users.presencePeople().find((p) => p.id === k.anna.id);
+    assert.deepStrictEqual([ppl.macs, ppl.names], [[], []]);
+    await k.run(30000);
+    k.presence.stop();
+  }
+
+  // people edits on the admin port republish at once
+  {
+    const k = world(port);
+    box.active = new Set([PHONE]);
+    await k.save();
+    const calls = [];
+    const route = createPanelsRoutes({ users: k.users, panels: new Panels({ db: k.db, registry: k.registry }), registry: k.registry, onPresenceChange: () => calls.push(1) });
+    let out;
+    const ctx = (body) => ({ url: `/api/v1/users/${k.anna.id}/presence`, rawBody: JSON.stringify(body), json: (o, c) => { out = [o, c]; } });
+    assert.strictEqual(await route({ method: 'PUT' }, {}, ctx({ names: ['Annas Handy'] })), true);
+    assert.strictEqual(calls.length, 1);
+    await route({ method: 'PUT' }, {}, ctx({ names: 'bad' }));
+    assert.strictEqual(calls.length, 1, 'a refused edit republishes nothing');
+    k.presence.stop();
   }
 
   fake.closeAllConnections();

@@ -31,8 +31,9 @@ Die **Abwesenheitsverzögerung** (Standard 20 Minuten) bestimmt, wie lange ein H
 1. Öffne **Personen und App → Personen**.
 2. Klappe bei der Person **Geräte für Anwesenheit** auf.
 3. Wähle unter **Von der Fritzbox gesehen** das Handy aus der Liste, oder tippe die **MAC-Adresse** ein, und drücke **Hinzufügen**. Bis zu 5 Geräte je Person sind möglich.
+4. Alternativ ordnest du ein Gerät über seinen **Gerätenamen** zu: wähle das Handy in der Liste und drücke **Per Name hinzufügen**, oder tippe den Namen unter **Oder Gerätenamen eingeben** ein (bis zu 5 Namen). Der Name muss genau dem Namen in der Fritzbox entsprechen (Groß- und Kleinschreibung egal). Er gehört nur einer Person. Tragen mehrere Geräte denselben Namen, zählt jedes davon.
 
-**Tipp:** Stelle am Handy für das Heim-WLAN die **private WLAN-Adresse auf „fest“** (iPhone: WLAN → Netzwerk → Private WLAN-Adresse → Fest). Sonst wechselt die Adresse und die Person gilt plötzlich als weg.
+**Tipp:** Stelle am Handy für das Heim-WLAN die **private WLAN-Adresse auf „fest“** (iPhone: WLAN → Netzwerk → Private WLAN-Adresse → Fest). Sonst wechselt die Adresse und die Person gilt plötzlich als weg. Wechselt sie trotzdem, ordne das Handy per Gerätename zu und gib ihm in der Fritzbox einen eindeutigen Namen (nicht nur „iPhone“). Benennst du das Gerät später um, musst du den Namen hier anpassen. Beachte: Ein Name lässt sich von jedem Gerät im Netz nachahmen. Verlass dich für „alle weg → abschließen“ lieber auf die MAC-Adresse.
 
 ## 4. Wo die Anwesenheit verwendet wird
 
@@ -48,6 +49,13 @@ Sie erscheinen wie jedes andere Gerät in der Geräteliste (Verwaltung → Gerä
 - **Regeln:** Wähle den Wert als Gerät beim Auslöser (WENN) oder bei der Bedingung (NUR WENN), zum Beispiel „WENN *Jemand zuhause* wird *Nein*, dann Rollläden schließen und Licht ausschalten“ oder „NUR WENN *Anna zuhause* ist *Ja*“. Mit einer Wartezeit am Auslöser vermeidest du, dass ein kurzes Wegbleiben sofort etwas auslöst. Siehe [Regeln](regeln.md).
 - **Heizung:** In einer Heizzone wählst du den Wert als **Anwesenheit**. Ist niemand da, wird auf Sparbetrieb gestellt. Siehe [Heizung](heizung.md).
 - **Lüften:** In einem Lüftungsbereich wählst du ihn als Anwesenheit. Ist niemand da oder unbekannt, werden Fenster geschlossen. Siehe [Beschattung](beschattung.md).
+
+## 4a. Gruppen, Wartezeit je Person und Meldung
+
+- **Gruppen:** Auf der Seite **Anwesenheit** legst du unter **Gruppen** zum Beispiel „Kinder“ an und hakst die Mitglieder an (bis zu 10 Gruppen, bis zu 20 Mitglieder, auch Gäste). Daraus entsteht ein Wert **Kinder zuhause**: Ja, sobald ein Mitglied da ist, Nein erst, wenn **alle** sicher weg sind, sonst unbekannt. Löschst du eine Gruppe, die eine Regel benutzt, wird nichts blockiert: die Regel feuert dann einfach nie mehr.
+- **Wartezeit je Person:** Bei der Person (Geräte für Anwesenheit) kannst du eine eigene **Abwesend nach**-Zeit von 5 bis 240 Minuten eintragen. Leer gilt die Zeit der Seite Anwesenheit.
+- **Meldung:** Antwortet die Fritzbox länger als **Melden, wenn die Fritzbox nicht antwortet** (Standard 15 Minuten, 0 = aus), erscheint unter Warnungen ein Eintrag (nur für Admins) und Abonnenten bekommen einmal je Ausfall eine Mitteilung. Unabhängig davon steht auf der Übersicht unter „braucht Aufmerksamkeit“ eine Zeile, solange die Fritzbox nicht gelesen werden kann, auch bei 0 Minuten.
+- **Speichern:** Speicherst du Einstellungen, die die Verbindung nicht ändern (zum Beispiel nur die Meldezeit), beginnt die Wartezeit nicht von vorn und die Ausfall-Zählung läuft weiter. Ein Neustart oder eine geänderte Verbindung (Adresse, Port, Benutzer, Passwort, ein- oder ausschalten) startet beides neu.
 
 ## 5. Wenn die Fritzbox nicht antwortet
 

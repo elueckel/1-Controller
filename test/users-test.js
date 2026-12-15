@@ -156,7 +156,29 @@ assert.throws(() => users.setPresenceMacs(pia.id, [1, 2, 3, 4, 5, 6].map((i) => 
 assert.throws(() => users.setPresenceMacs('nobody', []), /unknown user/);
 assert.ok(users.presencePeople().some((p) => p.id === pia.id && p.macs.length === 2));
 assert.ok(!JSON.stringify(users.list()).includes('AA:BB'), 'MACs never travel with the public user');
+assert.strictEqual(users.setPresenceDepartMin(pia.id, 30), 30);
+assert.strictEqual(users.presencePeople().find((p) => p.id === pia.id).departMin, 30);
+assert.strictEqual(users.setPresenceDepartMin(pia.id, '45'), 45);
+assert.strictEqual(users.setPresenceDepartMin(pia.id, null), null);
+users.setPresenceDepartMin(pia.id, 30);
+assert.strictEqual(users.setPresenceDepartMin(pia.id, ''), null);
+assert.strictEqual(users.presenceDepartMin(pia.id), null);
+for (const bad of [4, 241, 2.5, 'x', {}]) assert.throws(() => users.setPresenceDepartMin(pia.id, bad), /departMin must be/, String(bad));
+assert.throws(() => users.setPresenceDepartMin('nobody', 30), /unknown user/);
+// presence device names: trimmed, deduplicated ignoring case (first spelling kept), at most 5, one owner
+assert.deepStrictEqual(users.setPresenceNames(pia.id, ['  Pia-iPhone ', 'pia-iphone', 'Pia Watch']), ['Pia-iPhone', 'Pia Watch']);
+assert.deepStrictEqual(users.presenceNames(pia.id), ['Pia-iPhone', 'Pia Watch']);
+assert.throws(() => users.setPresenceNames(pia.id, [1, 2, 3, 4, 5, 6].map((i) => `n${i}`)), /at most 5/);
+for (const bad of ['', '   ', 'x'.repeat(61), 'a\u0007b', 'a\u202eb', 5, null]) assert.throws(() => users.setPresenceNames(pia.id, [bad]), /1 to 60 characters/, String(bad));
+assert.throws(() => users.setPresenceNames(pia.id, 'Pia'), /must be a list/);
+assert.throws(() => users.setPresenceNames('nobody', []), /unknown user/);
+assert.throws(() => users.setPresenceNames(guest.id, ['PIA-IPHONE']), /already belongs to another person/, 'deny: same name, other case');
+assert.deepStrictEqual(users.presenceNames(guest.id), []);
+assert.deepStrictEqual(users.presenceNames(pia.id), ['Pia-iPhone', 'Pia Watch'], 'a refused save changes nothing');
+assert.deepStrictEqual(users.presencePeople().find((p) => p.id === pia.id).names, ['Pia-iPhone', 'Pia Watch']);
+assert.ok(!JSON.stringify(users.list()).includes('Pia-iPhone'), 'names never travel with the public user');
 users.delete(pia.id);
+assert.deepStrictEqual(users.setPresenceNames(guest.id, ['pia-iphone']), ['pia-iphone'], 'deleting the person frees the names');
 assert.ok(!users.presencePeople().some((p) => p.id === pia.id), 'deleting the person deletes the addresses');
 
 console.log('users-test: ok');
