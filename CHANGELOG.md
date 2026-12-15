@@ -2,6 +2,11 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
+## [0.2.69] - 2026-12-15
+
+### Geändert
+- Seite „Personen“: Jede Person ist jetzt eine Karte mit Name, Rolle und Status (PIN, Anmeldungen, Kacheln, Zugang von außen). Die PIN-Änderung steht in der Kopfzeile, „Zugang von außen“ und „Geräte für Anwesenheit“ darunter. Abmelden, Face ID entfernen und Löschen sind unter „Weitere Aktionen“ eingeklappt. Funktionen unverändert.
+
 ## [0.2.68] - 2026-12-14
 
 ### Neu

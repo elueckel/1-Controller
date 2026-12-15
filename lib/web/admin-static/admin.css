@@ -194,9 +194,6 @@ body.ac { font-family:Onest, system-ui, sans-serif; font-size:15px; line-height:
 .ac-status.ok svg { color:var(--ok); } .ac-status.warn svg { color:var(--warn); } .ac-status.err svg { color:var(--err); }
 .ac-main details.ac-adv { border-top:1px solid var(--line); padding-top:8px; }
 /* people table: a person's row and its Access-from-outside fold read as one block (one divider, not three) */
-.ac-main tr.u-main > td { border-bottom:0; }
-.ac-main tr.u-ext > td { padding-top:0; }
-.ac-main tr.u-ext details.ac-adv { border-top:0; padding-top:0; }
 .ac-main .card > details.ac-adv:not(:first-child) { margin-top:16px; padding-top:12px; }
 .ac-main .actions + details.ac-adv { margin-top:16px; padding-top:12px; }
 .ac-needs { display:flex; align-items:center; gap:8px; background:var(--warn-tint); border:1px solid var(--warn); border-radius:10px; padding:10px 14px; margin:0 0 12px; }
@@ -913,3 +910,12 @@ body:not(.js) .ac-search { display:none; }
 .ac .ac-search .sr-none { margin:8px 12px; font-size:13px; color:var(--rail-mute); }
 .ac .ac-search .sr-none a { color:var(--rail-text); }
 @media (pointer: coarse) { .ac .ac-search [role=option] { min-height:44px; box-sizing:border-box; } }
+.ac-main .people { display:flex; flex-direction:column; gap:12px; margin:0 0 16px; }
+.ac-main .person { border:1px solid var(--line); border-radius:12px; padding:12px 16px; background:var(--surf); }
+.ac-main .person-head { display:flex; flex-wrap:wrap; align-items:center; gap:6px 8px; }
+.ac-main .person-name { font-size:16px; font-weight:700; margin-right:4px; }
+.ac-main .person-role { background:var(--surf2); font-weight:600; }
+.ac-main .person-pin { margin-left:auto; }
+.ac-main .person-pin input { max-width:9ch; }
+.ac-main .person-body { margin:10px 0 0 4px; padding-left:12px; border-left:2px solid var(--line); }
+.ac-main .person-body details.ac-adv { border-top:0; padding-top:0; margin:0 0 4px; }

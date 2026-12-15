@@ -1,6 +1,6 @@
 {
   "name": "advanced-controller",
-  "version": "0.2.68",
+  "version": "0.2.69",
   "description": "Unified Homematic IP HCU controller: entity registry, state store and web UI",
   "main": "index.js",
   "scripts": {
