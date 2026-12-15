@@ -18,7 +18,7 @@ Lege in der Fritzbox einen eigenen Benutzer für den Controller an (System → F
 
 ## 2. Verbindung im Controller einrichten
 
-1. Öffne in der Verwaltung **Personen und App → Anwesenheit**.
+1. Öffne in der Verwaltung **Geräte → Fritzbox (Anwesenheit)**.
 2. Trage die **Adresse** der Fritzbox ein (meist `192.168.178.1` oder `fritz.box`), den **Port** lässt du auf 49000.
 3. Trage **Benutzer** und **Passwort** ein und speichere.
 4. Drücke **Verbindung testen**. Du siehst, ob die Fritzbox antwortet und wie viele Geräte sie kennt.
