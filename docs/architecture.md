@@ -29,7 +29,7 @@ Key assumptions: single household, LAN only, one admin, one HCU. No multi-tenanc
 
 1. Staged restore (if any) is applied, DBs open (fallback: in-memory DB that carries the stored `auth` row over, or `auth.mode='locked'` if the file cannot be read).
 2. Both web servers listen on `0.0.0.0` **before** the token is read.
-3. `readToken()` waits forever for `/TOKEN` (never exits). Then the HCU connector connects, answers READY/DISCOVER (empty device list: the plugin owns no virtual devices), and only after the first DISCOVER_RESPONSE (1 s fallback) starts services one per timer turn: recorder, appliances, aggregates, shelly, sigenergy, ecowitt, forecast, climate, rules, backups. Climate and rules `ready()` run after the first full system state.
+3. `readToken()` waits forever for `/TOKEN` (never exits). Then the HCU connector connects, answers READY/DISCOVER (empty device list by default; only devices the owner released with `hcu.publish` are listed, see `docs/flows.md` 11w), and only after the first DISCOVER_RESPONSE (1 s fallback) starts services one per timer turn: recorder, appliances, aggregates, shelly, sigenergy, ecowitt, forecast, climate, rules, backups. Climate and rules `ready()` run after the first full system state.
 4. `unhandledRejection` / `uncaughtException` are logged, never fatal.
 
 Shutdown: Node is PID 1 (`ENTRYPOINT` starts it directly) and handles SIGTERM only: stop the services (tunnel, recorder, connectors incl. Shelly, modules), then exit at once, or, with `backup.smb.onShutdown`, first copy the configuration to the share (at most 7 s, exit forced after 8 s; a second SIGTERM exits immediately). Never run against a real HCU: whether and how long it waits after SIGTERM is unknown.
@@ -181,7 +181,8 @@ A state change reaches the rules pass, the recorder, the arbiter, the panels hub
 | `Calendar` app flags and overrides (`appFlags()`, `overrides()`) and the per-date view `profilesOn(date)` (cache `_on`, checked by key and identity of base and overrides) | `setAppFlag`, `setOverride`, `deleteTimeProfile`, any time profile save | `context()` puts `profilesOn` into `timeProfiles` and the plain map into `baseTimeProfiles`; policy in `lib/core/scheduleApp.js` (user route `GET/PUT/DELETE /api/v1/app/schedules*`, admin `/api/v1/schedule-app*`) |
 | `Intl.DateTimeFormat` per (kind, zone) | never (a bad zone throws and is not cached) | `astro.dtf`, also used by `downsample.tzOffsetMinutes` |
 | `rules.lastEval` | written when the local minute changes (not every pass) and flushed on SIGTERM | catch-up after a crash derives the same `prevMinute`; see `docs/cron.md` |
-| `hm.ignorePluginDevices` (in `index.js`) | the HM settings route | |
+| `hm.ignorePluginDevices` (in `index.js`) | the HM settings route; `resyncHm()` also runs when the first publish main switch turns on or the last one off | while a publish main switch is on, `ignorePluginDevices() || hcuPublisher.active()` forces the filter (own virtual devices cannot be told from foreign ones) |
+| `hcu.publish` (`HcuPublisher.config()`) | `HcuPublisher.save` | normalised on read, a broken row means everything off |
 | Per-delta extraction | `HcuConnector` passes the touched device ids as a 3rd `stateChanged` argument; group/home deltas and full refreshes extract everything | a delta never removes entities; only a full sync marks absent ones |
 | `Arbiter.settings()`, `Climate._inputIds()`, `energy.settings()/ids()` | their `setSettings`/`saveSettings`/`save` | copies returned |
 | Energy payload | `save`, `history.maintenance`, a new 10 s bucket | the history-derived part only; the `now` values are always read live |

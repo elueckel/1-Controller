@@ -2,6 +2,19 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
+## [0.2.72] - 2026-12-16
+
+### Neu
+- Geräte lassen sich der HCU als virtuelle Geräte melden (sie erscheinen in der Homematic IP App): je Anschluss (Shelly, Hue, Sigenergy, Fritzbox-Anwesenheit) ein Hauptschalter und je Gerät eine Auswahl, beides standardmäßig aus. Shelly-Schalter und Hue-Lampen (nur an/aus) lassen sich aus der App schalten, immer über den Arbiter; alles andere zeigt nur an. Sigenergy meldet nur Messwerte (kein Schalten, keine Wallbox). Beim 3EM wählen Sie je Gerät Summe oder Phasen. Solange ein Hauptschalter an ist, übernimmt 1 Controller keine Plugin-Geräte aus der HCU. Eine Wiederherstellung schaltet alle Hauptschalter aus. Ein angelegtes Gerät löschen Sie selbst in der App. Nicht an einer echten HCU geprüft.
+
+### Geändert
+- Außenbeleuchtung: Ist eine Lampe, die an sein soll, seit mindestens 20 Sekunden von außen ausgeschaltet, wird sie wieder auf das Grundlicht gesetzt, höchstens alle 10 Minuten (die 20 Sekunden zählen ab dem Ausschalten, nicht ab dem letzten eigenen Befehl). Dauerhaft aus: den Bereich im Probelauf lassen. Status in der Lampenliste: „von außen ausgeschaltet, wird um … wieder angeschaltet“. Helligkeits- oder Farbabweichungen und Szenen-Lampen bleiben unberührt.
+
+## [0.2.71] - 2026-12-15
+
+### Neu
+- Shelly 3EM (Gen1, Gen2 und Gen3) zeigt zusätzlich die drei Phasen L1 bis L3 (Leistung, Bezug, Einspeisung), nur lesend. Die Summen bleiben unverändert. Eine nicht gemeldete oder ungültige Phase ist „nicht verfügbar“. Nicht an einem echten Gerät geprüft.
+
 ## [0.2.70] - 2026-12-15
 
 ### Neu

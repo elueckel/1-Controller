@@ -120,6 +120,12 @@ Er erscheint erst, wenn er aufgezeichnet wird: **Zähler und Aufzeichnung**.
 Steht er auf **Probelauf**? Steht der Verbraucher auf **Automatisch** und hat er einen zugehörigen Schalter? Regeln und Handschaltungen haben Vorrang.
 </details>
 
+## Sigenergy in der HCU anlegen
+
+Auf der Sigenergy-Seite können Sie die Anlage der HCU als Plugin-Geräte melden (ausgeschaltet, bis Sie es einschalten). Gemeldet werden nur Messwerte: PV, Batterie, Netz und Haus. Wallbox, Ladestrom und Betriebsmodus lassen sich aus der HCU nicht steuern.
+
+Die Geräte erscheinen in der Homematic IP App und werden erst nach Ihrer Bestätigung übernommen. Abschalten beendet nur die Meldungen; ein angelegtes Gerät und doppelte Geräte aus alten Plugins (Advanced Shelly, Sigenergy) löschen Sie selbst in der App.
+
 ---
 
 ◀ [Wallbox](wallbox.md)  ·  [Siri und Zugang von außen](siri-und-externer-zugang.md) ▶

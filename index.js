@@ -16,6 +16,7 @@ const { Registry } = require('./lib/core/registry');
 const { HcuConnector } = require('./lib/connectors/homematic/HcuConnector');
 const { extractEntities } = require('./lib/connectors/homematic/mapping');
 const { Arbiter, createCapture } = require('./lib/core/arbiter');
+const { HcuPublisher } = require('./lib/core/hcuPublish');
 const { sendHm } = require('./lib/connectors/homematic/commands');
 const { createAdminServer, selfPeer } = require('./lib/web/admin');
 const { Calendar, homeLocationOf } = require('./lib/core/calendar');
@@ -280,6 +281,8 @@ const arbiter = new Arbiter({
   getTimeZone: () => calendar.timeZone(), logKeepDays: () => rules.settings().logRetentionDays,
   send: createRouter([hm, shelly, hue, sigenergy, ecowitt, { id: 'forecast' }, { id: 'wunderground' }, { id: 'sigencloud' }, { id: 'climate' }, { id: 'reports' }, { id: 'presence' }], (id) => uploads.resolve(id)), // reports, climate: read-only derived entities
 });
+// opt-in virtual HCU devices (owner decision 2026-12-15): nothing is reported until a main switch and a device are chosen; commands from the HCU go to arbiter.command only
+const hcuPublisher = new HcuPublisher({ db, bus, registry, arbiter, log, getConnector: () => connector, shellyDevices: () => shelly.list(), onActiveChanged: () => resyncHm() });
 createHueManualHint({ bus, registry, arbiter, log, membersOf: (e) => hue.sceneMemberIds(e) }); // display-only note on Hue 'manual' rows, never changes leases
 const climate = new Climate({ db, bus, registry, calendar, variables, ruleStore, arbiter, groups, notify, log, publish: (i, o) => registry.sync('climate', i, o) });
 const lighting = new Lighting({ db, bus, registry, calendar, groups, arbiter, log });
@@ -416,6 +419,8 @@ const ignorePluginDevices = () => {
   if (ignorePluginCache === null) ignorePluginCache = getSetting(db, 'hm.ignorePluginDevices', true);
   return ignorePluginCache;
 };
+// a changed ignore setting or publish switch re-extracts the cached HCU state
+const resyncHm = () => { ignorePluginCache = null; const st = connector && connector.connected && connector.getCachedState(); if (st) connector.emit('stateChanged', st, { full: true }); };
 let servicesResolve;
 const servicesDone = new Promise((resolve) => { servicesResolve = resolve; });
 function startServices() {
@@ -495,7 +500,7 @@ process.on('exit', () => { try { tunnel.stopNow(); } catch { /* exiting anyway *
 process.on('exit', () => { try { modules.stopAll(); } catch { /* exiting anyway */ } }); // module children also end by themselves when their pipe closes
 
 for (const [name, server, port] of [
-  ['admin', createAdminServer({ db, registry, bus, getStatus, arbiter, auth, tunnelActive: () => tunnel.active() || modules.uploadedRunning(), captureFile: CAPTURE_FILE, ruleStore, ruleIssues: ruleTools.issues, variables, userPort: USER_PORT, userHttps: Boolean(userTls), energy, alerts, rawRoutes: [(q, s, u) => ecowitt.route(q, s, u), (q, s, u) => shelly.route(q, s, u), systemRoutes.uploadRoute, createUploadRoute({ db, auth, uploads, binding: modules.host.binding, log }), createLegacyUploadRoutes({ auth, store: ruleStore, registry, variables, groups, calendar, notify })], routes: [(q, s, c) => backups.noteWrite(q, s, c), createAlertsRoutes({ alerts, db }), tlsRoutes, systemRoutes.routes, createHmRoutes({ db, registry, getStatus, expected: () => alerts.expected(), onSettingsChanged: () => { ignorePluginCache = null; const st = connector && connector.connected && connector.getCachedState(); if (st) connector.emit('stateChanged', st, { full: true }); } }), createDerivedRoutes({ appliances, tz: () => calendar.timeZone() }), createHistoryRoutes({ recorder, aggregates, registry, db, energy, climate, mailReports, usage }), createShellyRoutes({ shelly, getLanHost: () => externalHost, adminPort: ADMIN_PORT }), createHueRoutes({ hue }), createPresenceRoutes({ presence }), createSigenergyRoutes({ sigenergy, cloud: sigencloud }), createModulesRoutes({ db, modules, apply: switchBuiltin, available: Object.keys(builtinModules), selfcheckPaths: () => [TOKEN_FILE, DATA_DIR], log, uploads, auth, binding: modules.host.binding }), createEcowittRoutes({ ecowitt, getLanHost: () => externalHost, adminPort: ADMIN_PORT }), createForecastRoutes({ forecast }), createWundergroundRoutes({ wu: wunderground, getForecastCalls: () => forecast.callsPerDay() }), createClimateRoutes({ climate }), createWarningsRoutes({ climate, registry, ruleStore, getForecastStatus: () => forecast.status() }), createCoreRoutes({ calendar, variables, groups, notify, usage, scheduleApp }), createCorePages({ registry, groups, variables, calendar }), createChannelsRoutes({ notify }), createMailReportsRoutes({ mailReports }), createCostsRoutes({ costs }), createDashboardRoutes({ db, registry, recorder, energy, costs, climate, forecast, manager }), createManagerRoutes({ manager, usage }), createLogRoutes({ db, events, tz: () => calendar.timeZone() }), createRulesRoutes({ store: ruleStore, registry, calendar, variables, groups, notify, runtime: rules, tools: ruleTools }), createPanelsRoutes({ users, panels, registry, ruleStore, variables, userHttps: Boolean(userTls), passkeyReady, passkeys, extGuard, onPresenceChange: () => presence.refresh() }), createExternalRoutes({ db, guard: extGuard, listener: extListener, auth, users, tlsDir: TLS_DIR, dyndns, tunnel, selfPeer, reservedPorts: [ADMIN_PORT, USER_PORT, HCU_PORT], tz: () => calendar.timeZone() }), createAiRoutes({ drafts: aiDrafts, assist: aiAssist, chat: aiChat }), createPushRoutes({ webPush, notify, ruleStore, registry, variables, groups, calendar }), createIdeasRoutes({ ruleStore, registry, variables, groups, calendar, notify }), createQuickRoutes({ ruleStore, registry, groups, variables, calendar, notify, appliances, tools: ruleTools, lighting }), createLightingRoutes({ lighting, ruleStore, hue }), createKeysRoutes({ keyLog, registry, ruleStore, lighting }), createAboutRoutes(), createHouseRoutes({ db, calendar, energy, costs, forecast, manager, climate, ecowitt, wunderground, recorder, notify, mailReports })] }), ADMIN_PORT],
+  ['admin', createAdminServer({ db, registry, bus, getStatus, arbiter, auth, tunnelActive: () => tunnel.active() || modules.uploadedRunning(), captureFile: CAPTURE_FILE, ruleStore, ruleIssues: ruleTools.issues, variables, userPort: USER_PORT, userHttps: Boolean(userTls), energy, alerts, rawRoutes: [(q, s, u) => ecowitt.route(q, s, u), (q, s, u) => shelly.route(q, s, u), systemRoutes.uploadRoute, createUploadRoute({ db, auth, uploads, binding: modules.host.binding, log }), createLegacyUploadRoutes({ auth, store: ruleStore, registry, variables, groups, calendar, notify })], routes: [(q, s, c) => backups.noteWrite(q, s, c), createAlertsRoutes({ alerts, db }), tlsRoutes, systemRoutes.routes, createHmRoutes({ db, registry, getStatus, expected: () => alerts.expected(), onSettingsChanged: resyncHm, publisher: hcuPublisher }), createDerivedRoutes({ appliances, tz: () => calendar.timeZone() }), createHistoryRoutes({ recorder, aggregates, registry, db, energy, climate, mailReports, usage }), createShellyRoutes({ shelly, getLanHost: () => externalHost, adminPort: ADMIN_PORT }), createHueRoutes({ hue }), createPresenceRoutes({ presence }), createSigenergyRoutes({ sigenergy, cloud: sigencloud }), createModulesRoutes({ db, modules, apply: switchBuiltin, available: Object.keys(builtinModules), selfcheckPaths: () => [TOKEN_FILE, DATA_DIR], log, uploads, auth, binding: modules.host.binding }), createEcowittRoutes({ ecowitt, getLanHost: () => externalHost, adminPort: ADMIN_PORT }), createForecastRoutes({ forecast }), createWundergroundRoutes({ wu: wunderground, getForecastCalls: () => forecast.callsPerDay() }), createClimateRoutes({ climate }), createWarningsRoutes({ climate, registry, ruleStore, getForecastStatus: () => forecast.status() }), createCoreRoutes({ calendar, variables, groups, notify, usage, scheduleApp }), createCorePages({ registry, groups, variables, calendar }), createChannelsRoutes({ notify }), createMailReportsRoutes({ mailReports }), createCostsRoutes({ costs }), createDashboardRoutes({ db, registry, recorder, energy, costs, climate, forecast, manager }), createManagerRoutes({ manager, usage }), createLogRoutes({ db, events, tz: () => calendar.timeZone() }), createRulesRoutes({ store: ruleStore, registry, calendar, variables, groups, notify, runtime: rules, tools: ruleTools }), createPanelsRoutes({ users, panels, registry, ruleStore, variables, userHttps: Boolean(userTls), passkeyReady, passkeys, extGuard, onPresenceChange: () => presence.refresh() }), createExternalRoutes({ db, guard: extGuard, listener: extListener, auth, users, tlsDir: TLS_DIR, dyndns, tunnel, selfPeer, reservedPorts: [ADMIN_PORT, USER_PORT, HCU_PORT], tz: () => calendar.timeZone() }), createAiRoutes({ drafts: aiDrafts, assist: aiAssist, chat: aiChat }), createPushRoutes({ webPush, notify, ruleStore, registry, variables, groups, calendar }), createIdeasRoutes({ ruleStore, registry, variables, groups, calendar, notify }), createQuickRoutes({ ruleStore, registry, groups, variables, calendar, notify, appliances, tools: ruleTools, lighting }), createLightingRoutes({ lighting, ruleStore, hue }), createKeysRoutes({ keyLog, registry, ruleStore, lighting }), createAboutRoutes(), createHouseRoutes({ db, calendar, energy, costs, forecast, manager, climate, ecowitt, wunderground, recorder, notify, mailReports })] }), ADMIN_PORT],
   ['user', userServer, USER_PORT],
 ]) {
   server.on('error', (err) => log(`${name} server error: ${err.message}`, 'err'));
@@ -562,6 +567,9 @@ async function start() {
     eventTimeoutMs: EVENT_TIMEOUT_MS,
     log,
     getConfigTemplate,
+    getDevices: () => hcuPublisher.devices(true),
+    getStatusDevices: (ids) => hcuPublisher.statusDevices(ids),
+    onControl: (r) => hcuPublisher.control(r),
     onRawEvent: LOG_EVENTS ? (body) => log(`HMIP_SYSTEM_EVENT ${JSON.stringify(body)}`) : null,
   });
 
@@ -578,7 +586,7 @@ async function start() {
   connector.on('stateChanged', (state, opts, deviceIds) => {
     // A delta carries the touched device ids: only those are re-extracted (full refresh and group/home deltas stay full).
     if (state.home) calendar.setHome({ ...homeLocationOf(state) }); // deltas may omit home
-    registry.sync('hm', extractEntities(state, { ignorePluginDevices: ignorePluginDevices(), deviceIds }), opts);
+    registry.sync('hm', extractEntities(state, { ignorePluginDevices: ignorePluginDevices() || hcuPublisher.active(), deviceIds }), opts);
     if (opts && opts.full && !rulesReady) {
       rulesReady = true;
       // first evaluation passes can take hundreds of ms (cold code): one per timer turn, never inside the state handler

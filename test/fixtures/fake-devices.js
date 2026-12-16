@@ -92,8 +92,8 @@ function fakeShellyDevice(password = '') {
     roller: { state: 'stop', power: 2, current_pos: 100, positioning: true },
     sw: [{ output: true, apower: 12.5, aenergy: { total: 3500 } }, { output: false, apower: 0, aenergy: { total: 1000 } }],
     cover: [{ state: 'stopped', current_pos: 25, pos_control: true, apower: 4, aenergy: { total: 2000 } }],
-    emeters: [{ power: 100, total: 60000, total_returned: 120000 }, { power: 200, total: 60000, total_returned: 0 }, { power: 300, total: 60000, total_returned: 0 }],
-    em: { total_act_power: 450 }, emData: { total_act: 5000, total_act_ret: 2000 },
+    emeters: [{ power: 100, total: 60000, total_returned: 120000 }, { power: 200, total: 60000, total_returned: 0 }, { power: 300, total: 60000, total_returned: 0, is_valid: false }],
+    em: { total_act_power: 450, a_act_power: 100, b_act_power: 200 }, emData: { total_act: 5000, total_act_ret: 2000, a_total_act_energy: 3000, a_total_act_ret_energy: 1000, b_total_act_energy: 2000, b_total_act_ret_energy: 0 }, // phase c is not reported
     inputs: [], temps: {}, authEn: Boolean(password), inMode: 'follow', autoOff: false, cfgFail: false, // inputs: [{type, state}] by id; temps: {100: {tC}}
   };
   const realm = 'shellyplus-test';

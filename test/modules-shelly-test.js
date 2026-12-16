@@ -155,6 +155,10 @@ if (!process.allowedNodeEnvironmentFlags.has('--permission')) {
   assert.ok(Object.keys(before).length >= 18, `in-process entities: ${Object.keys(before).length}`);
   assert.strictEqual(before['ro|0|shutterLevel'].available, false);
   assert.ok(Object.values(before).every((e) => e.present));
+  assert.strictEqual(before['em|1|power'].value, 100);
+  assert.strictEqual(before['em|3|power'].available, false);
+  assert.strictEqual(before['eg|3|energyImport'].available, false);
+  assert.strictEqual(before['em|0|power'].value, 450);
   for (const k of ['sw|0|temperature', 'sw|0|keypress', 'sw|1|input', 'inp|0|keypress', 'inp|1|input', 'inp|0|temperature']) assert.ok(before[k], `in-process ${k}`);
 
   // ---- 2. hot switch to the module: same ids, same values (parity of the port), nothing missing ----

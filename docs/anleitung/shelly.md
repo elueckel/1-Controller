@@ -97,8 +97,8 @@ Stand: nur mit nachgebauten Geräten geprüft, außer den in der Tabelle oben al
 | Schalter / Relais (Gen1) | Shelly 1, 1PM, Plug S, 2.5 im Relaisbetrieb | je Ausgang: Ein/Aus; Leistung und Energie, wenn das Gerät Messwerte liefert. Beim Shelly 1 (ohne Messung) können Scheinwerte erscheinen | ein, aus |
 | Rollladen (Gen2+, Cover) | 2PM Gen3/Gen4, Plus 2PM, Pro Dual Cover PM | Position, Leistung, Energie | auf, zu, Position, Stopp |
 | Rollladen (Gen1) | Shelly 2.5 im Rollladenbetrieb | Position, Leistung (kein Energiezähler) | auf, zu, Position, Stopp |
-| 3EM (Gen2 und Gen3) | Pro 3EM, 3EM Gen3 | nur Summen über alle Phasen: Leistung (W), Energie Bezug (kWh), Energie Einspeisung (kWh). Keine Werte je Phase | nichts, nur lesen |
-| 3EM (Gen1, älteres Gerät) | Shelly 3EM | wie oben; die Summen werden aus den drei Phasen addiert | nichts |
+| 3EM (Gen2 und Gen3) | Pro 3EM, 3EM Gen3 | die Summen über alle Phasen und zusätzlich je Phase L1 bis L3: Leistung (W), Energie Bezug (kWh), Energie Einspeisung (kWh). Die Namen der Phasen enden auf „L1“, „L2“ oder „L3“. Meldet das Gerät eine Phase nicht, steht sie auf „nicht verfügbar“ (nicht auf 0) | nichts, nur lesen |
+| 3EM (Gen1, älteres Gerät) | Shelly 3EM | wie oben; die Summen werden aus den drei Phasen addiert (auch wenn eine Phase ungültig ist, `is_valid`: sie zeigt dann „nicht verfügbar“, die Summe rechnet weiter mit den Rohwerten) | nichts |
 | Nur Eingänge (Gen2+) | Plus i4, i4 Gen3 | nur die Eingänge und Temperaturfühler. „Anzahl“ = Zahl der Eingänge | nichts |
 
 Bei Rollläden gibt es **keine Lamellenverstellung** und **keine Kalibrierung**. Ein nicht kalibrierter Rollladen ist „nicht verfügbar“.
@@ -156,6 +156,14 @@ Trage das Passwort des Shelly unter **Bearbeiten** neu ein.
 
 Meist ist er nicht kalibriert. Hole das in der Shelly-App nach.
 </details>
+
+## In der HCU als Gerät anlegen
+
+Auf dieser Seite können Sie ausgewählte Shelly-Geräte der HCU als Plugin-Geräte melden. Das ist je Gerät und für die Seite insgesamt ausgeschaltet, bis Sie es einschalten. Die Geräte erscheinen in der Homematic IP App (vermutlich im Posteingang) und werden erst übernommen, wenn Sie sie dort bestätigen.
+
+Schalter lassen sich in der App schalten. Ein Zwischenstecker mit Messung erscheint als zwei Geräte (Schalter und Energiezähler); beim Shelly 3EM wählen Sie je Gerät Summe (ein Netzanschluss) oder Phasen (drei Geräte). Rollläden und Taster werden nicht gemeldet. Hängt ein Türöffner oder etwas Sicherheitsrelevantes an einem Schalter, melden Sie ihn nicht.
+
+Abschalten beendet nur die Meldungen: Ein angelegtes Gerät löschen Sie selbst in der App. Das gilt auch für doppelte Geräte aus alten Plugins (Advanced Shelly, Sigenergy). Solange etwas eingeschaltet ist, übernimmt 1 Controller keine Plugin-Geräte aus der HCU.
 
 ---
 

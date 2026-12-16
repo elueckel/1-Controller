@@ -1,6 +1,6 @@
 'use strict';
 const assert = require('node:assert');
-const { itemsFor, extraItems, detect } = require('../lib/connectors/shelly/mapping');
+const { itemsFor, extraItems, detect, commandFor } = require('../lib/connectors/shelly/mapping');
 const { itemsFor: reexport } = require('../lib/connectors/shelly/ShellyConnector');
 
 assert.strictEqual(reexport, itemsFor);
@@ -17,6 +17,21 @@ it = itemsFor(dev('em3'), { aggregate: { powerW: 1, energyOutKWh: 2, energyInKWh
 assert.strictEqual(by(it, 'energyImport').value, 2);
 assert.strictEqual(by(it, 'energyExport').value, 3);
 assert.strictEqual(itemsFor(dev('em3gen1'), { aggregate: { powerW: 1, energyOutKWh: 2, energyInKWh: 3 } }).length, 3);
+
+// em3 phases L1-L3: extra read-only items on channels 1-3, sums on channel 0 unchanged
+const ph3 = { aggregate: { powerW: 1, energyOutKWh: 2, energyInKWh: 3 }, phases: [{ powerW: 10, energyOutKWh: 4, energyInKWh: 5 }, { powerW: null, energyOutKWh: null, energyInKWh: null }, { powerW: 30, energyOutKWh: 6, energyInKWh: 7 }] };
+it = itemsFor(dev('em3'), ph3);
+assert.strictEqual(it.length, 12);
+assert.strictEqual(by(it, 'power', 1).value, 10);
+assert.strictEqual(by(it, 'energyImport', 1).value, 4);
+assert.strictEqual(by(it, 'power', 2).available, false);
+assert.strictEqual(by(it, 'power', 2).value, null);
+assert.strictEqual(by(it, 'power').value, 1);
+assert.strictEqual(by(it, 'energyImport').value, 2);
+assert.ok(by(it, 'power', 1).name.endsWith(' L1'));
+assert.ok(it.filter((i) => i.channelIndex > 0).every((i) => i.capability === 'power' || i.capability === 'energy'));
+assert.strictEqual(itemsFor(dev('em3gen1'), ph3).length, 12);
+assert.throws(() => commandFor(dev('em3'), by(it, 'power', 1), { value: true }), /not controllable/);
 
 // Gen1 relay (2.5 relay mode, two channels; Plug S / Shelly 1PM one)
 const relay25 = { relays: [{ ison: true }, { ison: false }], meters: [{ power: 10, total: 120000, is_valid: true }, { power: 0, total: 60000 }], rollers: [] };

@@ -91,6 +91,7 @@ MIGRATED_MODULES.push('dashboards.mjs', 'dashboards-model.mjs');
 MIGRATED_MODULES.push('manager.mjs');
 MIGRATED_PAGES.push('/presence');
 MIGRATED_MODULES.push('presence.mjs');
+MIGRATED_MODULES.push('hcu-publish.mjs');
 MIGRATED_PAGES.push('/dashboards/energy', '/dashboards/climate', '/dashboards/weather', '/dashboards/manager', '/house');
 // Proper nouns / acronyms that are the same in every language. Keep small and explicit.
 const BRANDS = ['1 Controller', "Let's Encrypt", 'Admin', 'HCU', 'SMB', 'PIN', 'OK', 'ntfy', 'SMTP', 'Shelly', 'Sigenergy', 'Ecowitt', 'Open-Meteo', 'Open-Meteo.com', 'Cloudflare', 'Deutsch', 'English', 'Wunderground', 'Homematic IP', 'Homematic', 'Fritzbox', 'URL', 'API', 'AI', 'Modbus', 'LAN', 'UTC', 'IP', 'ID', 'System', 'Integration', 'Variable', 'Google / Gmail', 'Outlook / Microsoft 365', 'Apple / iCloud Mail', '1&1 / IONOS', 'Telekom / T-Online', 'GMX', 'OpenAI', 'max_tokens', 'max_completion_tokens', 'Face ID']; // System/Integration/Variable: same word in German and English

@@ -529,6 +529,19 @@ async function main() {
     assert.ok(/application\/json/.test(r.type), `admin api ${api} is json`);
     JSON.parse(r.body);
   }
+  // J: opt-in HCU publishing on the real started app. Default off; a main switch forces the foreign-plugin filter even while the owner's setting lets them in (nothing is reported: no device chosen)
+  const pubGet = await get(ADMIN_PORT, '/api/v1/hcu/publish?connector=presence');
+  assert.strictEqual(pubGet.status, 200); assert.strictEqual(JSON.parse(pubGet.body).on, false, 'publishing is off by default');
+  assert.strictEqual((await get(ADMIN_PORT, '/api/v1/hcu/publish?connector=hm')).status, 400);
+  const pluginPresent = async () => { const p = (await entities()).find((e) => e.deviceId === 'PLUGIN'); return Boolean(p) && p.present !== false; };
+  const until = async (pred, what) => { for (let i = 0; i < 50; i++) { if (await pred()) return; await sleep(100); } throw new Error(`timeout waiting for ${what}`); };
+  assert.strictEqual((await call('PUT', '/api/v1/hm/settings', { ignorePluginDevices: false })).status, 200);
+  await until(pluginPresent, 'the foreign plugin device to appear');
+  assert.strictEqual((await call('PUT', '/api/v1/hcu/publish', { connector: 'presence', on: true })).status, 200);
+  await until(async () => !(await pluginPresent()), 'the foreign plugin device to be filtered while publishing is on');
+  assert.strictEqual((await call('PUT', '/api/v1/hcu/publish', { connector: 'presence', on: false })).status, 200);
+  await until(pluginPresent, 'the foreign plugin device to return');
+  assert.strictEqual((await call('PUT', '/api/v1/hm/settings', { ignorePluginDevices: true })).status, 200);
 }
 
 server.listen(HCU_PORT, '127.0.0.1', () => {

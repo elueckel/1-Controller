@@ -69,6 +69,12 @@ Ist die Fritzbox nicht erreichbar, wird der Zustand **unbekannt**, nie „alle w
 
 Anwesenheit steht nicht auf Kacheln und nicht in der Handy-App und wird nicht aufgezeichnet, es gibt also keinen Verlauf, wer wann da war. In der Verwaltung erscheinen die Werte mit den Namen der Personen, auch im Regel-Protokoll.
 
+## Anwesenheit in der HCU anlegen (Datenschutz)
+
+Auf der Anwesenheits-Seite können Sie Personen und Gruppen der HCU melden (ausgeschaltet, bis Sie es einschalten). Jede erscheint als Schalter, der nur anzeigt (an = zuhause). Wer die Homematic IP App nutzt, sieht dann, wer zuhause ist; wählen Sie deshalb nur, was alle dort Berechtigten sehen dürfen.
+
+Abschalten beendet nur die Meldungen; ein angelegtes Gerät und doppelte Geräte aus alten Plugins löschen Sie selbst in der App.
+
 ---
 
 ◀ [Hue](hue.md)  ·  [Wallbox](wallbox.md) ▶

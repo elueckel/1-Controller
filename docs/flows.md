@@ -5,7 +5,7 @@ Only journeys that touch permissions, device writes, secrets or outbound calls. 
 ## 1. HCU connect (B4)
 
 - Actor: plugin process. Precondition: `/TOKEN` file exists (otherwise the plugin idles, servers still up; `no-token-test.js`).
-- Steps: read token -> `wss://host:9001` with headers `authtoken`, `plugin-id`, `hmip-system-events:true` (unless `HMIP_SYSTEM_EVENTS=0`) -> send `PLUGIN_STATE_RESPONSE READY` first -> answer `DISCOVER_REQUEST` with an empty device list -> `startServices` -> `refreshSystemState` -> `registry.sync('hm', ...)`.
+- Steps: read token -> `wss://host:9001` with headers `authtoken`, `plugin-id`, `hmip-system-events:true` (unless `HMIP_SYSTEM_EVENTS=0`) -> send `PLUGIN_STATE_RESPONSE READY` first -> answer `DISCOVER_REQUEST` with the released devices (an empty list by default, see 11w) -> `startServices` -> `refreshSystemState` -> `registry.sync('hm', ...)`.
 - Authz: the HCU decides; the plugin never verifies the HCU certificate.
 - Failure: close -> `registry.markUnavailable('hm')` (prevents false manual leases), reconnect with back-off up to 60 s, watchdog switches to 60 s polling after 5 min of silence, full resync every 15 min.
 - Side effects: entities created/updated; `config template` returns one WEBLINK to `http://<lan-ip>:8820` (gear icon in HCUweb), left out until the LAN address resolves.
@@ -173,6 +173,8 @@ Page split (2026-12-02): the ventilation part of the journey above runs on `GET 
 Awning wind protection (shading row with `markise`, built, dry run only): the `climate-shade-<f>-protect` rule retracts the awning when `warning.storm` (or frost / rain if chosen) is true, with `respectOverride:false`, so it also retracts during a manual pause and when "Automatisch fahren" is switched off. It only ever retracts (level `retractedLevel`), through `Arbiter.command` like every rule; extending (`-close`) keeps `respectOverride:true` and refuses without a storm warning entity. A 10 min interval trigger asks again when a command was lost. Never run against a real HCU.
 
 ## 11. Outbound calls (B6)
+
+Note: publishing devices to the HCU (11w) uses the same HCU WebSocket as everything else; it is not an outbound call.
 
 | Call | Trigger | Data sent |
 |---|---|---|
@@ -388,6 +390,13 @@ Admin port only (normal JSON admin routes: login when the password is on, Host c
 7. Exchange tariff (kind `spot` in `validateTariffs`, buy and feed): net price per slot from applied price imports; buy `(B + adder + zone surcharge) x (1 + VAT)`, feed `B x factor + adder` without VAT, `zeroWhenNegative` for feed (also on fixed feed-in); a slot without a price uses `fallbackCt` and the flag "estimated" (`PRICE_EST`), which disappears when the prices are imported later. Nothing is fetched (that is P3).
 8. Automatic exchange price (P3, owner opt-in 2026-12-05, default off, admin port only): `GET/PUT /api/v1/costs/spot` (`{enabled, zone}`; unknown key, non-boolean, zone outside the allowlist: 400) and `POST /api/v1/costs/spot/fetch` (empty body; 409 while the switch is off or without a tariff of kind `spot`, 429 for the 1-per-hour and 24-per-day limits, otherwise one call and `{ok, code, status}`). The status shows switch, zone, last call, error code, next try, today/tomorrow coverage and the call counter. A failed call never throws: the prices stay missing, the tariff's `fallbackCt` applies and the days are marked estimated until a later call fills them (the days from the first new row are then recalculated). A restore always brings the switch back **off** (`costs.spot` stays otherwise). Tests: `spot-test`.
 Tests: `costs-import-test` (flow:car import-only, undo cleanup, cap rule, deny car sub-series, parser, double hour, limits, order, one open import, idempotence, undo, fill vs prefer, spot formula, 401 without a session, 413, 415, no user-port route, no network or file access in the parser).
+
+## 11w. Publish devices to the HCU (admin cards on `/shelly`, `/hue`, `/sigenergy`, `/presence`; built, never run against a real HCU)
+1. Per connector (shelly, hue, sigenergy, presence only) a main switch and per device a checkbox, both off by default: `GET|PUT /api/v1/hcu/publish` (admin port only, session when the password is on; setting `hcu.publish`, not secret). Nothing is reported unless the main switch is on AND the device is chosen. Shelly 3EM: per device the sum (one grid connection point) or the phases L1 to L3 (three energy meters).
+2. 1 Controller announces the chosen devices with an unsolicited `DISCOVER_RESPONSE` (debounced 2 s, only when the list changed and the HCU is connected) and answers `DISCOVER_REQUEST`/`STATUS_REQUEST` with the same list. Status changes go out as `STATUS_EVENT` (batched 1 s, identical values not repeated). Device ids are `ac_` plus 24 hex of a hash over connector, device, channel and role; a device that fails the type check is skipped and logged, the others are still reported.
+3. A switch in the HmIP app (Shelly output, Hue lamp: on/off only) arrives as `CONTROL_REQUEST` and goes through `Arbiter.command` (source `manual`, actor `hcu`: a manual lease like any other press). Everything else (presence, motion, input signal, meters, Sigenergy, climate sensors) is display-only and answers `CONTROL_FAILED` "read-only device". Never lock, scene, shutter, button, wallbox, charge current or EMS.
+4. Switching off only stops the updates: a device once reported cannot be withdrawn; the owner deletes it in the HmIP app. While any main switch is on, `PLUGIN_EXTERNAL` devices are not imported (own devices cannot be told from foreign ones). `ERROR_RESPONSE` triggers one more announce at most every 10 minutes.
+5. Same WebSocket and credentials as before: no new outbound call, port, dependency or environment variable. A restore keeps the choice but switches every main switch off.
 
 ## 11v. Presence through the Fritzbox (admin `/presence` and `/people`, built, never run against a real Fritzbox, browser module not run)
 1. The admin enters address, user name and password on `/presence` and switches it on (`PUT /api/v1/presence/settings`). `POST /api/v1/presence/test` reads once with the saved settings. Authz: admin port only; session when the admin password is on.

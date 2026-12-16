@@ -705,6 +705,104 @@ assert.strictEqual(M.statusText({ key: 'manual', p: { until: berlin(2026, 11, 28
   assert.ok(![id.d1, id.sw].some((i) => calls.some((x) => x.entityId === i)), 'the foreign lamps were never commanded');
   take();
 
+  // --- external off: re-set once after SETTLE, at most every REASSERT; only "should be on, reports off"
+  arbiter.setSettings({ detectManual: false }); // as in operation (index.js)
+  const dcfg = () => cfg({ lamps: [{ entityId: id.d1 }] });
+  const dstatus = () => L.areasView('en')[0].lamps[0].status.key;
+  reset();
+  L = mk();
+  L.saveArea(dcfg());
+  L.setLive('a1', true);
+  L.ready(); await L.settle();
+  assert.deepStrictEqual(lastCmds().map((x) => [x.entityId, x.value]), [[id.d1, 0.3]]);
+  advance(10000); set('d1', { value: 0 }); await run(L); // off again inside SETTLE of our own command
+  assert.strictEqual(calls.length, 0, 'inside SETTLE nothing is re-sent');
+  advance(20500); await run(L); // off for 20.5 s now: quiet time counts from the off (review A1)
+  assert.deepStrictEqual(lastCmds().map((x) => [x.entityId, x.value]), [[id.d1, 0.3]], 'one re-set after SETTLE');
+  advance(30000); set('d1', { value: 0 }); await run(L); advance(20500); await run(L);
+  assert.strictEqual(calls.length, 0, 'second external off inside 10 min: no command');
+  assert.strictEqual(dstatus(), 'drift');
+  assert.match(L.areasView('de')[0].lamps[0].text, /^von außen ausgeschaltet, wird um \d\d:\d\d wieder angeschaltet$/);
+  assert.match(L.areasView('en')[0].lamps[0].text, /^switched off from outside, will be switched on again at /);
+  advance(10 * MIN); await run(L);
+  assert.deepStrictEqual(lastCmds().map((x) => x.value), [0.3], 'after REASSERT the next re-set');
+  // only brightness differs: ignored
+  advance(30000); set('d1', { value: 0.2 }); await run(L);
+  assert.strictEqual(calls.length, 0, 'brightness drift is ignored');
+  assert.strictEqual(dstatus(), 'set');
+  // lease (manual command): no re-set, status manual
+  advance(10 * MIN);
+  await arbiter.command({ entityId: id.d1, value: 0.5, source: 'manual' }); lastCmds();
+  set('d1', { value: 0 }); advance(60000); await run(L);
+  assert.strictEqual(calls.length, 0, 'a lease wins');
+  assert.strictEqual(dstatus(), 'manual');
+  // daytime (target off): an external on is never switched off
+  reset();
+  L = mk();
+  L.saveArea(dcfg());
+  L.setLive('a1', true);
+  L.ready(); await L.settle(); lastCmds();
+  set('lux', { value: 500 }); advance(30 * MIN); await run(L); advance(5 * MIN); await run(L);
+  lastCmds();
+  set('d1', { value: 0.8 }); advance(60000); await run(L);
+  assert.strictEqual(calls.length, 0, 'external on by day stays on');
+  // dry run: never an Arbiter call
+  reset();
+  L = mk();
+  L.saveArea(dcfg());
+  L.ready(); await run(L);
+  set('d1', { value: 0.3 }); await run(L); // matches: lastKey set
+  advance(60000); set('d1', { value: 0 }); await run(L); advance(20500); await run(L);
+  assert.strictEqual(calls.length, 0, 'dry run sends nothing');
+  assert.strictEqual(dstatus(), 'wouldSet');
+  // off long after our last command: quiet time counts from the off, not from the command
+  reset();
+  L = mk();
+  L.saveArea(dcfg());
+  L.setLive('a1', true);
+  L.ready(); await L.settle(); lastCmds();
+  advance(3 * 60 * MIN); await run(L);
+  set('d1', { value: 0 }); await run(L);
+  assert.strictEqual(calls.length, 0, 'external off hours after our command: no instant re-set');
+  advance(19000); await run(L);
+  assert.strictEqual(calls.length, 0, 'still inside SETTLE since the off');
+  advance(1500); await run(L);
+  assert.deepStrictEqual(lastCmds().map((x) => [x.entityId, x.value]), [[id.d1, 0.3]], 'one re-set 20 s after the off');
+  // short off (on again within SETTLE): never a command, and the clock restarts
+  reset();
+  L = mk();
+  L.saveArea(dcfg());
+  L.setLive('a1', true);
+  L.ready(); await L.settle(); lastCmds();
+  advance(3 * 60 * MIN); await run(L);
+  set('d1', { value: 0 }); await run(L);
+  advance(15000); set('d1', { value: 0.3 }); await run(L);
+  advance(10000); set('d1', { value: 0 }); await run(L);
+  advance(15000); await run(L);
+  assert.strictEqual(calls.length, 0, 'short offs never add up');
+  // dimmer target 0.01, state 0: within tolerance, nothing to send, no drift
+  reset();
+  L = mk();
+  L.saveArea(cfg({ lamps: [{ entityId: id.d1 }], baseline: { level: 1, ctK: 2700 } }));
+  L.setLive('a1', true);
+  L.ready(); await L.settle(); lastCmds();
+  set('d1', { value: 0 }); advance(3 * 60 * MIN); await run(L);
+  advance(30000); await run(L);
+  assert.strictEqual(calls.length, 0, 'tiny target: state 0 matches');
+  assert.strictEqual(dstatus(), 'set');
+  // dry run does not use up the 10 min window
+  reset();
+  L = mk();
+  L.saveArea(dcfg());
+  L.ready(); await run(L);
+  set('d1', { value: 0.3 }); await run(L);
+  advance(60000); set('d1', { value: 0 }); await run(L);
+  advance(30000); await run(L);
+  assert.strictEqual(dstatus(), 'wouldSet');
+  L.setLive('a1', true); await run(L);
+  assert.deepStrictEqual(lastCmds().map((x) => x.value), [0.3], 'going live right after dry run: the re-set is not held back');
+  arbiter.setSettings({ detectManual: true });
+
   // --- the source is known to the Arbiter, priority 50
   const sources = require('../lib/core/arbiter');
   assert.strictEqual(sources.DEFAULT_PRIORITY.lighting, 50);

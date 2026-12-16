@@ -87,6 +87,14 @@ Sie werden nur angezeigt und laufen weiter in der Bridge. Steuern beide dieselbe
 Der Schlüssel wird hier gelöscht, und die Hue-Geräte verschwinden aus der Geräteliste. Den Eintrag in der Hue-App entfernst du dort selbst.
 </details>
 
+## In der HCU als Gerät anlegen
+
+Ausgewählte Hue-Geräte können Sie der HCU als Plugin-Geräte melden (je Gerät und für die Seite ausgeschaltet, bis Sie es einschalten). Sie erscheinen in der Homematic IP App und werden erst nach Ihrer Bestätigung dort übernommen.
+
+Lampen lassen sich in der App nur ein- und ausschalten, nicht dimmen. Bewegung erscheint als Schalter, der nur anzeigt; Helligkeit und Temperatur als Klimasensor. Szenen und Taster werden nicht gemeldet.
+
+Abschalten beendet nur die Meldungen: Ein angelegtes Gerät und doppelte Geräte aus alten Plugins löschen Sie selbst in der App.
+
 ---
 
 ◀ [Shelly](shelly.md)  ·  [Anwesenheit](anwesenheit.md) ▶

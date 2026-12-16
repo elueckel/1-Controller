@@ -29,7 +29,7 @@ function fakeShelly(password) {
       const send = (code, o, h = {}) => { res.writeHead(code, { 'Content-Type': 'application/json', ...h }); res.end(JSON.stringify(o)); };
       if (req.method === 'GET' && req.url === '/status') {
         if (password && req.headers.authorization !== `Basic ${Buffer.from(`admin:${password}`).toString('base64')}`) return send(401, {});
-        return send(200, { total_power: 600, emeters: [{ power: 100, total: 60000, total_returned: 120000 }, { power: 200, total: 60000, total_returned: 0 }, { power: 300, total: 60000, total_returned: 0 }] });
+        return send(200, { total_power: 600, emeters: [{ power: 100, total: 60000, total_returned: 120000 }, { power: 200, total: 60000, total_returned: 0 }, { power: 300, total: 60000, total_returned: 0, is_valid: false }] });
       }
       if (req.method !== 'POST' || req.url !== '/rpc') return send(404, {});
       const p = JSON.parse(body);
@@ -39,8 +39,8 @@ function fakeShelly(password) {
       const ans = (result) => send(200, { id: p.id, result });
       if (p.method === 'Switch.GetStatus') return ans({ id: p.params.id, ...f.sw[p.params.id] });
       if (p.method === 'Switch.Set') { f.sw[p.params.id].output = p.params.on; f.lastSet = p.params; return ans({ was_on: !p.params.on }); }
-      if (p.method === 'EM.GetStatus') return ans({ total_act_power: 450 });
-      if (p.method === 'EMData.GetStatus') return ans({ total_act: 5000, total_act_ret: 2000 });
+      if (p.method === 'EM.GetStatus') return ans({ total_act_power: 450, a_act_power: 100, b_act_power: 200 });
+      if (p.method === 'EMData.GetStatus') return ans({ total_act: 5000, total_act_ret: 2000, a_total_act_energy: 3000, a_total_act_ret_energy: 1000, b_total_act_energy: 2000, b_total_act_ret_energy: 0 });
       return send(200, { id: p.id, error: { code: 404, message: 'no handler' } });
     });
   });
@@ -132,10 +132,43 @@ const hmCalls = [];
   assert.strictEqual(val('g1', 'energyImport'), 3);   // Wmin / 60000
   assert.strictEqual(val('g1', 'energyExport'), 2);
   assert.strictEqual(registry.list().find((x) => x.deviceId === 'g1' && x.field === 'power').room, 'No room');
+  // phases L1-L3: reported value, or unavailable (Gen2: c missing; Gen1: is_valid false); sums keep their ids
+  const ph = (dev, field, ch) => { const e = registry.list().find((x) => x.deviceId === dev && x.field === field && x.channelIndex === ch); assert.ok(e, `${dev} ${field} ${ch}`); return st(e); };
+  assert.strictEqual(ph('e1', 'power', 1).value, 100);
+  assert.strictEqual(ph('e1', 'energyImport', 1).value, 3);
+  assert.strictEqual(ph('e1', 'power', 3).available, false);
+  assert.strictEqual(ph('g1', 'power', 3).available, false);
+  assert.strictEqual(ph('g1', 'power', 1).value, 100);
+  assert.strictEqual(val('g1', 'power'), 600);
+  assert.strictEqual(val('g1', 'energyImport'), 3);
+  assert.strictEqual(val('g1', 'energyExport'), 2);
+  const sumIds = () => ['e1', 'g1'].map((d) => registry.idFor('shelly', d, 0, 'power'));
+  const idsBefore = sumIds();
+  await Promise.all([shelly.pollDevice('e1'), shelly.pollDevice('g1')]);
+  assert.deepStrictEqual(sumIds(), idsBefore);
   assert.ok(ents('output').every((e) => st(e).available === true), 'other devices stay present');
   shelly.delete('e1');
   shelly.delete('g1');
   await f2.close();
+
+  // phase edge cases, straight on the client with stubbed reads (no network)
+  {
+    const ShellyClient = require('../lib/connectors/shelly/ShellyClient');
+    const cl = Object.create(ShellyClient.prototype);
+    // Gen1: an invalid phase AND no total_power: the sum is the sum of the raw values, the phase itself is null
+    cl._getGen1 = async () => ({ emeters: [{ power: 100, total: 60000, total_returned: 0 }, { power: 50, total: 0, total_returned: 0, is_valid: false }, { power: 10, total: 60000, total_returned: 0 }] });
+    const g = await cl.readEm3MeteringGen1('x');
+    assert.strictEqual(g.aggregate.powerW, 160);
+    assert.strictEqual(g.aggregate.energyOutKWh, 2);
+    assert.strictEqual(g.phases[1].powerW, null);
+    // Gen2: explicit null or a string on a phase is "no value", never 0 or a number
+    cl.getEmStatus = async () => ({ total_act_power: 7, a_act_power: null, b_act_power: '5', c_act_power: 3 });
+    cl.getEmDataStatus = async () => ({ total_act: 0, total_act_ret: 0, a_total_act_energy: null, b_total_act_energy: '9', c_total_act_energy: 1000 });
+    const e = await cl.readEm3Metering('x');
+    assert.deepStrictEqual(e.phases.map((x) => x.powerW), [null, null, 3]);
+    assert.deepStrictEqual(e.phases.map((x) => x.energyOutKWh), [null, null, 1]);
+    assert.strictEqual(e.aggregate.powerW, 7);
+  }
 
   // 5: server down -> breaker opens after 3 failures, request count flat in backoff
   await fake.close();
