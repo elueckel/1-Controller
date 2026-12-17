@@ -803,6 +803,78 @@ assert.strictEqual(M.statusText({ key: 'manual', p: { until: berlin(2026, 11, 28
   assert.deepStrictEqual(lastCmds().map((x) => x.value), [0.3], 'going live right after dry run: the re-set is not held back');
   arbiter.setSettings({ detectManual: true });
 
+  // --- sun mode drops the lux sensor (also one that is gone); lux mode keeps it and still refuses unknown ids
+  assert.strictEqual(M.validateArea(body({ dark: { mode: 'sun', luxEntityId: id.lux } }), ctx).dark.luxEntityId, null);
+  assert.strictEqual(M.validateArea(body({ dark: { mode: 'sun', luxEntityId: 'gone' } }), ctx).dark.luxEntityId, null);
+  assert.strictEqual(M.validateArea(body({ dark: { mode: 'lux', luxEntityId: id.lux } }), ctx).dark.luxEntityId, id.lux);
+  denies(body({ dark: { mode: 'lux', luxEntityId: 'gone' } }), /unknown entity/);
+
+  // --- sense text
+  const sense = { lux: 12, luxAt: clock.t - 5 * MIN, sunDeg: -7.25, since: clock.t, switchAt: clock.t + 5 * MIN, seen: ['Motion 1'] };
+  const luxDark = { mode: 'lux', luxBelow: 20, luxAbove: 80, sunBelowDeg: -3 };
+  const sde = M.senseText(sense, luxDark, true, 'de', TZ, clock.t);
+  assert.match(sde, /^Helligkeit 12 lx \(vor 5 Minuten\), an unter 20, aus über 80 · Sonne -7,[23]° \(dunkel unter -3°\) · dunkel seit \d\d:\d\d · wird um \d\d:\d\d hell, wenn es so bleibt · Bewegung gemeldet: Motion 1$/);
+  assert.match(M.senseText({ ...sense, switchAt: null, seen: [] }, luxDark, false, 'en', TZ, clock.t), /^Brightness 12 lx .* · Sun -7\.[23]° \(dark below -3°\) · light since \d\d:\d\d$/);
+  assert.match(M.senseText({ ...sense, lux: null, luxAt: null }, luxDark, true, 'de', TZ, clock.t), /^kein Helligkeitswert · /);
+  assert.match(M.senseText(sense, { mode: 'sun', sunBelowDeg: -3 }, true, 'de', TZ, clock.t), /^Sonne /);
+
+  // --- the page view carries sense text with sensor names, never ids
+  reset();
+  L = mk();
+  L.saveArea(cfg({ lamps: [{ entityId: id.d1 }], motionIds: [id.m1], motion: { enabled: true } }));
+  set('m1', { value: true });
+  L.ready(); await run(L);
+  let view = L.areasView('de')[0];
+  assert.match(view.senseText, /Bewegung gemeldet: Motion 1/);
+  assert.ok(!Object.values(id).some((x) => view.senseText.includes(x)), 'no ids in the sense text');
+  assert.strictEqual(typeof view.dark, 'boolean');
+
+  // --- a running motion light keeps one row whose "until" moves; older rows stay as they are
+  const rows = L.decisionLog('de').length;
+  const until0 = L.dlog[0].reason.p.until;
+  const older = JSON.stringify(L.dlog.slice(1));
+  advance(2 * MIN); await run(L);
+  assert.strictEqual(L.dlog.length, rows, 'no new row');
+  assert.strictEqual(L.dlog[0].reason.p.until, until0 + 2 * MIN);
+  assert.strictEqual(JSON.stringify(L.dlog.slice(1)), older);
+  set('m1', { value: false });
+
+  // --- hint lampsNotSet: live and a lamp that is not following; not in dry run, not when all are set
+  reset();
+  L = mk();
+  L.saveArea(dcfg());
+  set('d1', { available: false });
+  L.ready(); await run(L);
+  assert.ok(!L.areasView('de')[0].hints.includes('lampsNotSet'), 'dry run: no hint');
+  L.setLive('a1', true); await run(L);
+  assert.ok(L.areasView('de')[0].hints.includes('lampsNotSet'));
+  set('d1', { available: true }); await run(L); await run(L);
+  assert.ok(!L.areasView('de')[0].hints.includes('lampsNotSet'), 'all set: no hint');
+  lastCmds();
+
+  // --- external off: exactly one row and one /log line per off, with the lamp name, never an id
+  arbiter.setSettings({ detectManual: false });
+  const logged = [];
+  reset();
+  L = new Lighting({ db, bus, registry, calendar, groups, arbiter, now: () => clock.t, log: (...x) => logged.push(x) });
+  L.saveArea(dcfg());
+  L.setLive('a1', true);
+  L.ready(); await L.settle(); lastCmds();
+  const offs = () => L.dlog.filter((x) => x.reason.key === 'offOutside');
+  advance(60 * MIN); await run(L);
+  set('d1', { value: 0 }); await run(L);
+  advance(21000); await run(L); advance(21000); await run(L); advance(MIN); await run(L);
+  assert.strictEqual(offs().length, 1, 'one row per off, also over the re-set');
+  assert.strictEqual(logged.length, 1);
+  assert.deepStrictEqual(logged[0][2], { code: 'lighting.offOutside', params: { name: 'Dimmer 1', area: dcfg().name } });
+  assert.ok(!logged[0][0].includes(id.d1));
+  assert.ok(L.decisionLog('de').some((x) => x.text === 'Dimmer 1 wurde von außen ausgeschaltet'));
+  assert.ok(L.decisionLog('en').some((x) => x.text === 'Dimmer 1 was switched off from outside'));
+  advance(10 * MIN); set('d1', { value: 0 }); await run(L);
+  assert.strictEqual(offs().length, 2, 'a new off after the lamp was on again');
+  lastCmds();
+  arbiter.setSettings({ detectManual: true });
+
   // --- the source is known to the Arbiter, priority 50
   const sources = require('../lib/core/arbiter');
   assert.strictEqual(sources.DEFAULT_PRIORITY.lighting, 50);

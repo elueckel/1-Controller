@@ -3,7 +3,7 @@
 const assert = require('node:assert');
 const http = require('node:http');
 const { EventEmitter } = require('node:events');
-const { openDb } = require('../lib/core/db');
+const { openDb, setSetting } = require('../lib/core/db');
 const { Registry } = require('../lib/core/registry');
 const { Arbiter } = require('../lib/core/arbiter');
 const { Calendar } = require('../lib/core/calendar');
@@ -100,6 +100,24 @@ const { createUserServer } = require('../lib/web/user');
     assert.strictEqual(runtime.webhook('door', { actor: 'Anna' }).reply, 'Done.');
     runtime.setWebhookSettings({ allowUnlock: false });
     ruleStore.delete(door.id);
+  }
+
+  // a variable chain counts too: allowUnlock off and Face ID locks
+  {
+    variables.save({ id: 'arrive', name: 'Arrive', type: 'boolean', value: 'false' });
+    const setter = ruleStore.save({ name: 'Arrive', enabled: true, triggers: [hook('arrive')], branches: [{ conditions: [], actions: [{ type: 'variable', varId: 'arrive', value: 'true' }] }] });
+    const opener = ruleStore.save({ name: 'Open on arrive', enabled: true, triggers: [{ type: 'event', entityId: 'var:arrive', op: '=', to: 'true' }], branches: [{ conditions: [], actions: [{ type: 'lock', entityId: eid('DOOR'), targetLockState: 'UNLOCKED', label: 'Door' }] }] });
+    assert.match(runtime.webhook('arrive', { actor: 'Anna' }).reply, /^Not run: skipped/);
+    runtime.setWebhookSettings({ allowUnlock: true });
+    setSetting(db, 'hm.passkeyLocks', [eid('DOOR')]);
+    assert.match(runtime.webhook('arrive', { actor: 'Anna' }).reply, /Face ID/);
+    await new Promise((x) => setTimeout(x, 20));
+    assert.strictEqual(variables.get('arrive').value, false, 'nothing wrote the variable');
+    setSetting(db, 'hm.passkeyLocks', []);
+    assert.strictEqual(runtime.webhook('arrive', { actor: 'Anna' }).reply, 'Done.');
+    runtime.setWebhookSettings({ allowUnlock: false });
+    ruleStore.delete(setter.id);
+    ruleStore.delete(opener.id);
   }
 
   // HTTP

@@ -8,6 +8,7 @@ const { EventEmitter } = require('node:events');
 const { openDb, setSetting } = require('../lib/core/db');
 const wp = require('../lib/core/webpush');
 const { Notify, templateRule, EVENTS } = require('../lib/core/notify');
+const { Users } = require('../lib/core/users');
 
 const b = (s) => Buffer.from(s, 'base64url');
 const V = { // RFC 8291 Appendix A and section 5
@@ -281,6 +282,32 @@ function newDevice() {
   n3 += 31 * 60e3;
   await notify.alert('door.unlocked', { title: 'Door', body: 'open' });
   assert.strictEqual(received.length, 2);
+
+  // a demoted admin loses admin-only opt-ins; a leftover one can be switched off, never on
+  {
+    const users = new Users({ db: db3, bus: bus3 });
+    const members = (k) => notify.getPushGroup(`event:${k}`).members;
+    notify.setOptIn(bob, 'backup.failed', true);
+    notify.setOptIn(bob, 'door.unlocked', true);
+    const bobPu = notify.ensureAppPushUser(bob);
+    users.save({ id: 'b', name: 'Bob', role: 'user', pin: '2468' });
+    assert.ok(!members('backup.failed').includes(bobPu) && members('door.unlocked').includes(bobPu));
+    w3.subscribe('b', 't', devOk.sub('https://fcm.googleapis.com/ok/b1'), 'x');
+    received.length = 0;
+    const inbox = () => db3.prepare("SELECT COUNT(*) n FROM messages WHERE user_id='b'").get().n;
+    const had = inbox();
+    await notify.alert('backup.failed', { title: 'B', body: 'b' });
+    assert.deepStrictEqual([received.length, inbox()], [0, had]);
+    const g = notify.getPushGroup('event:backup.failed');
+    notify.savePushGroup({ id: g.id, name: g.name, members: [...g.members, bobPu] });
+    users.save({ id: 'b', name: 'Bob', role: 'user' });
+    assert.ok(members('backup.failed').includes(bobPu), 'a deliberate admin add stays');
+    const demoted = { ...bob, role: 'user' };
+    assert.ok(notify.optIns(demoted).find((o) => o.key === 'backup.failed').on);
+    assert.ok(!notify.setOptIn(demoted, 'backup.failed', false).some((o) => o.key === 'backup.failed'));
+    assert.throws(() => notify.setOptIn(demoted, 'backup.failed', true), (err) => err.status === 403);
+    db3.prepare("DELETE FROM push_subscriptions WHERE user_id='b'").run();
+  }
 
   // templates validate against the real rule schema
   const { validateRule } = require('../lib/rules/schema');

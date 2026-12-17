@@ -63,6 +63,7 @@ const i18n = require('../lib/core/i18n');
     const cards = pg.text.split('<section class="card"').slice(1).map((c) => c.split('</section>')[0]);
     assert.deepStrictEqual(cards.map((c) => /id="([^"]+)"/.exec(c)[1]), ['l-areas', 'l-edit', 'l-log']);
     assert.ok(cards.every((c) => /data-help="[\w.]+"/.test(c)));
+    assert.ok(pg.text.includes(require('../lib/web/adminShell').esc(i18n.t(lang, 'lighting.f.sunBelow.hint'))), 'sun limit has its hint');
     assert.ok(!pg.text.includes(lock) && !pg.text.includes('Haustuer'));
   }
   i18n.setHousehold('de');
@@ -93,6 +94,13 @@ const i18n = require('../lib/core/i18n');
   assert.strictEqual(p1.status, 200);
   assert.strictEqual(p1.body.live, false);
   assert.strictEqual(stored()[0].name, 'Garten neu');
+
+  // sun mode stores no lux sensor, also when the browser still sends one that is gone
+  const luxPut = await adm('PUT', `/api/v1/lighting/areas/${aid}`, area({ name: 'Garten neu', dark: { mode: 'lux', luxEntityId: lux } }));
+  assert.strictEqual(luxPut.body.dark.luxEntityId, lux);
+  const sunPut = await adm('PUT', `/api/v1/lighting/areas/${aid}`, area({ name: 'Garten neu', dark: { mode: 'sun', luxEntityId: 'gone' } }));
+  assert.strictEqual(sunPut.status, 200);
+  assert.strictEqual(stored()[0].dark.luxEntityId, null);
 
   // /live: boolean, confirm, 404; no command from it while the lamps already match
   assert.strictEqual((await adm('POST', `/api/v1/lighting/areas/${aid}/live`, {})).status, 400);

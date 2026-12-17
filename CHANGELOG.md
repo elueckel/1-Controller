@@ -2,6 +2,20 @@
 
 Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was festgehalten ist (git-Verlauf und Notizen); ältere Zwischenstände sind nicht einzeln dokumentiert. Nichts davon ist an einer echten HCU geprüft, soweit nicht anders gesagt.
 
+## [Unveröffentlicht]
+
+## [0.2.73] - 2026-12-17
+
+### Neu
+- Außenbeleuchtung: Jeder Bereich zeigt eine Diagnosezeile (Helligkeit, Sonnenstand, dunkel oder hell seit, meldende Bewegungsmelder) und einen Hinweis, wenn nicht alle Lampen folgen. Wird eine Lampe, die an sein soll, von außen ausgeschaltet, steht das unter Entscheidungen und im Protokoll. Der Sonnenstand-Grenzwert hat eine Erklärung.
+
+### Behoben
+- Außenbeleuchtung: Der Helligkeitssensor lässt sich entfernen (auf Sonnenstand wechseln und speichern). Unter Entscheidungen veraltet „Licht bis …“ nicht mehr, und Zeilen aus dem Probelauf sind gekennzeichnet.
+- Die Entsperr-Prüfungen zu Hause folgen jetzt auch Variablen (Gäste, Face ID, Webhooks, Chat bei Face-ID-Türen, „für alle“ bei Face-ID-Türen).
+- Eine Szene, die die Wallbox schaltet, ist nicht für alle, nicht für Gäste und nicht für den Chat.
+- Fritzbox-Anwesenheit: Nach Änderung von Adresse oder Port muss das Kennwort neu eingegeben werden.
+- Wird ein Administrator zurückgestuft, enden die reinen Admin-Benachrichtigungen; eine übrig gebliebene lässt sich abschalten.
+
 ## [0.2.72] - 2026-12-16
 
 ### Neu

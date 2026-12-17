@@ -15,6 +15,7 @@ const { createRouter } = require('../lib/connectors/contract');
 const { ModbusClient, WALLBOX_START_STOP } = require('../lib/connectors/sigenergy/modbusClient');
 const { SigenergyConnector, isWallboxCharge } = require('../lib/connectors/sigenergy/SigenergyConnector');
 const { validateRule } = require('../lib/rules/schema');
+const { RuleStore } = require('../lib/rules/store');
 const { runAction } = require('../lib/rules/actions');
 const { checkRule, checkPanel } = require('../lib/ai/policy');
 const { tileOps } = require('../lib/ai/intents');
@@ -226,6 +227,30 @@ const { fakeModbus } = require('./fixtures/fake-devices');
   assert.ok(pv('everyone', true).errors.some((e) => e.code === 'wallboxVisibility'));
   assert.ok(!pv('household', true).errors.some((e) => e.code === 'wallboxVisibility'));
   assert.ok(!pv('admins', true).errors.some((e) => e.code === 'wallboxVisibility'));
+  // scene tiles: a rule that switches the wallbox directly, through a group or through a variable
+  {
+    const ruleStore = new RuleStore({ db, bus });
+    variables.save({ id: 'charge', name: 'Charge', type: 'boolean', value: 'false' });
+    groups.save({ id: 'wbg', name: 'Box', kind: 'switch', members: [wb.id] });
+    const save = (name, actions, triggers = [{ type: 'manual' }]) => ruleStore.save({ name, enabled: true, triggers, branches: [{ conditions: [], actions }] });
+    const direct = save('Direct', [{ type: 'switch', entityId: wb.id, on: true }]);
+    const viaGroup = save('Group', [{ type: 'switch', entityId: 'wbg', on: true }]);
+    const viaVar = save('Var', [{ type: 'variable', varId: 'charge', value: 'true' }]);
+    save('On charge', [{ type: 'switch', entityId: wb.id, on: true }], [{ type: 'event', entityId: 'var:charge', op: '=', to: 'true' }]);
+    const plain = save('Plain', [{ type: 'switch', entityId: plug, on: true }]);
+    const sdeps = { registry, ruleStore, groups, variables };
+    const st = (r, visibleTo) => ({ label: 'S', icon: 'scene', visibleTo, link: { type: 'scene', ruleId: r.id } });
+    const errs = (r, vis) => validatePanel({ name: 'P', tiles: [st(r, vis)] }, sdeps, { strict: true }).errors.map((e) => e.code);
+    for (const r of [direct, viaGroup, viaVar]) {
+      assert.ok(errs(r, 'everyone').includes('wallboxVisibility'), r.name);
+      assert.ok(!errs(r, 'household').includes('wallboxVisibility'), r.name);
+      assert.strictEqual(tileOps(st(r, 'household'), null, r, sdeps), null, `chat: ${r.name}`);
+      assert.ok(checkPanel({ tiles: [st(r, 'household')] }, sdeps).some((e) => /wallbox/.test(e.message)), r.name);
+    }
+    assert.deepStrictEqual(tileOps(st(plain, 'everyone'), null, plain, sdeps), ['run']);
+    assert.ok(!errs(plain, 'everyone').includes('wallboxVisibility'));
+  }
+
   assert.throws(() => expandLamps([{ entityId: wb.id }], { registry, groups: null }), /wallbox/);
   assert.deepStrictEqual(expandLamps([{ entityId: wb.id }], { registry, groups: null }, { strict: false }), []);
   assert.match(fs.readFileSync(path.join(__dirname, '../lib/manager/manager.js'), 'utf8'), /NO_SWITCH = new Set\(\['sigenergy'/, 'the energy manager keeps excluding the connector');

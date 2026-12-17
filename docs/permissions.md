@@ -35,7 +35,7 @@ Hue scenes (capability `scene`) are controllable only through `Arbiter.command` 
 |---|---|---|---|
 | `admin` | yes (4-8 digits) | `read control view account` | Sees tiles up to `admins`. Same capabilities as `user` on this port; "admin" only widens visibility |
 | `user` | yes | `read control view account` | Sees `household` and `everyone` tiles |
-| `guest` | none (`pin_hash` NULL, login passes) | `read control` | Sees `everyone` tiles only; no tokens; no AI requests; no climate control; no unlocking scenes/automations |
+| `guest` | none (`pin_hash` NULL, login passes) | `read control` | Sees `everyone` tiles only; no tokens; no AI requests; no climate control; no unlocking scenes/automations (also through a variable) and no wallbox scenes |
 
 ## External port (9821) matrix
 
@@ -71,16 +71,16 @@ API tokens never carry `view` or `account`. Token management therefore needs a b
 | model, tile state, SSE events | Y vis | Y vis | Y vis |
 | Press entity tile (control a device) | Y vis | Y vis | Y vis |
 | Press tile linked to a lock | - (cannot be visible to everyone) | Y vis | Y vis |
-| Press tile linked to the wallbox (start/stop, entity `charging` of device `wallbox`) | - (cannot be visible to everyone) | Y vis | Y vis; control token yes; chat never; AI drafts and AI panels refused; refused while `sigenergy.wallboxControl` is off |
-| Run scene tile (the app asks first when the model tile has `confirm:true`, i.e. the rule touches a lock; boolean only, UI-side confirm; likewise `lock` marks lock-capability tiles for the app's confirm, a boolean, no ids) | Y vis, not if rule unlocks | Y vis | Y vis |
+| Press tile linked to the wallbox (start/stop, entity `charging` of device `wallbox`) | - (cannot be visible to everyone) | Y vis | Y vis; control token yes; chat never; AI drafts and AI panels refused; refused while `sigenergy.wallboxControl` is off; a scene tile whose rule switches the wallbox (also via group or variable) follows the same guest and chat rules |
+| Run scene tile (the app asks first when the model tile has `confirm:true`, i.e. the rule touches a lock; boolean only, UI-side confirm; likewise `lock` marks lock-capability tiles for the app's confirm, a boolean, no ids) | Y vis, not if rule unlocks (also through a variable) or switches the wallbox | Y vis | Y vis |
 | Toggle automation tile (409 with a generic reason for managed rules and imported rules that still need attention; switching such a rule off is allowed) | - (automation tiles cannot be `everyone`) | Y vis | Y vis |
-| Unlock a flagged lock (`hm.passkeyLocks`) by tile, fixed tile, scene or automation press: needs a Face ID assertion bound to the press (`POST tiles/<id>/challenge`, `control`, session only); 403 `passkey.required` / `passkey.unavailable` / `passkey.failed`, no PIN fallback | - (cannot see) | Y vis, with assertion | Y vis, with assertion |
+| Unlock a flagged lock (`hm.passkeyLocks`) by tile, fixed tile, scene or automation press (also through a variable; chat refused on every port): needs a Face ID assertion bound to the press (`POST tiles/<id>/challenge`, `control`, session only); 403 `passkey.required` / `passkey.unavailable` / `passkey.failed`, no PIN fallback | - (cannot see) | Y vis, with assertion | Y vis, with assertion |
 | Open / pull the latch ("Öffnen (Falle ziehen)", body `{latch:true}` on a lock toggle tile the admin flagged `latch`; sends `targetLockState:'OPEN'`): same gates as unlocking (Face ID on a flagged lock, outside only with `unlock:'passkey'` on a flagged lock), session of a non-guest only: API tokens, Shortcuts, webhooks, scene-run, rules, chat, admin dashboard and fixed tiles can never send it; unflagged tile or `latch` not `true` -> 403 `not allowed`. Real HCU support of `OPEN` is unverified | - (cannot see) | Y vis, same gates as unlock | Y vis, same gates as unlock |
 | Face ID credentials (`GET passkeys`, `POST passkeys/options`, `POST passkeys` with PIN re-check, `DELETE passkeys/<id>`; `account` scope, 10 per minute; HTTPS + host name only) | - (403) | Y (sessions only) | Y (sessions only) |
 | Face ID set-up from outside (`GET enrol`, `POST enrol/options`, `POST enrol` with the admin's one-time code and the PIN; external instances only, `account` scope, 10 per minute, address ban applies (none on a shared internal address); the code is looked up for the session's own person; 404 on the LAN port and, through the tunnel, unless `external.enrolViaTunnel`) | - (403) | Y (sessions only) | Y (sessions only) |
 | Scene button with the admin's own `passkey:true` flag (rule need not touch a lock): same Face ID gate as above, checked before the rate limit and before `runNow`; no HTTPS/DNS name, no credential, API token, guest or chat give 403 `passkey.unavailable` / `passkey.required`, never silent. Flag is refused with `visibleTo: everyone`; `confirm:true` on a scene tile only makes the app ask first (`plain:true` in the model = neutral wording) | - | Y vis, with assertion | Y vis, with assertion |
 | Bearer scene run of a `passkey:true` button (also absent from `GET shortcuts`; chat `tileOps` returns null) | 403 | 403 | 403 |
-| Scene run via bearer or webhook of a rule that unlocks a flagged lock | 403 / skipped | 403 / skipped | 403 / skipped (`webhooks.allowUnlock` does not matter) |
+| Scene run via bearer or webhook of a rule that unlocks a flagged lock, also through a variable | 403 / skipped | 403 / skipped | 403 / skipped (`webhooks.allowUnlock` does not matter) |
 | Bearer scene run / webhook from outside (9821 and tunnel; only with `external.shortcuts` on, else 404): needs a `trigger`-only token created outside (`via`), owner non-guest with a password or Face ID grant; refused (401, address failure `bad_token` only if a header was sent, 429 while the address is banned): no header, cookie only, token from home, read/control token, session token, guest owner, owner without outside access; scene or webhook rule that unlocks (also through a variable) is 403 / skipped even with `webhooks.allowUnlock`; Face ID tiles 403; 10/min per token, 30/min total | - | 401 | 401, or Y with an outside `trigger` token |
 | Variable tile | read-only for all | | |
 | Energy screen | by `energy.allowed` | | |
@@ -89,7 +89,7 @@ API tokens never carry `view` or `account`. Token management therefore needs a b
 | Free-text AI request | - | Y (only when provider setting on) | Y |
 | Create/list/revoke API tokens, change PIN, shortcuts list | - | Y | Y |
 | Message inbox (`/api/v1/app/messages`, `messages/read`, `messages/<n>`; `account` scope, sessions only): own rows only; 404 for another user's id; 60 mutations per minute; temporary rows (`temporary`, `expiresAt`) follow the same rules | - (403; nothing is stored for guests) | Y | Y |
-| Web Push: status, subscribe/unsubscribe this device, send test, per-event opt-in (`/api/v1/app/push/*`) | - | Y (sessions only; `account` scope) | Y (also admin-only events: backup failed, home controller offline) |
+| Web Push: status, subscribe/unsubscribe this device, send test, per-event opt-in (`/api/v1/app/push/*`) | - | Y (sessions only; `account` scope) | Y (also admin-only events: backup failed, home controller offline; a role change drops opt-ins the new role may not have, a leftover one can only be switched off) |
 | AI chat (`/api/v1/app/chat*`: messages need `read`, confirm needs `control`, both need `account`; only when `ai.chat` and the provider are on, else 404) | - | Y (sessions only) | Y (sessions only) |
 | Personal view | - (403) | Y | Y |
 | Own start screen (`PUT /api/v1/app/view/start` `{start:'home'\|'me'}`, `view` scope; stored in the personal view row, 400 on any other value) | - (403) | Y | Y |
@@ -126,7 +126,7 @@ The admin port sends `X-Frame-Options: DENY`, `Content-Security-Policy: frame-an
 
 ## Guest rules in one place
 
-Guest login needs no PIN, so a guest user is effectively "anyone on the LAN who opens port 8821". Containment: lowest visibility rank, no `account`/`view`, role change to guest revokes **all** its tokens, locks and unlocking scenes cannot be visible to `everyone`, and presses of unlocking scenes/automations are denied again at request time.
+Guest login needs no PIN, so a guest user is effectively "anyone on the LAN who opens port 8821". Containment: lowest visibility rank, no `account`/`view`, role change to guest revokes **all** its tokens, locks and unlocking scenes cannot be visible to `everyone`, and presses of unlocking scenes/automations (also through a variable) and of wallbox scenes are denied again at request time.
 
 Chat never controls locks and never skips lock or alert rules; guests and API tokens have no chat (no `account` scope).
 
@@ -151,7 +151,7 @@ Chat never controls locks and never skips lock or alert rules; guests and API to
 ## Gaps to know
 
 - No per-role limit on what a rule may do: whoever can edit rules (admin port) can write `lock` actions.
-- Webhook-by-name has no role check beyond holding a `trigger` token (guests cannot hold one). A webhook rule that **unlocks** a door is skipped unless the setting `webhooks.allowUnlock` is true (default false; `PUT /api/v1/settings/webhooks`, admin port). Scene tiles that unlock are unaffected by this setting (guests are denied there).
+- Webhook-by-name has no role check beyond holding a `trigger` token (guests cannot hold one). A webhook rule that **unlocks** a door is skipped unless the setting `webhooks.allowUnlock` is true (default false; `PUT /api/v1/settings/webhooks`, admin port), also through a variable. Scene tiles that unlock are unaffected by this setting (guests are denied there).
 - With the admin password off, the admin port is the weakest link and bypasses every user-port role.
 
 `GET/PUT /api/v1/costs/spot` and `POST /api/v1/costs/spot/fetch` (optional exchange price call, off by default) are admin only like every route of `/energy-costs` and `/tariffs`: 401 without a session when the password is on, no route on the user port (`spot-test`).

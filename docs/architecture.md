@@ -104,7 +104,7 @@ Boundaries (numbered for reference in `flows.md`):
 - Admin sessions are in memory: a restart signs the admin out. Admin cookie has no `Secure` flag (plain HTTP).
 - User lockout state, webhook rate-limit windows and the "backup ran today" marker are in memory only; a restart resets them.
 - Guest = anyone who can reach port 8821 when a `guest` user exists (no PIN). Guests have `read`+`control` scopes and see tiles with `visibleTo: everyone`.
-- A `trigger` token can fire any rule that has a matching `webhook` trigger name; there is no role check beyond holding the token (guests cannot hold one). A webhook rule that unlocks a door is skipped unless `webhooks.allowUnlock` is true (default false), never for a lock flagged for Face ID and never when the call comes from outside (also through a variable); only scene runs and presses block unlocking rules for guests.
+- A `trigger` token can fire any rule that has a matching `webhook` trigger name; there is no role check beyond holding the token (guests cannot hold one). A webhook rule that unlocks a door is skipped unless `webhooks.allowUnlock` is true (default false), never for a lock flagged for Face ID and never when the call comes from outside; all three checks also follow variables; only scene runs and presses block unlocking rules for guests.
 - HCU certificate is not verified (`rejectUnauthorized:false`); acceptable on a local container link, wrong elsewhere.
 - Admin `POST /api/v1/commands` accepts caller-chosen `source`, `priority`, `respectOverride` (it can override leases). Intentional for the admin.
 - Shelly `host` and Sigenergy `host` are admin-supplied; the Shelly "test" endpoint makes requests to any host the admin types (admin-only SSRF surface).

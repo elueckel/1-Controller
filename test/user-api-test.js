@@ -486,6 +486,25 @@ const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
   assert.strictEqual(sent.length, sentBefore, 'no command reached the arbiter');
   assert.strictEqual((await call('POST', `${A}/tiles/${lateId}/press`, { headers: H, body: {} })).status, 200, 'household may run it');
 
+  // guests: the unlock check follows variables, and a wallbox scene is refused at press time and at publish
+  {
+    variables.save({ id: 'arrive', name: 'Arrive', type: 'boolean', value: 'false' });
+    const save = (name, actions, triggers = [{ type: 'manual' }]) => { const vr = validateRule({ name, enabled: true, triggers, branches: [{ conditions: [], actions }] }, { registry, variables, groups, calendar, notify }); assert.ok(vr.ok, JSON.stringify(vr.errors)); return ruleStore.save(vr.rule); };
+    const setArrive = save('Set arrive', [{ type: 'variable', varId: 'arrive', value: 'true' }]);
+    const boxRule = save('Box', [{ type: 'switch', entityId: eid('LAMP2'), on: true, label: 'L' }]);
+    const p = panels.save({ name: 'Guests', tiles: [t('Arrive', { type: 'scene', ruleId: setArrive.id }), t('Box', { type: 'scene', ruleId: boxRule.id })] });
+    assert.ok(panels.publish(p.id).ok);
+    save('Unlock on arrive', [{ type: 'lock', entityId: eid('LOCK'), targetLockState: 'UNLOCKED', label: 'Door' }], [{ type: 'event', entityId: 'var:arrive', op: '=', to: 'true' }]);
+    registry.sync('sigenergy', [{ deviceId: 'wallbox', channelIndex: 0, field: 'charging', capability: 'switch', name: 'Wallbox', value: false }]);
+    ruleStore.save({ ...boxRule, branches: [{ conditions: [], actions: [{ type: 'switch', entityId: registry.idFor('sigenergy', 'wallbox', 0, 'charging'), on: true }] }] }); // edited after publishing
+    const n = sent.length;
+    for (const l of ['Arrive', 'Box']) assert.strictEqual((await call('POST', `${A}/tiles/${tid(l, p)}/press`, { headers: GH, body: {} })).status, 403, `guest: ${l}`);
+    await sleep(100);
+    assert.strictEqual(sent.length, n, 'nothing sent');
+    assert.strictEqual(variables.get('arrive').value, false);
+    assert.ok(panels.publish(p.id).errors.some((e) => e.code === 'wallboxVisibility'), 'republish refused');
+  }
+
   // per-tile flags: a Face ID button is app-only, a button runs a rule that is switched off, a deleted rule dangles
   {
     const mkRuleG = (name, enabled) => { const vr = validateRule({ name, enabled, triggers: [{ type: 'manual' }], branches: [{ conditions: [], actions: [{ type: 'switch', entityId: eid('LAMP2'), on: true, label: 'L' }] }] }, { registry, variables, groups, calendar, notify }); assert.ok(vr.ok, JSON.stringify(vr.errors)); return ruleStore.save(vr.rule); };

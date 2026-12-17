@@ -245,5 +245,11 @@ assert.throws(() => resolveWhen({ date: '2026-02-30' }, 'until', { now: NOW, tz 
     assert.ok(auth1(a, gDeps(false)).ok, `LAN unchanged: ${JSON.stringify(a)}`);
   }
   for (const a of [gAct(gAuto, 'off'), v(true), sk(timed.id)]) assert.ok(auth1(a, gDeps(true)).ok, `still allowed from outside: ${JSON.stringify(a)}`);
+  // a Face ID lock: chat is refused on every port for anything that reaches its unlock through variables
+  for (const external of [false, true]) {
+    const flagged = new Set([ids.lock]);
+    for (const a of [v(true, 'gate'), gAct(gScene, 'run'), gAct(gAuto, 'on'), gAct(gAuto, 'off')]) denied(a, { ...gDeps(external), flagged }, undefined, `Face ID, external=${external}: ${JSON.stringify(a)}`);
+  }
+  assert.ok(auth1(v(true), { ...gDeps(false), flagged: new Set([ids.lock]) }).ok, 'other values stay possible');
   console.log('ai-intents: ok');
 })().catch((err) => { console.error(err); process.exit(1); });

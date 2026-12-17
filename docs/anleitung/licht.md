@@ -70,6 +70,16 @@ Für Treppenlicht, Wandtaster oder „Licht an, wenn es dunkel wird“. Alles wi
 Schalten am Gerät wird anfangs nicht als Handschaltung erkannt. Unter Geräte → Alle Geräte kannst du **Änderungen am Gerät automatisch als Handschaltung erkennen** anhaken.
 </details>
 
+<details><summary><b>Es steht „Dunkel, Grundlicht“, aber die Lampen sind aus</b></summary>
+
+Schau unter den Zustand: Ein Hinweis und die aufgeklappte Lampenliste zeigen, welche Lampe nicht folgt (von Hand gehalten, nicht erreichbar, Fehler oder von außen ausgeschaltet). **Fortsetzen** beendet das Halten von Hand. Steht der Bereich im **Probelauf**, schaltet nichts. Wann eine Lampe von außen ausgeschaltet wurde, steht unter **Entscheidungen** und im Protokoll.
+</details>
+
+<details><summary><b>Wie entferne ich den Helligkeitssensor?</b></summary>
+
+Bereich **Bearbeiten** → Dunkelheit erkennen → **Sonnenstand** wählen und speichern. Der Sensor wird dabei entfernt.
+</details>
+
 <details><summary><b>Die Zeiten passen nicht zum Sonnenuntergang</b></summary>
 
 Ohne Standort rechnet das Plugin mit Berlin. Trage ihn unter Mein Haus → Standort und Kalender ein.

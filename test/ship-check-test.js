@@ -309,6 +309,14 @@ const freePort = async () => {
     assert.strictEqual(JSON.parse(lc.body).ok, true, `chat on the LAN unchanged: ${lc.body}`);
     assert.strictEqual(variables.get('open').value, true);
     variables.setValue('open', false);
+    // the same through the real route once the lock needs Face ID: refused on the LAN too
+    setSetting(db, 'hm.passkeyLocks', [eid('LOCK1')]);
+    for (const a of [varAct('open'), tileAct('Scene set open', 'run')]) {
+      chatAct = a;
+      assert.strictEqual(JSON.parse((await lan('POST', `${A}/chat/confirm`, { id: 'c' })).body).ok, false, `Face ID lock, chat on the LAN: ${JSON.stringify(a)}`);
+    }
+    assert.strictEqual(variables.get('open').value, false);
+    setSetting(db, 'hm.passkeyLocks', []);
     chatAct = null;
     await new Promise((r) => { lanSrv.closeAllConnections(); lanSrv.close(r); });
   }

@@ -434,6 +434,36 @@ const fails = (fn, reason) => assert.throws(fn, (e) => e instanceof PasskeyError
   assert.ok(/press: \(id, b\) => pressTile\(auth, id, b, \{ actor, reason: 'via chat' \}\)/.test(src), 'chat press carries no pk');
   assert.ok(/if \(!pk\) return refuse\('passkey.required'/.test(src));
 
+  // a variable chain to a flagged lock: every gate follows it
+  {
+    variables.save({ id: 'arrive', name: 'Arrive', type: 'boolean', value: 'false' });
+    const setArrive = mkRule('Set arrive', [{ type: 'variable', varId: 'arrive', value: 'true' }]);
+    mkRule('Hook arrive', [{ type: 'variable', varId: 'arrive', value: 'true' }], [{ type: 'webhook', name: 'arrive' }]);
+    const aPage = panels.save({ name: 'Arrive', rooms: ['Flur'], values: [], tiles: [
+      t('Arrive', { type: 'scene', ruleId: setArrive.id }, { visibleTo: 'everyone' }),
+      t('Arrive auto', { type: 'automation', ruleId: setArrive.id }, { visibleTo: 'household' }),
+    ] });
+    assert.ok(panels.publish(aPage.id).ok);
+    mkRule('Unlock on arrive', [{ type: 'lock', entityId: eid('LOCK'), targetLockState: 'UNLOCKED', label: 'Door' }], [{ type: 'event', entityId: 'var:arrive', op: '=', to: 'true' }]);
+    const aid = (l) => aPage.draft.tiles.find((x) => x.label === l).id;
+    const apress = (l, body = {}, hd = H) => call(sHttps, 'POST', `${A}/tiles/${aid(l)}/press`, { headers: hdr(hd), body });
+    const aTiles = (await call(sHttps, 'GET', `${A}/model`, { headers: hdr(H) })).body.panels.flatMap((p) => p.tiles);
+    for (const l of ['Arrive', 'Arrive auto']) assert.strictEqual(aTiles.find((x) => x.label === l).passkey, true, `${l}: model flag`);
+    r = await apress('Arrive'); assert.strictEqual(r.status, 403); assert.strictEqual(r.body.code, 'passkey.required');
+    r = await apress('Arrive auto', { value: true }); assert.strictEqual(r.status, 403); assert.strictEqual(r.body.code, 'passkey.required');
+    assert.strictEqual((await apress('Arrive', {}, G)).status, 403, 'guest');
+    r = await apress('Arrive', {}, { Authorization: `Bearer ${ctrl}` }); assert.strictEqual(r.body.code, 'passkey.unavailable', 'control token');
+    assert.strictEqual((await call(sHttps, 'POST', `${A}/scenes/${aid('Arrive')}/run`, { headers: TR })).status, 403, 'trigger token');
+    r = await call(sHttps, 'POST', `${A}/webhook/arrive`, { headers: TR });
+    assert.ok(/Face ID/.test(r.text), r.text);
+    assert.strictEqual(variables.get('arrive').value, false, 'nothing wrote the variable');
+    const again = panels.save({ name: 'Arrive again', rooms: ['Flur'], values: [], tiles: [t('Arrive', { type: 'scene', ruleId: setArrive.id }, { visibleTo: 'everyone' })] });
+    assert.ok(panels.publish(again.id).errors.some((e) => e.code === 'sceneUnlockVisibility'), 'not for everyone');
+    const c = (await call(sHttps, 'POST', `${A}/tiles/${aid('Arrive')}/challenge`, { headers: hdr(H), body: {} })).body;
+    r = await apress('Arrive', { assertion: get(AE, c, { origin: OR, counter: n++ }) });
+    assert.strictEqual(r.status, 200, r.text); assert.strictEqual(r.body.status, 'started');
+  }
+
   // remove (own only), audit rows, and a byte search for material that must not leak
   const E2 = await login(cleo, '2345');
   { const dd = await call(sHttps, 'DELETE', `${A}/passkeys/${encodeURIComponent(b64(AE.id))}`, { headers: hdr(E2), body: {} }); assert.strictEqual(dd.status, 404, dd.text); }

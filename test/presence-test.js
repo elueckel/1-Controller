@@ -17,7 +17,7 @@ const { Users } = require('../lib/core/users');
 const { RuleStore } = require('../lib/rules/store');
 const { RulesRuntime } = require('../lib/rules/runtime');
 const { validateRule } = require('../lib/rules/schema');
-const { PresenceConnector } = require('../lib/connectors/presence/PresenceConnector');
+const { PresenceConnector, validSettings } = require('../lib/connectors/presence/PresenceConnector');
 const { createPresenceRoutes } = require('../lib/connectors/presence/routes');
 const { parseHosts } = require('../lib/connectors/presence/fritzbox');
 const { createPanelsRoutes } = require('../lib/web/panelsApi');
@@ -188,6 +188,18 @@ function world(port) {
   assert.ok(got.body.hasPassword && !JSON.stringify(got.body).includes(PASSWORD));
   assert.deepStrictEqual((await call(routes, 'POST', '/api/v1/presence/test', {})).body, { ok: true, hosts: 2 });
   assert.ok((await call(routes, 'GET', '/presence')).body.includes('id="pr-pass"'));
+  // the stored password is bound to host and port: a change needs it again, and nothing is sent
+  const seenBefore = box.seen.length;
+  const hostBefore = getSetting(w.db, 'presence').host;
+  for (const moved of [{ host: '192.168.178.66' }, { port: port === 49000 ? 49001 : 49000 }, { host: '192.168.178.66', password: '' }]) {
+    const out = await call(routes, 'PUT', '/api/v1/presence/settings', moved);
+    assert.strictEqual(out.status, 400, JSON.stringify(moved));
+    assert.match(JSON.stringify(out.body), /password again/);
+  }
+  assert.strictEqual(getSetting(w.db, 'presence').host, hostBefore);
+  assert.strictEqual(box.seen.length, seenBefore, 'no request');
+  assert.strictEqual((await call(routes, 'PUT', '/api/v1/presence/settings', { host: hostBefore, port: String(port), password: '' })).status, 200, 'as the UI sends it');
+  assert.strictEqual(validSettings({ host: '192.168.178.66', password: 'FAKE-new-pw' }, getSetting(w.db, 'presence')).host, '192.168.178.66');
   const ruleStore = new RuleStore({ db: w.db, bus: w.bus });
   const variables = new Variables({ db: w.db, bus: w.bus });
   const people = createPanelsRoutes({ users: w.users, panels: new Panels({ db: w.db, bus: w.bus, registry: w.registry, ruleStore, variables }), registry: w.registry, ruleStore, variables });
