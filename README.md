@@ -43,3 +43,5 @@ Homematic IP ist eine Marke der eQ-3 AG. Dieses Projekt ist nicht mit eQ-3 verbu
 ---
 
 **In English:** 1 Controller is a plugin for the Homematic IP HCU that combines a family app, rules, outdoor lighting, heating, shading and energy features (PV, battery, wallbox). The user guides are currently German only; see the [technical overview](docs/technik.md) for details in English.
+
+Sponsere by: Market Evidence (https://market-evidence.com) & Sales Art and Science (https://sales-art-and-science.com)
