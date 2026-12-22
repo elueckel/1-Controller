@@ -264,4 +264,19 @@ assert.strictEqual(r2.active, true);
   assert.strictEqual(compStep({}, { now: 0, cfg, thermo: 23, ref: 20, summerMode: true }).active, false, 'summer: off');
 }
 
+// profile onHoliday in switch points: skip or move on public/school days, unchanged without dayOf
+{
+  const prof = { p6: { mode: 'daily', at: '06:00', onHoliday: { school: true, public: false } }, p6b: { mode: 'daily', at: '06:00', onHoliday: { school: false, public: true, at: '09:00' } } };
+  const z = (id) => zone({ switchPoints: [{ profileId: id, level: 'comfort' }, { at: '22:00', level: 'eco' }] });
+  const school = () => ({ public: false, school: true });
+  const normal = () => ({ public: false, school: false });
+  const t7 = at(2026, 6, 10, 7, 0);
+  assert.strictEqual(levelAt(z('p6'), prof, t7, TZ, '', 0).level, 'comfort', 'no dayOf: unchanged');
+  assert.strictEqual(levelAt(z('p6'), prof, t7, TZ, '', 0, normal).level, 'comfort', 'normal day');
+  assert.strictEqual(levelAt(z('p6'), prof, t7, TZ, '', 0, school).level, 'eco', 'school holiday: switch point skipped');
+  assert.strictEqual(levelAt(z('p6b'), prof, t7, TZ, '', 0, () => ({ public: true, school: false })).level, 'eco', 'public: not yet 09:00');
+  assert.strictEqual(levelAt(z('p6b'), prof, at(2026, 6, 10, 9, 30), TZ, '', 0, () => ({ public: true, school: false })).level, 'comfort', 'public: moved to 09:00');
+  assert.strictEqual(levelAt(z('p6b'), prof, t7, TZ, '', 0, school).level, 'comfort', 'school flag does not touch a public-only profile');
+}
+
 console.log('climate zones: all assertions passed');

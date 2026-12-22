@@ -26,7 +26,8 @@ const { createRulesRoutes } = require('../lib/web/rulesApi');
   const logged = [];
   bus.on('rule.logged', (e) => logged.push(e));
   const arbiter = new Arbiter({ db, bus, registry, send: async () => ({ path: '/x' }) });
-  const routes = [createRulesRoutes({ store, registry, calendar: new Calendar({ db }), variables: new Variables({ db, bus }), groups: new Groups({ db, registry }), notify: new Notify({ db }), runtime: new (require('../lib/rules/runtime').RulesRuntime)({ db, bus, registry, arbiter, store, calendar: new Calendar({ db }), variables: new Variables({ db, bus }), groups: new Groups({ db, registry }), notify: new Notify({ db }) }) })];
+  const cal = new Calendar({ db });
+  const routes = [createRulesRoutes({ store, registry, calendar: cal, variables: new Variables({ db, bus }), groups: new Groups({ db, registry }), notify: new Notify({ db }), runtime: new (require('../lib/rules/runtime').RulesRuntime)({ db, bus, registry, arbiter, store, calendar: new Calendar({ db }), variables: new Variables({ db, bus }), groups: new Groups({ db, registry }), notify: new Notify({ db }) }) })];
   const server = createAdminServer({ registry, bus, getStatus: () => ({}), arbiter, auth: createAuth({ db }), captureFile: null, routes });
   await new Promise((r) => server.listen(0, '127.0.0.1', r));
   const port = server.address().port;
@@ -193,6 +194,26 @@ const { createRulesRoutes } = require('../lib/web/rulesApi');
     assert.ok((await warns(sh, 'UNLOCKED')).includes('shellyKeyNoUnlock'));
     assert.ok(!(await warns(sh, 'LOCKED')).includes('shellyKeyNoUnlock'));
     assert.ok(!(await warns(registry.idFor('hm', 'B', 1, 'keypress'), 'UNLOCKED')).includes('shellyKeyNoUnlock'));
+  }
+
+  { // school checks / profile onHoliday.school warn while today's school-holiday data is missing
+    const desc = async (rule) => (await call('POST', '/api/v1/rules/describe', { rule })).body.warnings.map((w) => w.code);
+    const cond = (c) => ({ name: 'S', triggers: [{ type: 'time', at: '07:00' }], branches: [{ conditions: [c], actions: [] }] });
+    const school = cond({ kind: 'holiday', check: 'notSchool' });
+    const grouped = cond({ kind: 'group', conditions: [{ kind: 'holiday', check: 'schoolTomorrow' }] });
+    const plain = cond({ kind: 'holiday', check: 'today' });
+    cal.saveTimeProfile({ id: 'tp-s', name: 'TP', mode: 'daily', at: '07:00', onHoliday: { school: true, public: false } });
+    cal.saveTimeProfile({ id: 'tp-p', name: 'TP2', mode: 'daily', at: '07:00', onHoliday: { school: false, public: true } });
+    const viaProfile = (id) => ({ name: 'S', triggers: [{ type: 'time', profileId: id }], branches: [{ conditions: [], actions: [] }] });
+    assert.ok((await desc(school)).includes('noSchoolData'), 'no rows: warns');
+    assert.ok((await desc(grouped)).includes('noSchoolData'), 'group child counts');
+    assert.ok((await desc(viaProfile('tp-s'))).includes('noSchoolData'), 'profile onHoliday.school counts');
+    assert.ok(!(await desc(plain)).includes('noSchoolData'), 'public-holiday check: no warning');
+    assert.ok(!(await desc(viaProfile('tp-p'))).includes('noSchoolData'), 'public-only profile: no warning');
+    const y = new Date().getFullYear();
+    cal.saveCalendarEvent({ id: 'sh1', name: 'Ferien', category: '', startDate: `${y - 1}-01-01`, endDate: `${y + 2}-12-31`, source: 'schoolHolidays' });
+    assert.ok(!(await desc(school)).includes('noSchoolData'), 'data covers today: no warning');
+    assert.ok(!(await desc(viaProfile('tp-s'))).includes('noSchoolData'));
   }
 
   server.close();

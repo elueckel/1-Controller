@@ -1029,6 +1029,66 @@ assert.strictEqual(hv(26), true, 'feuert erneut');
   assert.strictEqual(evalTrigger({ type: 'time', at: '02:30' }, { ...fwd, prevMinute: 180, nowMinute: 181 }, 0).fired, false, 'and not again');
 }
 
+// --- school holidays / profile onHoliday ---
+{
+  const ev = { s1: { source: 'schoolHolidays', category: '', startDate: '2026-12-21', endDate: '2027-01-02' } };
+  const day = (y, m, d, extra = {}) => ({ ...ctx, year: y, month: m, day: d, weekday: 2, calendarEvents: ev, holidayRegion: 'DE-HE', ...extra });
+  const chk = (check, c) => evalCondition({ kind: 'holiday', check }, c, 'N');
+  const inH = day(2026, 12, 28);
+  assert.strictEqual(chk('school', inH).pass, true);
+  assert.strictEqual(chk('notSchool', inH).pass, false);
+  assert.strictEqual(chk('schoolTomorrow', day(2026, 12, 20)).pass, true, 'tomorrow is the first day');
+  assert.strictEqual(chk('notSchoolTomorrow', day(2026, 12, 20)).pass, false);
+  assert.strictEqual(chk('school', day(2027, 1, 3)).pass, false, 'day after');
+  assert.strictEqual(chk('notSchool', day(2027, 1, 3)).pass, true);
+  const unk = chk('notSchool', day(2027, 6, 1));
+  assert.strictEqual(unk.pass, true, 'no data counts as a school day');
+  assert.strictEqual(unk.fact, 'keine Schulferien-Daten');
+  assert.strictEqual(chk('school', day(2027, 6, 1, { calendarEvents: {} })).pass, false);
+  assert.ok(/KEINE Schulferien/.test(conditionText({ kind: 'holiday', check: 'notSchool' }, ctx)));
+  // public: 25.12.2026 in DE-HE vs. empty region
+  assert.strictEqual(chk('today', day(2026, 12, 25)).pass, true);
+  assert.strictEqual(chk('today', day(2026, 12, 25, { holidayRegion: '' })).pass, false);
+
+  const run = (profile, c) => evalTrigger({ type: 'time', profileId: 'p' }, { ...c, timeProfiles: { p: profile } }, 0, 'r');
+  const base = { mode: 'daily', at: '07:00' };
+  const at7 = (c) => ({ ...c, prevMinute: 419, nowMinute: 421, elapsedMs: 120000 });
+  assert.strictEqual(run(base, at7(inH)).fired, true, 'no onHoliday: unchanged');
+  const skipS = { ...base, onHoliday: { school: true, public: false } };
+  assert.strictEqual(run(skipS, at7(inH)).fired, false, 'school holiday: skip');
+  assert.strictEqual(run(skipS, at7(day(2027, 1, 5))).fired, true, 'normal day fires');
+  assert.strictEqual(run(skipS, at7(day(2027, 6, 1))).fired, true, 'no data: fires');
+  assert.strictEqual(run({ ...base, onHoliday: { school: false, public: true } }, at7(day(2026, 12, 25, { calendarEvents: {} }))).fired, false, 'public holiday: skip');
+  assert.strictEqual(run({ ...base, onHoliday: { school: false, public: true } }, at7(day(2026, 12, 25, { holidayRegion: '', calendarEvents: {} }))).fired, true, 'empty region: not a holiday');
+  const alt = { ...base, onHoliday: { school: true, public: false, at: '09:00' } };
+  assert.strictEqual(run(alt, at7(inH)).fired, false, 'normal time replaced');
+  const r9 = run(alt, { ...inH, prevMinute: 539, nowMinute: 541, elapsedMs: 120000 });
+  assert.strictEqual(r9.fired, true, 'alternative time fires');
+  assert.ok(/Ferien-Uhrzeit/.test(r9.fact));
+  assert.strictEqual(run(alt, { ...day(2027, 1, 5), prevMinute: 539, nowMinute: 541, elapsedMs: 120000 }).fired, false, 'alt time only on holidays');
+  assert.strictEqual(run({ ...alt, days: [1] }, { ...inH, weekday: 2, prevMinute: 539, nowMinute: 541, elapsedMs: 120000 }).fired, false, 'excluded weekday stays silent');
+  // midnight alt time
+  const mid = { ...base, onHoliday: { school: true, public: false, at: '00:00' } };
+  assert.strictEqual(run(mid, { ...inH, prevMinute: 1439, nowMinute: 0, elapsedMs: 21000 }).fired, true, 'alt 00:00 fires over midnight');
+  // interval skips only
+  const iv = { mode: 'interval', everyMin: 30, onHoliday: { school: true, public: false } };
+  assert.strictEqual(run(iv, { ...inH, prevMinute: 389, nowMinute: 391, elapsedMs: 120000 }).fired, false, 'interval skipped');
+  assert.strictEqual(run(iv, { ...day(2027, 1, 5), prevMinute: 389, nowMinute: 391, elapsedMs: 120000 }).fired, true);
+  // app skip wins over a holiday alternative time
+  const sus = { ...alt, suspended: 'skip', overrideUntil: '2027-01-02' };
+  assert.strictEqual(run(sus, { ...inH, prevMinute: 539, nowMinute: 541, elapsedMs: 120000 }).fired, false, 'app skip wins');
+  assert.ok(/ausgesetzt/.test(run(sus, inH).fact));
+  // DST: alt 02:30 fires exactly once on both transition days (Europe/Berlin)
+  const dst = { ...base, onHoliday: { school: true, public: false, at: '02:30' } };
+  const sch = { s: { source: 'schoolHolidays', category: '', startDate: '2026-03-01', endDate: '2026-11-30' } };
+  const fwd = { ...ctx, year: 2026, month: 3, day: 29, weekday: 0, calendarEvents: sch, holidayRegion: '' };
+  assert.strictEqual(run(dst, { ...fwd, prevMinute: 119, nowMinute: 180, elapsedMs: 60000 }).fired, true, 'spring-forward fires once');
+  assert.strictEqual(run(dst, { ...fwd, prevMinute: 180, nowMinute: 181, elapsedMs: 60000 }).fired, false, 'and not again');
+  const bk = { ...fwd, month: 10, day: 25 };
+  assert.strictEqual(run(dst, { ...bk, prevMinute: 179, nowMinute: 120, elapsedMs: 20000 }).fired, false, 'fall-back repeat does not fire');
+  assert.strictEqual(run(dst, { ...bk, prevMinute: 149, nowMinute: 151, elapsedMs: 120000 }).fired, true, 'fall-back day fires once');
+}
+
 // --- event trigger on an unreachable entity does not fire ---
 {
   const ev = { type: 'event', entityId: 'd1:1:actualTemperature', op: '>', to: '10' };

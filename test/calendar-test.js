@@ -70,4 +70,14 @@ for (const [d, m] of [[{ year: 2026, month: 3, day: 29 }, 0], [{ year: 2026, mon
   assert.strictEqual(new Date(ms).toLocaleDateString('en-CA', { timeZone: tz }), `${d.year}-${String(d.month).padStart(2, '0')}-${String(d.day).padStart(2, '0')}`);
 }
 assert.strictEqual(zonedMs({ year: 2026, month: 6, day: 15 }, 870, tz), at);
+// applyOverride shifts the holiday time with the normal one
+{
+  const { applyOverride } = require('../lib/core/calendar');
+  const p = { mode: 'daily', at: '06:00', onHoliday: { school: true, public: false, at: '09:00' } };
+  const s = applyOverride(p, { mode: 'shift', shiftMin: 30 });
+  assert.deepStrictEqual([s.at, s.onHoliday.at], ['06:30', '09:30']);
+  assert.strictEqual(p.onHoliday.at, '09:00', 'stored profile untouched');
+  assert.strictEqual(applyOverride({ ...p, onHoliday: { school: true, public: false } }, { mode: 'shift', shiftMin: 30 }).onHoliday.at, undefined);
+  assert.strictEqual(applyOverride(p, { mode: 'skip', until: '2026-12-31' }).onHoliday.at, '09:00');
+}
 console.log('calendar-test: ok');

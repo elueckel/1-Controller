@@ -4,6 +4,16 @@ Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was fe
 
 ## [Unveröffentlicht]
 
+## [0.2.74] - 2026-12-22
+
+### Neu
+- Zeitpläne: Neuer Abschnitt „An Schulferien und Feiertagen“. Ein Zeitplan löst dort nicht aus oder stattdessen zu einer anderen Uhrzeit (nur an Tagen, an denen er sonst laufen würde; Intervalle werden nur übersprungen). Eine Pause aus der App geht vor, eine Verschiebung aus der App verschiebt die Ferien-Uhrzeit mit. Heizzonen mit Zeitplan folgen dem ebenfalls (Probelauf bleibt Standard). Ohne Ferien-Daten gilt jeder Tag als normaler Schultag; die Ferien werden weiterhin von Hand im Kalender aktualisiert.
+- Regeln: Die Feiertags-Bedingung kennt jetzt auch „heute/morgen sind (keine) Schulferien“ (importierte Ferien oder Einträge der Kategorie Schulferien). Fehlen die Daten für heute, warnt der Editor.
+- Homematic IP HmIP-STE2 (Temperaturdifferenz-Sensor): beide Fühler (T1, T2, °C) und die Differenz (ΔT, K) als nur lesbare Werte, aufzeichenbar und in Regeln nutzbar. Ein fehlender Fühlerwert ist „nicht verfügbar“. Nicht an einer echten HCU geprüft.
+
+### Behoben
+- Regeln: In der Auswahl „Kalendereintrag“ steht jetzt der Zeitraum hinter dem Namen, damit gleichnamige Ferien verschiedener Jahre unterscheidbar sind.
+
 ## [0.2.73] - 2026-12-17
 
 ### Neu

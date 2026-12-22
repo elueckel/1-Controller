@@ -195,4 +195,11 @@ assert.deepStrictEqual(paths(check({ branches: [{ conditions: [], actions: [{ ty
   assert.ok(!('temporary' in sw2.rule.branches[0].actions[0]), 'dropped on a switch');
 }
 
+{
+  // school-holiday checks are known values of the holiday condition; anything else is refused
+  const hc = (check) => validateRule({ name: 'H', triggers: [{ type: 'time', at: '07:00' }], branches: [{ conditions: [{ kind: 'holiday', check }], actions: [] }] }, {});
+  for (const c of ['school', 'schoolTomorrow', 'notSchool', 'notSchoolTomorrow']) assert.ok(hc(c).ok, c);
+  assert.ok(!hc('notschool').ok && !hc('schools').ok, 'unknown school check refused');
+}
+
 console.log('rules-schema-test: ok');

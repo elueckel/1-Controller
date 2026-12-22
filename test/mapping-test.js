@@ -66,4 +66,21 @@ assert.ok(!extractEntities(systemState()).some((e) => e.deviceId === 'PLUGIN'), 
 assert.ok(extractEntities(systemState(), { ignorePluginDevices: false }).some((e) => e.deviceId === 'PLUGIN' && e.capability === 'dimmer'));
 assert.deepStrictEqual(extractEntities({}), []);
 assert.deepStrictEqual(extractEntities(null), []);
+// HmIP-STE2: T1, T2 and the difference, only on its channel type
+const ste = (type, two = 38.1, unreach = false) => {
+  const st = systemState();
+  st.devices.STE = { id: 'STE', label: 'Heizung', modelType: 'HmIP-STE2-PCB', functionalChannels: {
+    0: { index: 0, deviceId: 'STE', groups: [], unreach },
+    1: { index: 1, deviceId: 'STE', groups: [], functionalChannelType: type, label: 'Heizung', temperatureExternalOne: 45.2, temperatureExternalTwo: two, temperatureExternalDelta: 7.1 } } };
+  return extractEntities(st).filter((i) => i.deviceId === 'STE');
+};
+const DELTA = 'TEMPERATURE_SENSOR_2_EXTERNAL_DELTA_CHANNEL';
+const row = (i) => [i.field, i.capability, i.unit, i.name, i.value, i.available];
+assert.deepStrictEqual(ste(DELTA).map(row), [
+  ['temperatureExternalOne', 'temperature', '°C', 'Heizung · T1', 45.2, true],
+  ['temperatureExternalTwo', 'temperature', '°C', 'Heizung · T2', 38.1, true],
+  ['temperatureExternalDelta', 'measurement', 'K', 'Heizung · ΔT', 7.1, true]]);
+assert.deepStrictEqual(row(ste(DELTA, null)[1]), ['temperatureExternalTwo', 'temperature', '°C', 'Heizung · T2', null, false]);
+assert.deepStrictEqual(ste(DELTA, 38.1, true).map((i) => i.available), [false, false, false]);
+assert.deepStrictEqual(ste('CLIMATE_SENSOR_CHANNEL'), []);
 console.log('mapping-test: ok');

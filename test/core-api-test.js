@@ -197,6 +197,25 @@ const { createUsage } = require('../lib/core/usage');
   assert.strictEqual((await call('POST', '/api/v1/time-profiles', { name: 'O', mode: 'weekly', at: '06:00' })).status, 400);
   assert.strictEqual((await call('POST', '/api/v1/time-profiles', { name: 'Y', mode: 'yearly', at: '06:00', month: 12, day: 24 })).status, 201);
   assert.strictEqual((await call('POST', '/api/v1/time-profiles', { name: 'Y', mode: 'yearly', at: '06:00', month: 13, day: 24 })).status, 400);
+  // onHoliday: stored trimmed; absent/null/both false -> dropped; everything else refused
+  {
+    const P = (extra, o = {}) => call('POST', '/api/v1/time-profiles', { name: 'H', mode: 'daily', at: '06:00', ...o, ...extra });
+    let h = await P({ onHoliday: { school: true, public: false, at: '09:30' } });
+    assert.strictEqual(h.status, 201);
+    assert.deepStrictEqual(h.body.onHoliday, { school: true, public: false, at: '09:30' });
+    h = await P({ onHoliday: { public: true, at: '' } });
+    assert.deepStrictEqual(h.body.onHoliday, { school: false, public: true }, 'empty at = skip');
+    for (const ok of [undefined, null, { school: false, public: false }, { school: false, public: false, at: '09:00' }]) {
+      const r = await P(ok === undefined ? {} : { onHoliday: ok });
+      assert.strictEqual(r.status, 201);
+      assert.ok(!('onHoliday' in r.body), 'dropped');
+    }
+    assert.strictEqual((await P({ onHoliday: { school: true }, }, { mode: 'interval', everyMin: 5, at: undefined })).status, 201, 'interval skip is fine');
+    for (const bad of [{ school: true, at: '25:00' }, { school: true, at: '9' }, { school: 'yes' }, { school: true, extra: 1 }, [], 'x', { school: true, at: 5 }]) {
+      assert.strictEqual((await P({ onHoliday: bad })).status, 400, JSON.stringify(bad));
+    }
+    assert.strictEqual((await P({ onHoliday: { school: true, at: '09:00' } }, { mode: 'interval', everyMin: 5, at: undefined })).status, 400, 'at with interval refused');
+  }
 
   const pu1 = (await call('POST', '/api/v1/push-users', { name: 'PU', key: 'k' })).body.id;
   const pg1 = (await call('POST', '/api/v1/push-groups', { name: 'PG1', members: [pu1] })).body.id;

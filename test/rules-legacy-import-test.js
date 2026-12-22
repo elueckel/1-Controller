@@ -127,6 +127,13 @@ const clone = (o) => JSON.parse(JSON.stringify(o));
   assert.strictEqual(calendar.getTimeProfile(U(13)).at, '06:30');
   assert.strictEqual(calendar.getCalendarEvent(U(15)).source, 'manual');
   assert.ok(res.tables.problems.some((p) => p.includes('school-holiday')));
+  // school-holiday conditions validate; a profile's onHoliday is not part of the legacy format and never arrives
+  for (const check of ['school', 'schoolTomorrow', 'notSchool', 'notSchoolTomorrow']) {
+    assert.ok(validateRule({ name: 'S', triggers: [{ type: 'time', at: '07:00' }], branches: [{ conditions: [{ kind: 'holiday', check }], actions: [] }] }, deps).ok, check);
+  }
+  assert.ok(!validateRule({ name: 'S', triggers: [{ type: 'time', at: '07:00' }], branches: [{ conditions: [{ kind: 'holiday', check: 'notSchoolX' }], actions: [] }] }, deps).ok, 'unknown check still refused');
+  imp.importLegacy({ timeProfiles: [{ id: U(91), name: 'Ferien', mode: 'daily', at: '07:00', onHoliday: { school: true, public: false } }], rules: [] });
+  assert.ok(calendar.getTimeProfile(U(91)) && !('onHoliday' in calendar.getTimeProfile(U(91))), 'onHoliday dropped on import');
 
   // R3: lock step has no target, rule cannot be enabled or run
   const r3 = store.get(U(3));

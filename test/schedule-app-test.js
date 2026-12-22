@@ -232,6 +232,8 @@ const prof = (c, id, extra = {}) => c.calendar.saveTimeProfile({ id, name: `Plan
   assert.strictEqual(code({ mode: 'shift', until: '2026-11-22', shiftMin: 30 }, { ...pOk, mode: 'interval' }), 'schedule.shift', 'shift on interval');
   assert.strictEqual(code({ mode: 'shift', until: '2026-11-22', shiftMin: 60 }, { ...pOk, at: '23:30' }), 'schedule.shift', 'crosses midnight');
   assert.strictEqual(code({ mode: 'shift', until: '2026-11-22', shiftMin: 60 }, { ...pOk, at: 'sunset+5' }), null, 'astro shifts are fine');
+  assert.strictEqual(code({ mode: 'shift', until: '2026-11-22', shiftMin: 60 }, { ...pOk, at: '08:00', onHoliday: { school: true, public: false, at: '23:30' } }), 'schedule.shift', 'holiday time crossing midnight');
+  assert.strictEqual(code({ mode: 'shift', until: '2026-11-22', shiftMin: 60 }, { ...pOk, at: '08:00', onHoliday: { school: true, public: false, at: '09:00' } }), null, 'holiday time within the day');
   assert.deepStrictEqual(c.sa.validOverride({ mode: 'off', from: '2026-11-25', until: '2026-11-26', shiftMin: 5 }, pOk), { mode: 'off', from: T, until: '2026-11-26' }, 'off starts today, no shift kept');
   assert.deepStrictEqual(c.sa.validOverride({ mode: 'skip', until: '2026-12-22' }, pOk), { mode: 'skip', from: T, until: '2026-12-22' });
   assert.deepStrictEqual(c.calendar.overrides(), {}, 'nothing written by validation');
@@ -283,12 +285,16 @@ const prof = (c, id, extra = {}) => c.calendar.saveTimeProfile({ id, name: `Plan
   assert.strictEqual(list.today, T);
   assert.strictEqual(list.maxUntil, '2026-12-22');
   assert.strictEqual(list.maxShiftMin, 180);
+  // onHoliday reaches the app view as plain flags
+  c.calendar.saveTimeProfile({ ...c.calendar.getTimeProfile('fam'), onHoliday: { school: true, public: false, at: '09:00' } });
+  assert.deepStrictEqual((await call('GET', `${A}/schedules`, { token: sAnna })).body.items.find((i) => i.name === 'Familie-Plan').onHoliday, { school: true, public: false, at: '09:00' });
+  c.calendar.saveTimeProfile({ ...c.calendar.getTimeProfile('fam'), onHoliday: undefined });
   // no profile, rule or entity id anywhere in the response
   const leak = JSON.stringify(list);
   for (const id of ['fam', 'adm', 'late']) assert.ok(!leak.includes(`"${id}"`) && !leak.includes(`"id"`), `no id: ${id}`);
   for (const r of c.store.list()) assert.ok(!leak.includes(r.id), 'no rule id');
   for (const e of c.registry.list()) assert.ok(!leak.includes(e.id), 'no entity id');
-  for (const i of list.items) assert.deepStrictEqual(Object.keys(i).filter((k) => !['sid', 'name', 'category', 'mode', 'at', 'days', 'day', 'month', 'dayMode', 'ordinal', 'weekday', 'everyMin', 'canShift', 'override'].includes(k)), []);
+  for (const i of list.items) assert.deepStrictEqual(Object.keys(i).filter((k) => !['sid', 'name', 'category', 'mode', 'at', 'days', 'day', 'month', 'dayMode', 'ordinal', 'weekday', 'everyMin', 'onHoliday', 'canShift', 'override'].includes(k)), []);
   const famSid = list.items.find((i) => i.name === 'Familie-Plan').sid;
   const lateSid = list.items.find((i) => i.name === 'Spaeter').sid;
   assert.strictEqual(famSid, c.sa.handleOf('fam'));

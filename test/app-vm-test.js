@@ -877,6 +877,9 @@ const app = (f) => import(pathToFileURL(path.join(__dirname, '../lib/web/app', f
     assert.ok(!dlg.includes('schedreset'), 'no reset without an override');
     assert.ok(flat(v.scheduleDialog(one({ mode: 'off', from: '2026-11-28', until: '2026-12-02', by: 'A' }).form)).includes('schedreset'));
     assert.ok(!flat(v.scheduleDialog(one(null, { canShift: false }).form)).includes('sched-min'), 'no minutes field without canShift');
+    assert.strictEqual(one(null, { onHoliday: { school: true, public: false } }).when, 'Daily at 06:00 (not on school holidays)');
+    assert.strictEqual(one(null, { onHoliday: { school: true, public: true, at: '09:00' } }).when, 'Daily at 06:00 (on school and public holidays at 09:00)');
+    assert.strictEqual(one(null, { onHoliday: { school: false, public: false } }).when, 'Daily at 06:00', 'no flag, no suffix');
     assert.strictEqual(vm.schedulesVM(mk(null, { mode: 'interval', everyMin: 15, at: undefined })).items[0].when, 'Every 15 minutes');
     const code = require('node:fs').readFileSync(path.join(__dirname, '../lib/web/app/app.mjs'), 'utf8');
     assert.ok(code.includes("schedules/${encodeURIComponent(sid)}/override") && !/schedules\/\$\{[^}]*profile/i.test(code), 'schedule calls use the sid only');
