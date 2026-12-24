@@ -4,6 +4,9 @@ Was sich je Version geändert hat. Neu geschrieben am 2026-12-07 aus dem, was fe
 
 ## [Unveröffentlicht]
 
+### Geändert
+- Die Hilfsbibliothek homematic-tools ist jetzt Teil des Plugins (`lib/tools/`, nur die genutzten Teile, mit ihren Tests). Zum Bauen braucht es keinen GitHub-Zugang mehr, und git ist nicht mehr im Image. Auf der Seite „Über“ entfallen deshalb die Zeilen homematic-tools und git. Sonst ändert sich nichts.
+
 ## [0.2.74] - 2026-12-22
 
 ### Neu

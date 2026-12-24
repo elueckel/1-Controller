@@ -13,7 +13,7 @@ const { Arbiter } = require('../lib/core/arbiter');
 const { createAuth } = require('../lib/web/auth');
 const { createAdminServer } = require('../lib/web/admin');
 const { Backups } = require('../lib/core/backup');
-const { smbClient: { FakeSmbClient } } = require('homematic-tools');
+const { smbClient: { FakeSmbClient } } = require('../lib/tools');
 const { createSystemRoutes } = require('../lib/web/systemRoutes');
 const { t } = require('../lib/core/i18n');
 

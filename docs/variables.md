@@ -1,6 +1,6 @@
 # Variables, settings and secrets
 
-Defaults and one-line purposes of the 31 environment variables are in `docs/technik.md` ("Environment variables"); the settings-key list is in "Settings keys". This file adds what those tables lack: who reads each, the risk, and where secrets are redacted. Verified against code: the env list matches `process.env.*` reads exactly (29 in `index.js` and `lib/`, plus `PLUGIN_ID` in `generate-metadata.js` and `KEEP` in `test/fake-hcu-test.js`). Build/image-only: `NODE_ENV=production` and `BUILD_DATE` (Dockerfile), `GH_TOKEN_FOR_BUILD` (shell var in `build.sh`).
+Defaults and one-line purposes of the 31 environment variables are in `docs/technik.md` ("Environment variables"); the settings-key list is in "Settings keys". This file adds what those tables lack: who reads each, the risk, and where secrets are redacted. Verified against code: the env list matches `process.env.*` reads exactly (29 in `index.js` and `lib/`, plus `PLUGIN_ID` in `generate-metadata.js` and `KEEP` in `test/fake-hcu-test.js`). Build/image-only: `NODE_ENV=production` and `BUILD_DATE` (Dockerfile).
 
 There is no `.env` file, no cloud secret store and no client-side bundle: the browser code in `lib/web/app` and `lib/web/admin-static` contains no secrets and talks to its own origin only (CSP `connect-src 'self'` on the user port).
 
@@ -165,7 +165,6 @@ Redaction mechanics (`lib/core/backup.js` `redactConfig`, applied to the snapsho
 - Logs: failed admin login logs the remote address; the AI provider key is scrubbed from error text (`provider.js`); the HCU token is never logged. Rule/command logs hold entity ids and values, not credentials.
 - `TLS`: files under `DATA_DIR/tls/`: `user-cert.pem` (chain), `user-key.pem` (private key, 0600), `ca.pem` (public), `old-*/` (previous set), `acme-account.pem` (Let's Encrypt account private key, 0600, created on the first run, never returned by a route). Not in settings and **never in backups** (backups contain only `config.db`, `timeseries.db`, `manifest.json`; `backup-test` pins it). After a restore on new hardware, create the certificate again on `/tls`.
 - A plain `http://` AI provider URL sends the API key unencrypted; the ntfy and SMTP traffic depends on the configured server.
-- `build.sh` passes `gh auth token` to Docker as a BuildKit secret; it is not baked into layers (see Dockerfile comments).
 
 ## Rotation
 

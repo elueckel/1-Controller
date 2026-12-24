@@ -15,7 +15,7 @@ Du lädst das Plugin als Paketdatei auf deine HCU. Danach öffnest du die Verwal
 
 Die Paketdatei findest du auf GitHub unter [Releases](https://github.com/elueckel/1-Controller/releases). Solange das Projekt privat ist, bekommst du sie von der Person, die das Plugin pflegt.
 
-Wer selbst baut: Das Skript `build.sh` erzeugt die Datei. Dafür braucht es Node, Docker und einen GitHub-Zugang zu einem privaten Baustein.
+Wer selbst baut: Das Skript `build.sh` erzeugt die Datei. Dafür braucht es Node und Docker; ein GitHub-Zugang ist nicht nötig.
 
 
 ## 2. Alte Plugins prüfen

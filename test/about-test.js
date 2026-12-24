@@ -52,5 +52,9 @@ const read = (f) => fs.readFileSync(path.join(root, f), 'utf8');
   for (const line of ['apk list -I', 'COPY CHANGELOG.md LICENSE ./', 'COPY third_party/ ./third_party/']) assert.ok(docker.includes(line), `Dockerfile: ${line}`);
   assert.ok(docker.includes(`ARG CLOUDFLARED_VERSION=${THIRD_PARTY.find((r) => r.id === 'cloudflared').version}\n`), 'cloudflared row matches the pin');
   assert.ok(!/fetch\(|http\.request|https\.request/.test(read('lib/web/aboutRoutes.js')), 'the page never calls out');
+  // the library is bundled in lib/tools; no file may require the private package again
+  const bad = new RegExp('require\\([\'"]' + 'homematic-' + 'tools');
+  const walk = (d) => fs.readdirSync(path.join(root, d), { withFileTypes: true }).flatMap((e) => (e.name === 'node_modules' ? [] : e.isDirectory() ? walk(path.join(d, e.name)) : [path.join(d, e.name)]));
+  for (const f of [...walk('lib'), ...walk('test'), 'index.js', 'generate-metadata.js', 'build.sh'].filter((x) => /\.(m?js|sh)$/.test(x))) assert.ok(!bad.test(read(f)), `${f} requires the removed package`);
   console.log('about: ok');
 })().catch((e) => { console.error(e); process.exit(1); });

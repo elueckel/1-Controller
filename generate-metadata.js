@@ -3,7 +3,7 @@
 // passes it via --label. Deliberately not a multi-line LABEL in the Dockerfile:
 // escaping plus base64 icon data makes that fragile.
 const pkg = require('./package.json');
-const { legal } = require('homematic-tools');
+const { legal } = require('./lib/tools');
 const { pngIcon } = require('./lib/web/appIcon');
 
 // The logo PNG comes from the same code as the app icons (lib/web/appIcon.js): no dependency, no asset to maintain.

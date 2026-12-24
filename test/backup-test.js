@@ -13,7 +13,7 @@ const { Notify, sendPush } = require('../lib/core/notify');
 const { ShellyConnector } = require('../lib/connectors/shelly/ShellyConnector');
 const { TimeSeriesStore } = require('../lib/history/store');
 const { Backups, applyStagedRestore, rollbackRestore, smbExecFile } = require('../lib/core/backup');
-const { smbClient: { FakeSmbClient } } = require('homematic-tools');
+const { smbClient: { FakeSmbClient } } = require('../lib/tools');
 
 const NAMES = { config: 'advanced-controller.db', timeseries: 'timeseries.db' };
 const S = {
@@ -465,14 +465,14 @@ function forge(e, from, label, mutate) {
   ex('smbclient', ['//h/s', '-c', 'cd "d"; ls'], { timeout: 30000 }, () => {});
   ex('smbclient', ['//h/s', '-c', 'del "output.tar"'], { timeout: 30000 }, () => {});
   assert.deepStrictEqual(seen, [900000, 30000, 30000]);
-  // M4: an `ls` line of 20 000 spaces never reaches homematic-tools' regex
+  // M4: an `ls` line of 20 000 spaces never reaches the smbClient regex
   {
     const t0 = Date.now();
     const ls = `  a.tar.gz   A  5  Sat Aug  1 02:00:03 2026\n${' '.repeat(20000)}x\n`;
     const out = [];
     smbExecFile((c, a, o, cb) => cb(null, ls, ''))('smbclient', ['-c', 'ls'], {}, (err, so) => out.push(so));
     smbExecFile((c, a, o, cb) => cb(null, 'x'.repeat(300000), ''))('smbclient', ['-c', 'ls'], {}, (err, so) => out.push(so));
-    const names = new (require('homematic-tools').smbClient.SmbClient)({ execFileFn: smbExecFile((c, a, o, cb) => cb(null, ls, '')) });
+    const names = new (require('../lib/tools').smbClient.SmbClient)({ execFileFn: smbExecFile((c, a, o, cb) => cb(null, ls, '')) });
     await names.connect({ host: 'h', share: 's', username: 'u' });
     const listed = await names.listFiles('/d').catch((er) => er);
     assert.ok(Date.now() - t0 < 200, 'guard is fast');

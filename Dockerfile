@@ -13,24 +13,12 @@ FROM --platform=linux/arm64 ghcr.io/homematicip/alpine-node-simple:0.0.1
 WORKDIR /app
 
 # openssl: the HTTPS assistant on /tls creates the user-port certificate (owner-approved new image dependency, 2026-11-25)
-RUN apk add --no-cache git samba-client openssl
+RUN apk add --no-cache samba-client openssl
 # name, version and licence of every installed package, shown on the /about page
 RUN mkdir -p /app/third_party && apk list -I > /app/third_party/apk-installed.txt
 
 COPY package.json ./
-# homematic-tools is a private repo, pulled by npm as a git+https dependency.
-# The gh credential helper that makes that work on the host does not exist
-# in this isolated build container, so a GitHub token is passed in as a
-# BuildKit secret (never written to a file, never in an image layer) and fed
-# to git ONLY as env vars scoped to this one RUN - not git config --global,
-# which would persist the token (with the embedded credential) into
-# ~/.gitconfig and thus into the layer. build.sh supplies the secret.
-RUN --mount=type=secret,id=gh_token,required=true \
-    GH_TOKEN="$(cat /run/secrets/gh_token)" && \
-    GIT_CONFIG_COUNT=1 \
-    GIT_CONFIG_KEY_0="url.https://x-access-token:${GH_TOKEN}@github.com/.insteadOf" \
-    GIT_CONFIG_VALUE_0="https://github.com/" \
-    npm install --omit=dev
+RUN npm install --omit=dev
 
 # cloudflared for the opt-in Cloudflare tunnel (owner-approved 2026-11-29): ONE pinned release, fetched from the official GitHub release,
 # SHA-256 verified at build time (the build fails on a mismatch), never "latest", never auto-updated at run time (--no-autoupdate).

@@ -4,7 +4,7 @@ Senders: the rules engine (`lib/rules/actions.js`), the admin test mail (`lib/we
 
 | Channel | Trigger | Path | Config |
 |---|---|---|---|
-| Email | rule action `email` (`to`, `subject`, `body`) | `Notify.email` -> `homematic-tools` `smtp.sendMail` (html and text both set to the body) | settings `notify.smtp` (host, port, secure, user, pass, from) |
+| Email | rule action `email` (`to`, `subject`, `body`) | `Notify.email` -> `lib/tools/smtp.js` `smtp.sendMail` (html and text both set to the body) | settings `notify.smtp` (host, port, secure, user, pass, from) |
 | Push | rule action `push` (recipient user or group, title, body) | `Notify.push` -> one `fetch POST <serverUrl>/<ntfy key>` per recipient, header `Title`; a HTTP error status (`ok:false`) counts as failed delivery | `notify.push.serverUrl` (default `https://ntfy.sh`), table `push_users` (key), `push_groups` |
 | Web Push | rule action `push` to a recipient linked to an app user (`push_users.user_id`) with at least one registered device, plus built-in alerts (below) | `Notify.push` -> `WebPush.sendToUser` -> one encrypted POST per device (RFC 8291 `aes128gcm`, VAPID RFC 8292); a linked recipient without devices, or whose devices all fail, falls back to ntfy when it has a key | setting `webpush` (`subject`, `hosts`, `hcuOfflineMin`, keys), table `push_subscriptions` |
 | HCU message | rule action `message` with `userMessage` | `connector.sendUserMessage` | none |

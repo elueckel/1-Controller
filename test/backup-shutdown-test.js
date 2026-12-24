@@ -9,7 +9,7 @@ const { spawn } = require('node:child_process');
 const { EventEmitter } = require('node:events');
 const { openDb, getSetting, setSetting } = require('../lib/core/db');
 const { Backups, smbExecFile, SHUTDOWN_LIMIT_MS } = require('../lib/core/backup');
-const { smbClient: { FakeSmbClient, SmbClient } } = require('homematic-tools');
+const { smbClient: { FakeSmbClient, SmbClient } } = require('../lib/tools');
 
 const PW = 'smb-pw-Fake-Sd77';
 const SMB = { enabled: true, host: 'nas.invalid', share: 'bk', username: 'u', password: PW, domain: '', remoteDir: 'ac', onShutdown: true };

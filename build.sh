@@ -25,28 +25,20 @@ METADATA="$(PLUGIN_ID="${PLUGIN_ID}" node generate-metadata.js)"
 echo "==> Lizenzdateien aus legal.js erzeugen"
 node -e "
 const fs = require('fs');
-const { legal } = require('homematic-tools');
+const { legal } = require('./lib/tools');
 fs.writeFileSync('LICENSE', legal.LICENSE_FULL_TEXT + '\n');
 "
 
 echo "==> Image bauen (linux/arm64, wie die HCU)"
 # --provenance=false is mandatory: without it buildx produces a manifest list
 # the HCU rejects on upload.
-# GH_TOKEN_FOR_BUILD: homematic-tools is a private git+https dependency: the
-# Dockerfile's npm install needs a GitHub token inside the isolated build
-# container, which has no gh credential helper of its own. Passed as a
-# BuildKit secret (env=, not a file) so it never touches disk and is never
-# baked into an image layer - see the Dockerfile's own comment on this.
-export GH_TOKEN_FOR_BUILD="$(gh auth token)"
 docker buildx build \
   --platform linux/arm64 \
   --provenance=false \
-  --secret id=gh_token,env=GH_TOKEN_FOR_BUILD \
   --load \
   --build-arg "BUILD_DATE=${BUILD_DATE}" \
   --label "de.eq3.hmip.plugin.metadata=${METADATA}" \
   -t "${IMAGE}:${VERSION}" .
-unset GH_TOKEN_FOR_BUILD
 
 echo "==> Archiv schreiben"
 docker save "${IMAGE}:${VERSION}" | gzip > "${OUTPUT}"

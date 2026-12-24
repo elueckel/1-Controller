@@ -37,7 +37,7 @@ One Node 22 process (`index.js`) plus, only when switched on, one sandboxed chil
 ## Working conventions
 
 - Style: CommonJS, `'use strict'`, 2-space indent, single quotes, no TypeScript, no build step for server code. Browser code is plain ES modules in `lib/web/app/` and `lib/web/admin-static/` (no bundler). Comments explain why; shortcuts are marked `ponytail:`.
-- Keep it small: reuse `lib/core` helpers (`getSetting/setSetting`, `Registry`, `Arbiter`, `readBody`, `esc`, `createRouter`) before writing new ones. New dependencies need approval (only `ws` and `homematic-tools` today).
+- Keep it small: reuse `lib/core` helpers (`getSetting/setSetting`, `Registry`, `Arbiter`, `readBody`, `esc`, `createRouter`) before writing new ones. New dependencies need approval (only `ws` today; the former `homematic-tools` helpers are copied into `lib/tools/`).
 - DB: migrations are append-only (`MIGRATIONS` in `lib/core/db.js`); never edit a shipped one; add a new entry. Settings are JSON rows in `settings`.
 - Routes: admin routes are functions `(req, res, {url, params, rawBody, json}) -> boolean` added to `routes` in `index.js`; raw routes (own body/auth, before login) are exceptional and must do their own `auth.allowed`. User routes live in `lib/web/userApi.js` and must check the scope with `need()` and visibility with `canSee`.
 - Config is not hard-coded env magic: new env vars must be added to the table in `docs/technik.md` and `docs/variables.md`.
@@ -66,7 +66,7 @@ One Node 22 process (`index.js`) plus, only when switched on, one sandboxed chil
 ## Build and run
 
 - Local demo: `KEEP=1 node test/fake-hcu-test.js` (user must ask; demo user Anna, PIN 1234; admin `http://127.0.0.1:18820/`, user app `http://127.0.0.1:18821/`).
-- `./build.sh` runs `npm test`, builds an arm64 Docker image and needs a GitHub token via `gh`; it has never been run. Do not run it, or `docker`, without the user's go-ahead. `generate-metadata.js` sets scope `LOCAL`.
+- `./build.sh` runs `npm test`, builds an arm64 Docker image; it has never been run. Do not run it, or `docker`, without the user's go-ahead. `generate-metadata.js` sets scope `LOCAL`.
 - Do not start the plugin against a real HCU. Anything that installs, uploads or restarts on the HCU is the user's action.
 
 ## Things that are easy to get wrong
